@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { isStale } from "../context/WeeklyReportContext";
 import { Link } from "react-router-dom";
 import { STRATEGY_NAMES, strategyDisplayName, type StockResult, type StrategyName, type StrategySignal } from "../services/api";
 import { TopRankedCandidates } from "../components/TopRankedCandidates";
@@ -214,6 +215,19 @@ export function Dashboard() {
 
   useEffect(() => setPage(1), [activeStrategy, timeframeFilter, symbolSearch]);
 
+  // 2026-12-01 (user: Setup Scanner must be live Angel One data): a saved result made before the last close, or over
+  // an hour old while the market is open, is re-run fresh from Angel One on its own - checked now and every 5 minutes.
+  const madeAt = latest?.finished_at;
+  const live = useRef({ madeAt, scanning, runFreshScan });
+  live.current = { madeAt, scanning, runFreshScan };
+  const stale = isStale(madeAt);
+  useEffect(() => {
+    const check = () => { const c = live.current; if (!c.scanning && isStale(c.madeAt)) void c.runFreshScan(); };
+    const first = setTimeout(check, 2500);
+    const every = setInterval(check, 5 * 60_000);
+    return () => { clearTimeout(first); clearInterval(every); };
+  }, []);
+
   // A/B columns: PRD's confirmed/forming tabs, and NRD Forming (NRD's confirmed tab keeps its simpler
   // RSI-leg/bars-ago columns). The tab itself says PRD/NRD and confirmed/forming, so no column repeats it.
   const isAbTab = activeStrategy === "PRD" || activeStrategy === "PRD Forming" || activeStrategy === "NRD Forming";
@@ -324,7 +338,7 @@ export function Dashboard() {
               {!scanning && cacheAgeSeconds !== null && (
                 <span className="dash-last-scan">Last scan {ago(cacheAgeSeconds)}</span>
               )}
-              <button className="primary-button" onClick={runScan} disabled={scanning}>
+              <button className="primary-button" onClick={stale ? runFreshScan : runScan} disabled={scanning}>
                 {scanning ? "Scanning strong sectors…" : "Run Scan"}
               </button>
               {!scanning && (
