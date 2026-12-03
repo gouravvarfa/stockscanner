@@ -2335,3 +2335,6 @@ h1, .page-header h1, .app-content > h1, .app-content > div > h1:first-child { fo
 @media (max-width: 900px) { .rt-two { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .rt-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .rt-card { padding: 10px; } .rt-card-now b { font-size: 16px; } .rt-chart { height: 300px; } }
 @media (max-width: 640px) { .run-row > .tb-actions .tb-config-hint { white-space: normal; overflow-wrap: anywhere; } }
+
+/* 2026-12-03: phones - 100vh runs under the browser toolbar and hid the chart date axis; use the visible height */
+.chart-drawer-wrap, .chart-drawer-backdrop-maximized .chart-drawer-wrap { height: 100dvh; padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
