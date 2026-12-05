@@ -98,7 +98,8 @@ def classify(root: Path) -> dict:
     for key, ser in closes.items():
         monthly = ser.resample("ME").last()
         recent = monthly.iloc[-FULL_MONTHS:]
-        complete = len(recent) == FULL_MONTHS and bool(recent.notna().all()) and ser.resample("ME").count().iloc[-FULL_MONTHS:].min() >= 10
+        # 2026-12-05: the running month is left out of the 10-days check - it blanked every sector early each month
+        complete = len(recent) == FULL_MONTHS and bool(recent.notna().all()) and ser.resample("ME").count().iloc[-FULL_MONTHS:-1].min() >= 10
         d = _rsi(ser)
         w = _rsi(ser.resample("W-FRI").last())
         m = _rsi(monthly)
