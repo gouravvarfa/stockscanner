@@ -37,6 +37,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/gann-time", label: "Gann Square", icon: CalendarIcon, tone: "#0f5e9c" },
   { to: "/gann-angles", label: "Angle Projection", icon: AngleIcon, tone: "#4f46e5" },
   { to: "/anniversary-dates", label: "Anniversary Dates", icon: HistoryIcon, tone: "#b45309" },
+  { to: "/event-days", label: "Event Days", icon: HistoryIcon, tone: "#0369a1" },
   { to: "/astro-watch", label: "Astro Watch", icon: StarIcon, tone: "#d97706" },
   { to: "/stocks", label: "Stock Scanner", icon: ListIcon, tone: "#16a34a" },
   { to: "/history", label: "Scan History", icon: HistoryIcon, tone: "#059669" },
