@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnniversaryMotif, PageHero } from "../components/PageHero";
 import data from "../data/anniversaries.json";
+import { EventDays } from "./EventDays";
 
 /**
  * Anniversary Dates (2026-11-23): the coming dates (same day and month) of past big tops and bottoms in Nifty and
@@ -134,6 +135,8 @@ export function AnniversaryPage() {
           is always near any turn — read these dates as history and context, never as a signal.
         </p>
       </section>
+
+      <EventDays />
 
       <p className="muted small aw-foot">
         Prices: Nifty 50 daily closes; Gold (₹/10 g) and Silver (₹/kg) are MCX front-month futures for the last year and, before that, the international price × USD/INR × India&apos;s import duty of the day (data to {new Date(`${data.data_to}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}). Events

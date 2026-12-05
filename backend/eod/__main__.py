@@ -36,6 +36,11 @@ def main() -> None:
             weekly.write(out, ROOT, hist)
         except Exception:  # noqa: BLE001
             logging.exception("weekly sectors report from EOD data failed")
+        try:  # Market event days (2026-12-05)
+            from backend.eod import events
+            events.write(out, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("market events failed")
         print(f"daily: {got} new day files; data to {cup['data_as_of']}; {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     elif cmd == "scan":
@@ -52,6 +57,11 @@ def main() -> None:
             weekly.write(out, ROOT, hist)
         except Exception:  # noqa: BLE001
             logging.exception("weekly sectors report from EOD data failed")
+        try:  # Market event days (2026-12-05)
+            from backend.eod import events
+            events.write(out, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("market events failed")
         print(f"scan: {cup['stocks_scanned']} stocks, {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     else:

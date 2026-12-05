@@ -2338,3 +2338,15 @@ h1, .page-header h1, .app-content > h1, .app-content > div > h1:first-child { fo
 
 /* 2026-12-03: phones - 100vh runs under the browser toolbar and hid the chart date axis; use the visible height */
 .chart-drawer-wrap, .chart-drawer-backdrop-maximized .chart-drawer-wrap { height: 100dvh; padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+
+/* 2026-12-05: market event days (Anniversary Dates page) */
+.ev-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); width: 100%; text-align: left; font: inherit; color: inherit; }
+button.ev-item { cursor: pointer; }
+.ev-heavy { margin-left: 8px; font-size: 11px; }
+@media (max-width: 640px) { .ev-item { grid-template-columns: 44px minmax(0, 1fr); } }
+.ev-chart { margin: 0 12px 10px; }
+@media (max-width: 640px) {
+  .ev-what small { display: block; max-width: 120px; white-space: normal; }
+  .an-card .ev-table th, .an-card .ev-table td { padding-left: 6px; padding-right: 6px; }
+  .an-card .ev-table { min-width: 0; }
+}
