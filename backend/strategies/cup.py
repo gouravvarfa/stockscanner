@@ -693,3 +693,15 @@ def _detect_cup_structure_and_status(
 
     result["status"] = STATUS_EARLY_CUP
     return result
+
+
+MIN_RIM_VS_HIGH = 0.70
+
+
+def near_high(daily_ohlcv: pd.DataFrame, cup: dict[str, Any]) -> bool:
+    """2026-12-05 (user: no cups forming down at the bottom): the breakout level must be at least 70% of the stock's
+    highest price in the history scanned - a small cup after a long fall (e.g. 700 -> 150) is left out."""
+    level = cup.get("breakout_level") or cup.get("potential_breakout_level")
+    if not level or daily_ohlcv.empty:
+        return True
+    return float(level) >= MIN_RIM_VS_HIGH * float(daily_ohlcv["high"].max())

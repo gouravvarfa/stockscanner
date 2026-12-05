@@ -19,7 +19,7 @@ from backend.config.cup_config import DEFAULT_CUP_CONFIG
 from backend.screeners.stock_analysis import analyze_stock
 from backend.services import universe_loader
 from backend.services.cup_scan_service import _cup_result_to_signal
-from backend.strategies.cup import QUALIFYING_STATUSES, detect_cup
+from backend.strategies.cup import QUALIFYING_STATUSES, detect_cup, near_high
 from backend.strategies.value_buy import evaluate_value_buy
 
 logger = logging.getLogger("scanner.eod")
@@ -153,7 +153,7 @@ def run(store: dict[str, pd.DataFrame], strong_map: dict[str, str] | None = None
             logger.info("EOD scan: %d stocks done", scanned)
         try:
             cup = detect_cup(df, cup_config)
-            if cup["status"] in QUALIFYING_STATUSES:
+            if cup["status"] in QUALIFYING_STATUSES and near_high(df, cup):
                 cup["symbol"] = sym
                 cup["company_name"] = universe_loader.company_name_for(sym) or sym
                 cup["instrument_type"] = "EQUITY"

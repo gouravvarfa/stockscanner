@@ -25,7 +25,7 @@ from backend.providers.angelone_provider import AngelOneProvider
 from backend.providers.cup_history import CupDataUnavailableError, fetch_cup_history
 from backend.services import universe_loader
 from backend.services.instrument_classifier import get_instrument_type
-from backend.strategies.cup import QUALIFYING_STATUSES, detect_cup
+from backend.strategies.cup import QUALIFYING_STATUSES, detect_cup, near_high
 from backend.strategies.types import StrategySignal
 
 logger = logging.getLogger("scanner.cup_scan_service")
@@ -99,6 +99,7 @@ async def run_cup_scan(
             # CPU-bound detection kept off the semaphore (no network here) —
             # cheap enough (~120 monthly bars) not to need its own thread pool.
             cup_result = detect_cup(daily_ohlcv, config)
+            low_cup = not near_high(daily_ohlcv, cup_result)
             # Explicit release: this stock's ~2,400-row daily frame is never
             # needed again once detect_cup has produced its (tiny) result
             # dict — don't wait for the next GC cycle to free it before
@@ -124,7 +125,7 @@ async def run_cup_scan(
         cup_result["updated_at"] = dt.datetime.utcnow().isoformat()
 
         qualifying: list[tuple[str, StrategySignal]] = []
-        if cup_result["status"] in QUALIFYING_STATUSES:
+        if cup_result["status"] in QUALIFYING_STATUSES and not low_cup:
             results.append(cup_result)
             signal = _cup_result_to_signal(symbol, instrument_type, cup_result)
             qualifying.append(("CUP", signal))
