@@ -3,11 +3,13 @@ import { useChart } from "../chart/ChartContext";
 import { sizePosition, sizeWarnings } from "./positionSize";
 
 /**
- * Quantity calculator (2026-12-06): a "Qty" tab on the right edge of every page (also over an open chart) opens a side
+ * Quantity calculator (2026-12-06): the "Qty calc" button in the header (every page) opens a side
  * panel - capital and risk % (remembered on this device), entry, stop-loss and an optional target -> how many shares,
  * and the steps to take. Pure maths in positionSize.ts.
  */
 const STORE = "scanner.positionCalc";
+/** Window event the header button sends to open the panel. */
+export const OPEN_QTY_CALC = "scanner:open-qty-calc";
 const RISKS = [0.5, 1, 1.5, 2];
 const inr = (v: number, d = 0) => `₹${v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 const price = (v: number) => inr(v, v < 100 ? 2 : v % 1 ? 2 : 0);
@@ -38,6 +40,12 @@ export function PositionCalc() {
   }, [capital, risk]);
 
   useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_QTY_CALC, show);
+    return () => window.removeEventListener(OPEN_QTY_CALC, show);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", onKey);
@@ -52,9 +60,6 @@ export function PositionCalc() {
 
   return (
     <>
-      <button type="button" className={`pc-tab${open ? " pc-tab-hidden" : ""}`} onClick={() => setOpen(true)} aria-label="Open the quantity calculator">
-        Qty
-      </button>
       {open && <div className="pc-backdrop" onClick={() => setOpen(false)} />}
       <aside className={`pc-panel${open ? " pc-open" : ""}`} aria-hidden={!open} aria-label="Quantity calculator">
         <div className="pc-head">

@@ -4,6 +4,7 @@ import { useScan } from "../context/ScanContext";
 import { MenuIcon, MoonIcon, SunIcon } from "./icons";
 import { ensureAngelOneConnected, getConnectionState, onConnectionChange } from "../services/angeloneAutoConnect";
 import { navTrail } from "./Sidebar";
+import { OPEN_QTY_CALC } from "./PositionCalc";
 
 function useConnectionState() {
   const [s, setS] = useState(getConnectionState());
@@ -107,6 +108,18 @@ export function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           <span>{open ? "Market Open" : "Market Closed"}</span>
           <span className="time">{timeLabel} (IST)</span>
         </div>
+        <button
+          type="button"
+          className="market-status qty-button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_QTY_CALC))}
+          title="Quantity calculator: how many shares to buy for your risk"
+          aria-label="Open the quantity calculator"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h4" />
+          </svg>
+          <span>Qty calc</span>
+        </button>
         <button
           className="icon-button header-desktop-only"
           onClick={toggle}

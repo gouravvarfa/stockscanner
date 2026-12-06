@@ -2421,11 +2421,9 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 @media (max-width: 640px) { .ev-seg button { white-space: nowrap; } .ev-count { display: none; } }
 
 /* Quantity calculator (components/PositionCalc, 2026-12-06): a "Qty" tab on the right edge, a side panel over everything */
-.pc-tab { position: fixed; right: 0; top: 46%; z-index: 110; writing-mode: vertical-rl; padding: 12px 6px; border: 1px solid var(--border-strong);
-  border-right: 0; border-radius: 8px 0 0 8px; background: var(--bg-surface); color: var(--accent); font: inherit; font-size: 12px;
-  font-weight: 600; letter-spacing: .06em; cursor: pointer; box-shadow: var(--shadow-sm); }
-.pc-tab:hover { background: var(--accent-soft); }
-.pc-tab-hidden { display: none; }
+.qty-button { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font: inherit; }
+.qty-button svg { color: var(--accent); flex: none; }
+.qty-button:hover { border-color: var(--accent) !important; color: var(--accent) !important; }
 .pc-backdrop { position: fixed; inset: 0; z-index: 111; background: rgba(15, 23, 42, 0.25); }
 .pc-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 112; width: min(360px, 100vw); display: flex; flex-direction: column;
   background: var(--bg-surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-md); transform: translateX(100%);
@@ -2464,4 +2462,4 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   font-size: 12.5px; line-height: 1.45; }
 .pc-warn li + li { margin-top: 4px; }
 .pc-note { margin: 14px 0 0; }
-@media (max-width: 960px) { .pc-tab { top: 38%; } }
+@media (max-width: 600px) { .qty-button span { display: none; } .qty-button { padding: 0 8px; } }
