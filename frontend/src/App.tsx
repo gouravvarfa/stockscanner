@@ -4,6 +4,7 @@ import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ChartDrawer } from "./chart/ChartDrawer";
 import { useChart } from "./chart/ChartContext";
 import { ActiveScansPanel } from "./components/ActiveScansPanel";
+import { PositionCalc } from "./components/PositionCalc";
 import { NAV_ITEMS } from "./components/Sidebar";
 
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
@@ -130,6 +131,7 @@ export default function App() {
       </div>
       <ChartDrawer state={chart.state} onToggleMaximize={chart.toggleMaximize} onClose={chart.closeChart} />
       <ActiveScansPanel />
+      <PositionCalc />
       <BottomNav />
     </div>
   );

@@ -2419,3 +2419,49 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   .ev-what small { max-width: 120px; white-space: normal; }
 }
 @media (max-width: 640px) { .ev-seg button { white-space: nowrap; } .ev-count { display: none; } }
+
+/* Quantity calculator (components/PositionCalc, 2026-12-06): a "Qty" tab on the right edge, a side panel over everything */
+.pc-tab { position: fixed; right: 0; top: 46%; z-index: 110; writing-mode: vertical-rl; padding: 12px 6px; border: 1px solid var(--border-strong);
+  border-right: 0; border-radius: 8px 0 0 8px; background: var(--bg-surface); color: var(--accent); font: inherit; font-size: 12px;
+  font-weight: 600; letter-spacing: .06em; cursor: pointer; box-shadow: var(--shadow-sm); }
+.pc-tab:hover { background: var(--accent-soft); }
+.pc-tab-hidden { display: none; }
+.pc-backdrop { position: fixed; inset: 0; z-index: 111; background: rgba(15, 23, 42, 0.25); }
+.pc-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 112; width: min(360px, 100vw); display: flex; flex-direction: column;
+  background: var(--bg-surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-md); transform: translateX(100%);
+  visibility: hidden; transition: transform .2s ease, visibility .2s; }
+.pc-panel.pc-open { transform: none; visibility: visible; }
+.pc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.pc-head h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; }
+.pc-close { border: 0; background: none; color: var(--text-muted); font-size: 24px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.pc-close:hover { color: var(--text-primary); }
+.pc-body { flex: 1; overflow-y: auto; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); }
+.pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pc-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pc-field > span { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+.pc-field em { font-style: normal; color: var(--text-muted); font-weight: 400; }
+.pc-field input { width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.pc-wide { grid-column: 1 / -1; }
+.pc-risk { display: flex; gap: 6px; }
+.pc-risk button { flex: 1; height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-soft);
+  color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.pc-risk button.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-text); }
+.pc-risk input { flex: 1.1; min-width: 0; text-align: center; }
+.pc-hint { margin: 16px 0 0; padding: 12px; border-radius: var(--radius-md); background: var(--bg-soft); color: var(--text-muted); font-size: 13px; }
+.pc-result { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--accent-soft); display: flex; flex-direction: column; gap: 2px; }
+.pc-result-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-soft-text); }
+.pc-result b { font-size: 24px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.pc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; }
+.pc-stats div { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.pc-stats dt { font-size: 11px; color: var(--text-muted); }
+.pc-stats dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pc-stats small { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+.pc-steps { --act: var(--success); margin-top: 14px; }
+.pc-steps ol { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.pc-steps li + li { margin-top: 6px; }
+.pc-steps b { color: var(--text-primary); font-weight: 600; }
+.pc-warn { margin: 12px 0 0; padding: 10px 12px 10px 28px; border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning);
+  font-size: 12.5px; line-height: 1.45; }
+.pc-warn li + li { margin-top: 4px; }
+.pc-note { margin: 14px 0 0; }
+@media (max-width: 960px) { .pc-tab { top: 38%; } }
