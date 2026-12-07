@@ -10,7 +10,7 @@ import { NAV_ITEMS } from "./components/Sidebar";
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
 const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
-  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/breakout-15": "b15", "/gann-time": "gann",
+  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/gann-time": "gann",
   "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
   "/settings": "settings",
 };
@@ -23,6 +23,7 @@ import { GannTimePage } from "./pages/GannTimePage";
 import { GannAnglesPage } from "./pages/GannAnglesPage";
 import { AnniversaryPage } from "./pages/AnniversaryPage";
 import { EventDaysPage } from "./pages/EventDaysPage";
+import { TopBottomScannerPage } from "./pages/TopBottomScannerPage";
 import { StockScanner } from "./pages/StockScanner";
 import { Strategies } from "./pages/Strategies";
 import { SystemOneBacktestPage } from "./pages/SystemOneBacktestPage";
@@ -108,6 +109,7 @@ export default function App() {
             <Route path="/gann-angles" element={<GannAnglesPage />} />
             <Route path="/anniversary-dates" element={<AnniversaryPage />} />
             <Route path="/event-days" element={<EventDaysPage />} />
+            <Route path="/top-bottom-scanner" element={<TopBottomScannerPage />} />
             <Route path="/stocks" element={<StockScanner />} />
             <Route path="/breakout-15" element={<Breakout15Page />} />
             <Route path="/range-analysis" element={<RangeAnalysisPage />} />
