@@ -41,6 +41,11 @@ def main() -> None:
             events.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("market events failed")
+        try:  # Sector Rotation (2026-12-07)
+            from backend.eod import rotation
+            rotation.write(out, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("sector rotation failed")
         print(f"daily: {got} new day files; data to {cup['data_as_of']}; {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     elif cmd == "scan":
@@ -62,6 +67,11 @@ def main() -> None:
             events.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("market events failed")
+        try:  # Sector Rotation (2026-12-07)
+            from backend.eod import rotation
+            rotation.write(out, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("sector rotation failed")
         print(f"scan: {cup['stocks_scanned']} stocks, {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     else:

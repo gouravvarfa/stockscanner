@@ -30,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/cup-breakout", label: "Cup Breakout", icon: SectorIcon, tone: "#ca8a04" },
   { to: "/value-buy", label: "Value Buy", icon: ValueTagIcon, tone: "#0d9488" },
   { to: "/weekly-sectors", label: "Weekly Sectors", icon: TrendIcon, tone: "#16a34a" },
+  { to: "/sector-rotation", label: "Sector Rotation", icon: HeatmapIcon, tone: "#0e7490" },
   { to: "/heatmap", label: "Heatmap", icon: HeatmapIcon, tone: "#65a30d" },
   { to: "/range-analysis", label: "Range Analysis", icon: ChartBarIcon, tone: "#0891b2" },
   { to: "/ratio-charts", label: "Ratio Charts", icon: AngleIcon, tone: "#155e75" },

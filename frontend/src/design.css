@@ -2476,3 +2476,41 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .tbs-note { margin: 0 0 12px; }
 .tbs-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .tbs-seg button { white-space: nowrap; flex: none; }
+
+/* Sector Rotation (pages/SectorRotationPage, 2026-12-07) */
+:root { --rot: #0e7490; --rot-2: #155e75; }
+:root[data-theme="dark"] { --rot: #67e8f9; --rot-2: #a5f3fc; }
+.hero-rotation { --tone: var(--rot); --tone-2: var(--rot-2); }
+.rot-kpis .rot-kpi { text-align: left; font: inherit; cursor: pointer; border-top: 3px solid var(--sc); }
+.rot-kpis .rot-kpi.active { box-shadow: 0 0 0 1px var(--sc); }
+.rot-seg { margin: 0; }
+.rot-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px 4px; }
+.rot-quilt { border-collapse: separate; border-spacing: 4px; width: max-content; min-width: 100%; table-layout: fixed; }
+.rot-quilt th, .rot-quilt td { width: 80px; min-width: 80px; }
+.rot-kpis .ev-kpi-sub { white-space: normal; }
+.rot-quilt th { font-weight: 400; text-align: center; vertical-align: bottom; padding: 0 0 4px; min-width: 76px; }
+.rot-year { display: block; font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+.rot-bench { display: block; font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+.rot-bench b { font-weight: 500; }
+.rot-quilt td { padding: 0; }
+.rot-tile { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 8px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--sc) 35%, transparent); background: color-mix(in srgb, var(--sc) 16%, var(--bg-surface));
+  color: var(--text-primary); font: inherit; transition: opacity .15s, box-shadow .15s; }
+.rot-tile.dim { opacity: .28; }
+.rot-tile.on { box-shadow: 0 0 0 2px var(--sc); background: color-mix(in srgb, var(--sc) 26%, var(--bg-surface)); }
+.rot-name { font-size: 11.5px; font-weight: 500; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rot-val { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.rot-detail h2 { display: flex; align-items: center; gap: 8px; }
+.rot-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--sc); display: inline-block; }
+.rot-h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; }
+.rot-h3 { margin: 18px 0 2px; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.rot-note { margin: 0 0 10px; }
+.rot-years { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 8px; }
+.rot-yr { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg-surface); }
+.rot-yr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rot-yr-head b { font-weight: 600; }
+.rot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rot-chip { border: 1px solid var(--border); background: var(--bg-soft); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px;
+  font-weight: 500; color: var(--text-primary); cursor: pointer; }
+.rot-chip:hover { border-color: var(--sc); }
+.rot-chip span { font-variant-numeric: tabular-nums; margin-left: 2px; }
