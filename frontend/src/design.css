@@ -2572,6 +2572,32 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .rot-chip span { font-variant-numeric: tabular-nums; margin-left: 2px; }
 .tbs-point { font-weight: 600; color: var(--text-primary); }
 /* Sector Rotation, cleaner layout with logos (2026-12-07) */
+.rot-leader { border-top: 3px solid var(--sc); background: linear-gradient(135deg, color-mix(in srgb, var(--sc) 9%, var(--bg-surface)), var(--bg-surface) 60%); }
+.rot-leader-main { display: flex; align-items: center; gap: 16px; }
+.rot-leader-main > .sector-logo { border-radius: 16px; }
+.rot-leader-text { flex: 1; min-width: 0; }
+.rot-leader-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--sc); }
+.rot-leader-text h2 { margin: 2px 0 6px; font-size: 24px; font-weight: 600; }
+.rot-leader-stats { display: flex; flex-wrap: wrap; gap: 18px; }
+.rot-leader-stats span { display: flex; flex-direction: column; font-size: 12px; color: var(--text-muted); }
+.rot-leader-stats b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rot-leader-stocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.rot-leader-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.rot-leader-stock { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--bg-surface); font: inherit; font-size: 13px; cursor: pointer; }
+.rot-leader-stock:hover { border-color: var(--sc); }
+.rot-leader-stock b { font-weight: 600; color: var(--text-primary); }
+.rot-leader-stock small { font-size: 11.5px; color: var(--text-muted); }
+.rot-leader-next { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rot-leader-next-item { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg-surface); font: inherit; font-size: 13px; cursor: pointer; }
+.rot-leader-next-item b { font-weight: 600; color: var(--text-primary); }
+.rot-leader-next-item .sector-logo { border-radius: 6px; }
+@media (max-width: 700px) {
+  .rot-leader-main { flex-wrap: wrap; }
+  .rot-leader-open { width: 100%; }
+  .rot-leader-text h2 { font-size: 21px; }
+}
 .rot-now { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .rot-now-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
   background: var(--bg-surface); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; min-width: 0; }

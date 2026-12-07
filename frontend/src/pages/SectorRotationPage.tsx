@@ -128,6 +128,49 @@ export function SectorRotationPage() {
         motif={<RotationMotif />}
       />
 
+      {leadingNow[0] && (() => {
+        const top = leadingNow[0];
+        return (
+          <section className="card rot-leader" style={{ ["--sc" as string]: COLOR[top.key] ?? "#64748b" }}>
+            <div className="rot-leader-main">
+              <SectorLogo sectorKey={top.key} size={56} />
+              <div className="rot-leader-text">
+                <span className="rot-leader-eyebrow">Leading now · as of {new Date(`${data.as_of}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
+                <h2>{top.label}</h2>
+                <div className="rot-leader-stats">
+                  <span><b className={tone(top.now.m1)}>{pct(top.now.m1)}</b>1 month</span>
+                  <span><b className={tone(top.now.m3)}>{pct(top.now.m3)}</b>3 months</span>
+                  <span><b className={tone(top.now.ytd)}>{pct(top.now.ytd)}</b>{data.current_year}</span>
+                </div>
+              </div>
+              <button type="button" className="secondary-button rot-leader-open" onClick={() => pick(top.key)}>See its stocks</button>
+            </div>
+            {top.consistent.length > 0 && (
+              <div className="rot-leader-stocks">
+                <span className="rot-leader-label">Its steady leaders</span>
+                {top.consistent.slice(0, 5).map((c) => (
+                  <button key={c.symbol} type="button" className="rot-leader-stock" onClick={() => chart(c.symbol, `${top.label}: ahead of the sector in ${c.hits} of ${c.years} bullish years`)}>
+                    <StockLogo symbol={c.symbol} />
+                    <b>{c.symbol}</b>
+                    <small>{c.hits}/{c.years}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="rot-leader-next">
+              {leadingNow.slice(1, 3).map((s, i) => (
+                <button key={s.key} type="button" className="rot-leader-next-item" onClick={() => pick(s.key)}>
+                  <span className="muted small">No. {i + 2}</span>
+                  <SectorLogo sectorKey={s.key} size={22} />
+                  <b>{s.label}</b>
+                  <span className={tone(s.now.m3)}>{pct(s.now.m3)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
+
       <section className="card">
         <div className="dash-card-head">
           <div>
