@@ -75,7 +75,10 @@ export function TopBottomScannerPage() {
   }, [latest]);
   const rankOf = (s: StrategySignal) => sectorRank.get(String(s.extra.sector ?? "")) ?? 99;
 
-  const all: StrategySignal[] = (latest?.strategies?.[KEY] ?? []).filter((s) => s.extra.tb_state === "NEAR_BUY");
+  // the backend already applies these; checked here too so an older backend's wider list never shows
+  const all: StrategySignal[] = (latest?.strategies?.[KEY] ?? []).filter(
+    (s) => s.extra.tb_state === "NEAR_BUY" && s.weekly_rsi != null && s.weekly_rsi > 60 && (num(s.extra.distance_pct) ?? 99) > 0,
+  );
   const hasTb = !!latest?.strategies && KEY in latest.strategies;
   const rows = useMemo(() => {
     const s = q.trim().toUpperCase();
