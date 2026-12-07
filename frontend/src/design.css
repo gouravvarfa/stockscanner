@@ -2514,3 +2514,4 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   font-weight: 500; color: var(--text-primary); cursor: pointer; }
 .rot-chip:hover { border-color: var(--sc); }
 .rot-chip span { font-variant-numeric: tabular-nums; margin-left: 2px; }
+.tbs-point { font-weight: 600; color: var(--text-primary); }
