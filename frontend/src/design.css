@@ -2572,11 +2572,11 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .rot-chip span { font-variant-numeric: tabular-nums; margin-left: 2px; }
 .tbs-point { font-weight: 600; color: var(--text-primary); }
 /* Sector Rotation, cleaner layout with logos (2026-12-07) */
-.rot-leader { border-top: 3px solid var(--sc); background: linear-gradient(135deg, color-mix(in srgb, var(--sc) 9%, var(--bg-surface)), var(--bg-surface) 60%); }
+.rot-leader { border-top: 3px solid var(--rot); }
 .rot-leader-main { display: flex; align-items: center; gap: 16px; }
 .rot-leader-main > .sector-logo { border-radius: 16px; }
 .rot-leader-text { flex: 1; min-width: 0; }
-.rot-leader-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--sc); }
+.rot-leader-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--rot); }
 .rot-leader-text h2 { margin: 2px 0 6px; font-size: 24px; font-weight: 600; }
 .rot-leader-stats { display: flex; flex-wrap: wrap; gap: 18px; }
 .rot-leader-stats span { display: flex; flex-direction: column; font-size: 12px; color: var(--text-muted); }
