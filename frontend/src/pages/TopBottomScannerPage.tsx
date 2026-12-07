@@ -15,13 +15,18 @@ import type { StrategySignal, StrongSector } from "../services/api";
  *  - BUY tab: strong-sector stocks just BELOW their BUY point (the system is on a SELL), weekly RSI above 60.
  *  - SELL tab: weak-sector stocks just ABOVE their SELL point (the system is on a BUY), weekly RSI below 40.
  *  - "Crossing now": in market hours the live price is already through the point; the signal needs the daily close.
+ *  - Triggered tab (owner: "haan triggered tab bhi banwa do"): a finished daily close went through the point in the last
+ *    1-10 sessions (setting, default 5), after 5+ sessions on the other side; same sector and weekly RSI rules.
  * The backend (strategies/top_bottom/setup.py) sends every fresh stock up to 5% away; the band chosen here (default 3%)
  * narrows it. Nearest first.
  */
 const KEY = "Top Bottom";
 const BANDS = [1, 2, 3, 5];
 const BAND_STORE = "scanner.tbBand";
+const WINDOWS = [1, 3, 5, 10];
+const WINDOW_STORE = "scanner.tbWindow";
 type Side = "BUY" | "SELL";
+type Tab = Side | "TRIGGERED";
 
 const num = (v: unknown) => (typeof v === "number" && !Number.isNaN(v) ? v : null);
 const inr = (v: unknown) => {
@@ -29,6 +34,13 @@ const inr = (v: unknown) => {
   return n == null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 const avgRsi = (s: StrongSector) => ((s.rsi.d ?? 0) + (s.rsi.w ?? 0) + (s.rsi.m ?? 0)) / 3;
+
+function savedWindow(): number {
+  const b = Number(localStorage.getItem(WINDOW_STORE));
+  return WINDOWS.includes(b) ? b : 5;
+}
+const shortDate = (iso: unknown) =>
+  typeof iso === "string" ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
 
 function savedBand(): number {
   const b = Number(localStorage.getItem(BAND_STORE));
@@ -38,8 +50,10 @@ function savedBand(): number {
 export function TopBottomScannerPage() {
   const { latest, scanning, runScan, runFreshScan, stopScan, progress, cacheAgeSeconds } = useScan();
   const { openChart } = useChart();
-  const [side, setSide] = useState<Side>("BUY");
+  const [tab, setTab] = useState<Tab>("BUY");
   const [band, setBand] = useState(savedBand);
+  const [win, setWin] = useState(savedWindow);
+  useEffect(() => localStorage.setItem(WINDOW_STORE, String(win)), [win]);
   const [q, setQ] = useState("");
   useEffect(() => localStorage.setItem(BAND_STORE, String(band)), [band]);
 
@@ -68,9 +82,14 @@ export function TopBottomScannerPage() {
 
   const hasTb = !!latest?.strategies && KEY in latest.strategies;
   const bySide = useMemo(() => {
-    const out: Record<Side, StrategySignal[]> = { BUY: [], SELL: [] };
+    const out: Record<Tab, StrategySignal[]> = { BUY: [], SELL: [], TRIGGERED: [] };
     for (const s of latest?.strategies?.[KEY] ?? []) {
+      if (s.instrument_type === "EQUITY") continue; // F&O stocks only ("future stocks ke hi aaye usme")
       const sd = s.extra.tb_side === "SELL" ? "SELL" : "BUY";
+      if (String(s.extra.tb_state ?? "").startsWith("TRIGGERED_")) {
+        if ((num(s.extra.sessions_since) ?? 99) < win) out.TRIGGERED.push(s); // today's close = 0 sessions ago
+        continue;
+      }
       const d = num(s.extra.distance_pct);
       const state = String(s.extra.tb_state ?? "");
       if (d == null || !(state === `NEAR_${sd}` || state === `CROSSING_${sd}`)) continue;
@@ -78,13 +97,14 @@ export function TopBottomScannerPage() {
       out[sd].push(s);
     }
     for (const k of ["BUY", "SELL"] as Side[]) out[k].sort((a, b) => (num(a.extra.distance_pct) ?? 9) - (num(b.extra.distance_pct) ?? 9));
+    out.TRIGGERED.sort((a, b) => (num(a.extra.sessions_since) ?? 99) - (num(b.extra.sessions_since) ?? 99) || a.symbol.localeCompare(b.symbol));
     return out;
-  }, [latest, band]);
+  }, [latest, band, win]);
 
   const rows = useMemo(() => {
     const s = q.trim().toUpperCase();
-    return bySide[side].filter((x) => !s || x.symbol.includes(s));
-  }, [bySide, side, q]);
+    return bySide[tab].filter((x) => !s || x.symbol.includes(s));
+  }, [bySide, tab, q]);
 
   const chart = (s: StrategySignal) =>
     openChart(s.symbol, {
@@ -92,6 +112,8 @@ export function TopBottomScannerPage() {
       signal_date: s.signal_date, explanation: s.explanation,
     });
 
+  const trig = tab === "TRIGGERED";
+  const side: Side = tab === "SELL" ? "SELL" : "BUY";
   const isBuy = side === "BUY";
   const sectors = isBuy ? strong : weak;
 
@@ -99,9 +121,9 @@ export function TopBottomScannerPage() {
     <div className="page">
       <PageHero
         tone="topbottom"
-        eyebrow="Signals only · near the System Point"
+        eyebrow="F&O stocks · signals only · near the System Point"
         title="Top Bottom Scanner"
-        subtitle="Stocks whose price is close to their System Point — BUY in today's strong sectors, SELL in the weakest. Nearest first."
+        subtitle="Stocks whose price is close to their System Point — BUY in today's strong sectors, SELL in the weakest — and the ones a daily close has just triggered."
         motif={<TopBottomMotif />}
       >
         <div className="dash-actions">
@@ -120,29 +142,38 @@ export function TopBottomScannerPage() {
       <section className="card tbs-card">
         <div className="tbs-toolbar">
           <div className="tbs-tabs" role="tablist" aria-label="Signal side">
-            {(["BUY", "SELL"] as Side[]).map((k) => (
+            {(["BUY", "SELL", "TRIGGERED"] as Tab[]).map((k) => (
               <button
-                key={k} role="tab" aria-selected={side === k}
-                className={`tbs-tab tbs-tab-${k.toLowerCase()}${side === k ? " active" : ""}`}
-                onClick={() => setSide(k)}
+                key={k} role="tab" aria-selected={tab === k}
+                className={`tbs-tab tbs-tab-${k.toLowerCase()}${tab === k ? " active" : ""}`}
+                onClick={() => setTab(k)}
               >
-                {k === "BUY" ? "BUY signals" : "SELL signals"}
+                {k === "BUY" ? "BUY setups" : k === "SELL" ? "SELL setups" : "Triggered"}
                 <span className="tbs-count">{bySide[k].length}</span>
               </button>
             ))}
           </div>
           <div className="tbs-tools">
-            <div className="tbs-band" role="group" aria-label="How close to the point">
-              <span className="tbs-band-label">Within</span>
-              {BANDS.map((b) => (
-                <button key={b} className={band === b ? "active" : ""} onClick={() => setBand(b)} aria-pressed={band === b}>{b}%</button>
-              ))}
-            </div>
+            {trig ? (
+              <div className="tbs-band" role="group" aria-label="How recent">
+                <span className="tbs-band-label">Last</span>
+                {WINDOWS.map((b) => (
+                  <button key={b} className={win === b ? "active" : ""} onClick={() => setWin(b)} aria-pressed={win === b}>{b}d</button>
+                ))}
+              </div>
+            ) : (
+              <div className="tbs-band" role="group" aria-label="How close to the point">
+                <span className="tbs-band-label">Within</span>
+                {BANDS.map((b) => (
+                  <button key={b} className={band === b ? "active" : ""} onClick={() => setBand(b)} aria-pressed={band === b}>{b}%</button>
+                ))}
+              </div>
+            )}
             <input className="dash-input tbs-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search symbol" aria-label="Search symbol" />
           </div>
         </div>
 
-        {latest && hasTb && (
+        {latest && hasTb && !trig && (
           <div className="tbs-sectors">
             <span className="tbs-sectors-label">{isBuy ? "Strong sectors" : "Weakest sectors"}</span>
             {sectors.length === 0 ? (
@@ -163,9 +194,61 @@ export function TopBottomScannerPage() {
           <p className="muted dash-empty">This scan was made before Top Bottom was added. Run a Fresh Scan.</p>
         ) : rows.length === 0 ? (
           <p className="muted dash-empty">
-            {q ? "No stock matches this search." : `No ${side} signal within ${band}% of its System Point right now.`}
-            {!q && band < 5 && <> Try a wider band.</>}
+            {q ? "No stock matches this search." : trig
+              ? `No signal confirmed by a daily close in the last ${win} session${win > 1 ? "s" : ""}.`
+              : `No ${side} setup within ${band}% of its System Point right now.`}
+            {!q && (trig ? win < 10 : band < 5) && <> Try a wider {trig ? "window" : "band"}.</>}
           </p>
+        ) : trig ? (
+          <div className="table-wrap">
+            <table className="dash-signal-table tbs-table">
+              <thead>
+                <tr>
+                  <th>Stock</th>
+                  <th>Signal</th>
+                  <th className="num-cell">Point</th>
+                  <th className="num-cell tbs-hide-sm">Close that confirmed</th>
+                  <th className="num-cell tbs-hide-sm">Price now</th>
+                  <th className="num-cell">Since signal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((s) => {
+                  const sd = s.extra.tb_side === "SELL" ? "SELL" : "BUY";
+                  const sector = typeof s.extra.sector === "string" ? s.extra.sector : "";
+                  const sk = keyOf.get(sector);
+                  const price = num(s.extra.live_price) ?? num(s.extra.last_close) ?? num(s.extra.current_price);
+                  const move = num(s.extra.move_pct);
+                  const ago = num(s.extra.sessions_since);
+                  return (
+                    <tr key={s.symbol} className="clickable-row" title="Open chart" onClick={() => chart(s)}>
+                      <td>
+                        <div className="dash-stock">
+                          <span className="wk-logo"><StockLogo symbol={s.symbol} /></span>
+                          <span className="dash-stock-text">
+                            <span className="dash-stock-sym">{s.symbol}<InstrumentBadge type={s.instrument_type} /></span>
+                            {sector && <span className="dash-stock-sub tbs-stock-sector">{sk && <SectorLogo sectorKey={sk} size={14} />}{sector}</span>}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="tbs-trig">
+                          <span className={`tbs-side tbs-side-${sd.toLowerCase()}`}>{sd}</span>
+                          <span className="tbs-trig-date">{shortDate(s.extra.trigger_date)}<small>{ago === 0 ? "last close" : `${ago} session${ago === 1 ? "" : "s"} ago`}</small></span>
+                        </span>
+                      </td>
+                      <td className="num-cell"><b className="tbs-point">{inr(s.extra.system_point)}</b></td>
+                      <td className="num-cell tbs-hide-sm">{inr(s.extra.trigger_close)}</td>
+                      <td className="num-cell tbs-hide-sm">{inr(price)}</td>
+                      <td className={`num-cell ${move == null ? "muted" : move >= 0 ? "wk-up" : "wk-down"}`}>
+                        <b className="tbs-move">{move == null ? "—" : `${move > 0 ? "+" : ""}${move.toFixed(2)}%`}</b>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="table-wrap">
             <table className="dash-signal-table tbs-table">
@@ -236,6 +319,7 @@ export function TopBottomScannerPage() {
             : "the latest confirmed Bottom (daily close, 1 bar each side). A daily close below it gives the SELL signal."}</li>
           <li><b>Distance</b> — how far the price is from the point. Only stocks within {band}% are listed, nearest first.</li>
           <li><b>Fresh</b> — the system has been on the other side for at least 5 sessions, so one-day whipsaws stay out.</li>
+          <li><b>Triggered</b> — a daily close already went through the point in the last {win} session{win > 1 ? "s" : ""}. "Since signal" = the move from the point, in the signal's direction.</li>
           <li><b>Crossing now</b> — in market hours the price is already through the point; the signal counts only on the daily close.</li>
         </ul>
         <p className="muted small">Signals only, no orders. Same scan as the <Link to="/">Setup Scanner</Link>.</p>

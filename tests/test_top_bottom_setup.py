@@ -54,10 +54,29 @@ def test_buy_needs_weekly_rsi_above_60():
     assert not evaluate_top_bottom(_result(weekly=58.0), _ohlcv(BASE + [96])).qualifies
 
 
-def test_a_point_already_crossed_is_not_a_setup():
-    sig = evaluate_top_bottom(_result(), _ohlcv(BASE + [97.3, 99]))
-    assert not sig.qualifies
-    assert sig.extra["tb_state"] == "IN_BUY"
+def test_a_point_crossed_on_a_daily_close_is_triggered_not_a_setup():
+    sig = evaluate_top_bottom(_result(), _ohlcv(BASE + [97.3, 99]), side="BUY")
+    assert sig.qualifies, sig.explanation
+    e = sig.extra
+    assert e["tb_state"] == "TRIGGERED_BUY" and e["sessions_since"] == 0
+    assert e["system_point"] == 98 and e["trigger_close"] == 99 and e["move_pct"] > 0
+
+
+def test_an_old_trigger_is_in_no_list():
+    closes = BASE + [97.3, 99] + [100 + i for i in range(12)]  # BUY 13 sessions ago, still rising
+    sig = evaluate_top_bottom(_result(), _ohlcv(closes))
+    assert sig.extra["tb_state"] == "IN_BUY" and not sig.qualifies
+
+
+def test_pnb_like_back_in_sell_after_a_big_buy_is_a_buy_setup():
+    # PNB 2026: BUY from early Nov, a big rise, the trailing stop hit on 25 Nov (SELL), a lower Top 150.14 on 1 Dec;
+    # 4 Dec close 149.10 is 0.69% below it - a BUY setup, not an old trigger
+    closes = [123.06, 126.1, 126.55, 132.17, 138.48, 141.79, 142.81, 144.59, 150.0, 149.57, 154.85, 155.33, 149.75,
+              148.61, 147.5, 146.5, 149.5, 150.14, 149.83, 145.7, 149.1]
+    sig = evaluate_top_bottom(_result(weekly=71.0), _ohlcv([125, 121, 120.97, 122.42] + closes), side="BUY")
+    assert sig.qualifies, sig.explanation
+    assert sig.extra["tb_state"] == "NEAR_BUY" and sig.extra["system_point"] == 150.14
+    assert sig.extra["distance_pct"] == 0.69 and sig.extra["days_in_state"] == 7
 
 
 def test_sell_setup_just_above_the_point():
@@ -93,6 +112,18 @@ def test_todays_unfinished_candle_is_crossing_now_not_a_signal():
     assert sig.qualifies, sig.explanation
     assert sig.extra["tb_state"] == "CROSSING_BUY" and sig.extra["crossing"]
     assert sig.extra["live_price"] == 99 and sig.extra["last_close"] == 96 and sig.extra["distance_pct"] < 0
-    # after the close the same bar is final: the BUY has started, so it is no setup any more
+    # after the close the same bar is final: the BUY is confirmed, so it moves to Triggered
     evening = dt.datetime.combine(today, dt.time(16, 0), tzinfo=IST)
-    assert evaluate_top_bottom(_result(), df, now=evening).extra["tb_state"] == "IN_BUY"
+    assert evaluate_top_bottom(_result(), df, now=evening).extra["tb_state"] == "TRIGGERED_BUY"
+
+
+def test_top_bottom_runs_only_on_stocks_given_a_context():
+    # the scan gives a Top Bottom context to F&O stocks only; a stock without one gets no Top Bottom signal
+    from backend.services import scan_service
+    from backend.services.config_store import get_current_multi_strategy_config
+    res = SimpleNamespace(**vars(_result()), current_price=96.0)
+    df = _ohlcv(BASE + [96])
+    cfg = get_current_multi_strategy_config()
+    only = scan_service._evaluate_all_strategies(res, df, cfg, False, {"side": "BUY", "sector": "Bank"}, True)
+    assert [n for n, _ in only] == ["Top Bottom"] and only[0][1].extra["sector"] == "Bank"
+    assert scan_service._evaluate_all_strategies(res, df, cfg, False, None, True) == []

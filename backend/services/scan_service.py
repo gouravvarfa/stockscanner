@@ -177,18 +177,20 @@ def _evaluate_all_strategies(
     data (fetch once -> every strategy reuses it). Runs in a worker thread.
     `top_bottom` = {"side": "BUY"/"SELL"/None, "sector": label} for this stock; `top_bottom_only` = a weak-sector stock,
     scanned only for the Top Bottom SELL setups (2026-12-07), never for the Setup Scanner's lists."""
-    tb = top_bottom or {}
-    tb_signal = evaluate_top_bottom(result, ohlcv, side=tb.get("side"), sector=tb.get("sector"))
-    evaluated = [(TOP_BOTTOM_KEY, tb_signal)] if top_bottom_only else [
+    # Top Bottom runs only on the stocks given a context (the scan gives one to F&O stocks only, owner 2026-12-07:
+    # "future stocks ke hi aaye usme")
+    tb_signal = (evaluate_top_bottom(result, ohlcv, side=top_bottom.get("side"), sector=top_bottom.get("sector"))
+                 if top_bottom is not None else None)
+    evaluated = ([(TOP_BOTTOM_KEY, tb_signal)] if tb_signal is not None else []) if top_bottom_only else [
         ("Strategy One", evaluate_strategy_one(result)),
         ("GFS", evaluate_gfs(result, multi_strategy_config.gfs)),
         ("Advanced GFS", evaluate_advanced_gfs(result, multi_strategy_config.advanced_gfs)),
         ("50 GFS", evaluate_gfs50(result, multi_strategy_config.gfs50)),
         ("PRD", evaluate_prd(result, ohlcv, multi_strategy_config.prd)),
         ("NRD", evaluate_nrd(result, ohlcv, multi_strategy_config.nrd)),
-        # Top Bottom (2026-12-07): price near a System Point of the Top-Bottom system (strategies/top_bottom/setup.py)
-        (TOP_BOTTOM_KEY, tb_signal),
     ]
+    if tb_signal is not None and not top_bottom_only:
+        evaluated.append((TOP_BOTTOM_KEY, tb_signal))
     if include_value_buy and not top_bottom_only:
         evaluated.append(("Value Buy", evaluate_value_buy(result, ohlcv, multi_strategy_config.value_buy)))
     qualifying = []

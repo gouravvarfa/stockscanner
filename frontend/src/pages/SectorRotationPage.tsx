@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useChart } from "../chart/ChartContext";
 import { PageHero } from "../components/PageHero";
+import { SectorLogo } from "../components/SectorIcon";
 import { StockLogo } from "../components/StockLogo";
 
 /**
@@ -98,33 +99,161 @@ export function SectorRotationPage() {
   // only pointing at a sector dims the others; the selected one keeps its ring
   const focus = hover;
 
+  // per stock of the selected sector: how often it was No. 1 / in the top 5 of its sector in a bullish year
+  const placings = (() => {
+    const out = new Map<string, { first: number; top: number }>();
+    for (const ly of selected?.leaders_by_year ?? []) {
+      ly.top.forEach((t, i) => {
+        const o = out.get(t.symbol) ?? { first: 0, top: 0 };
+        o.top += 1;
+        if (i === 0) o.first += 1;
+        out.set(t.symbol, o);
+      });
+    }
+    return out;
+  })();
+  const bullYears = selected?.leaders_by_year.length ?? 0;
+  const pick = (key: string) => {
+    setSel(key);
+    requestAnimationFrame(() => document.getElementById("rot-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
   return (
     <div className="page rot-page">
       <PageHero
         tone="rotation"
-        eyebrow="Which sector leads, year by year"
+        eyebrow="Which sector leads, and which stock leads it"
         title="Sector Rotation"
-        subtitle="Every year a different sector leads the market. See who led each year, who leads now, and the stocks that rise every time their sector does."
+        subtitle="Every year a different sector leads. Pick a sector to see the stocks that ran ahead every time it was bullish."
         motif={<RotationMotif />}
       />
 
-      <div className="ev-kpis rot-kpis">
-        {leadingNow.slice(0, 3).map((s, i) => (
-          <button key={s.key} type="button" className={`ev-kpi rot-kpi${selected?.key === s.key ? " active" : ""}`} onClick={() => setSel(s.key)} style={{ ["--sc" as string]: COLOR[s.key] ?? "#64748b" }}>
-            <span className="ev-kpi-label">{i === 0 ? "Leading now" : `No. ${i + 1} now`}</span>
-            <b>{s.label}</b>
-            <span className="ev-kpi-sub">3 months {pct(s.now.m3)} · 6 months {pct(s.now.m6)} · {data.current_year} {pct(s.now.ytd)}</span>
-          </button>
-        ))}
-      </div>
+      <section className="card">
+        <div className="dash-card-head">
+          <div>
+            <h2>Sectors right now</h2>
+            <p className="muted small">Ranked by the last 3 months. Click a sector to see its leading stocks.</p>
+          </div>
+        </div>
+        <div className="rot-now">
+          {leadingNow.map((s, i) => (
+            <button key={s.key} type="button" className={`rot-now-item${selected?.key === s.key ? " active" : ""}`} onClick={() => pick(s.key)}
+              style={{ ["--sc" as string]: COLOR[s.key] ?? "#64748b" }}>
+              <span className="rot-now-rank">{i + 1}</span>
+              <SectorLogo sectorKey={s.key} size={30} />
+              <span className="rot-now-text">
+                <b>{s.label}</b>
+                <small>Bullish {s.outperform_years.length} of {Object.keys(s.years).length} yrs</small>
+              </span>
+              <span className="rot-now-nums">
+                <span className={tone(s.now.m3)}>{pct(s.now.m3)}</span>
+                <small>3 months</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {selected && (
+        <section id="rot-detail" className="card rot-detail" style={{ ["--sc" as string]: COLOR[selected.key] ?? "#64748b" }}>
+          <div className="rot-detail-head">
+            <SectorLogo sectorKey={selected.key} size={44} />
+            <div className="rot-detail-title">
+              <h2>{selected.label}</h2>
+              <p className="muted small">
+                {selected.stocks} stocks · now: 1 month {pct(selected.now.m1)} · 3 months {pct(selected.now.m3)} · {data.current_year} {pct(selected.now.ytd)}
+              </p>
+            </div>
+            <select className="dash-input rot-select" value={selected.key} onChange={(e) => setSel(e.target.value)} aria-label="Sector">
+              {data.sectors.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
+          </div>
+
+          <div className="rot-bull">
+            <span className="rot-bull-label">Bullish years</span>
+            {Object.keys(selected.years).map(Number).sort((a, b) => a - b).map((y) => (
+              <span key={y} className={`rot-yr-pill${selected.outperform_years.includes(y) ? " on" : ""}`} title={`${y}: ${pct(selected.years[y])}`}>
+                {String(y).slice(2)}
+              </span>
+            ))}
+          </div>
+
+          <h3 className="rot-h3">Who ran ahead every time {selected.label} was bullish</h3>
+          <p className="muted small rot-note">
+            Bullish = the sector beat the market that year. "Ahead" = the stock beat its own sector. Liquid stocks only.
+          </p>
+          {selected.consistent.length === 0 ? (
+            <p className="muted dash-empty">Not enough bullish years yet to judge.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="dash-signal-table rot-lead-table">
+                <thead>
+                  <tr>
+                    <th>Stock</th>
+                    <th>Ahead of sector</th>
+                    <th className="num-cell rot-hide-sm">No. 1</th>
+                    <th className="num-cell rot-hide-sm">Avg lead</th>
+                    <th className="num-cell">3 months now</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selected.consistent.map((c) => {
+                    const pl = placings.get(c.symbol);
+                    return (
+                      <tr key={c.symbol} className="clickable-row" title="Open chart" onClick={() => chart(c.symbol, `${selected.label}: ahead of the sector in ${c.hits} of ${c.years} bullish years`)}>
+                        <td><div className="dash-stock"><span className="wk-logo"><StockLogo symbol={c.symbol} /></span><span className="dash-stock-sym">{c.symbol}</span></div></td>
+                        <td>
+                          <span className="rot-hits">
+                            <span className="rot-dots" aria-hidden="true">
+                              {Array.from({ length: c.years }, (_, i) => <i key={i} className={i < c.hits ? "on" : ""} />)}
+                            </span>
+                            <b>{c.hits} of {c.years}</b>
+                          </span>
+                        </td>
+                        <td className="num-cell rot-hide-sm">{pl?.first ? <span className="rot-first">{pl.first}×</span> : <span className="muted">—</span>}</td>
+                        <td className={`num-cell rot-hide-sm ${tone(c.avg_excess)}`}>{pct(c.avg_excess, 0)}</td>
+                        <td className={`num-cell ${tone(c.m3)}`}>{pct(c.m3)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="muted small rot-note" style={{ marginTop: 8 }}>
+            No. 1 = how many of the {bullYears} bullish years the stock was the best in its sector.
+          </p>
+
+          <h3 className="rot-h3">Top 5 in each bullish year</h3>
+          <div className="rot-years">
+            {[...selected.leaders_by_year].reverse().map((ly) => (
+              <div key={ly.year} className="rot-yr">
+                <div className="rot-yr-head">
+                  <b>{ly.year}{ly.year === data.current_year ? " YTD" : ""}</b>
+                  <span className="muted small">sector {pct(ly.sector, 0)} · market {pct(ly.market, 0)}</span>
+                </div>
+                <ol className="rot-top">
+                  {ly.top.map((t) => (
+                    <li key={t.symbol} onClick={() => chart(t.symbol, `${selected.label} ${ly.year}: ${pct(t.ret)}`)}>
+                      <StockLogo symbol={t.symbol} />
+                      <span className="rot-top-sym">{t.symbol}</span>
+                      <span className={tone(t.ret)}>{pct(t.ret, 0)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <div className="dash-card-head">
           <div>
             <h2>Every year, sectors ranked</h2>
             <p className="muted small">
-              Best on top. A sector's return is the median of its stocks' returns; {data.current_year} is year to date (to {new Date(`${data.as_of}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}).
-              Point at a sector to follow it across the years; click it to see its stocks below.
+              Best on top. {data.current_year} is year to date (to {new Date(`${data.as_of}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}).
+              Point at a sector to follow it; click to open it above.
             </p>
           </div>
           <div className="aw-seg rot-seg" role="tablist" aria-label="Years">
@@ -159,9 +288,10 @@ export function SectorRotationPage() {
                           className={`rot-tile${focus && focus !== s.key ? " dim" : ""}${(focus ?? selected?.key) === s.key ? " on" : ""}`}
                           style={{ ["--sc" as string]: COLOR[s.key] ?? "#64748b" }}
                           onMouseEnter={() => setHover(s.key)}
-                          onClick={() => setSel(s.key)}
+                          onClick={() => pick(s.key)}
                           title={`${s.label} ${y}: ${pct(s.years[y])}${beat ? " - beat the market" : ""}`}
                         >
+                          <SectorLogo sectorKey={s.key} size={18} />
                           <span className="rot-name">{short(s)}</span>
                           <span className="rot-val">{pct(s.years[y], 0)}</span>
                         </button>
@@ -175,91 +305,29 @@ export function SectorRotationPage() {
         </div>
       </section>
 
-      {selected && (
-        <section className="card rot-detail" style={{ ["--sc" as string]: COLOR[selected.key] ?? "#64748b" }}>
-          <div className="dash-card-head">
-            <div>
-              <h2><span className="rot-dot" />{selected.label}</h2>
-              <p className="muted small">
-                {selected.stocks} stocks · beat the market in {selected.outperform_years.length} of {Object.keys(selected.years).length} years:{" "}
-                {selected.outperform_years.join(", ") || "none"}
-              </p>
-            </div>
-            <select className="dash-input" value={selected.key} onChange={(e) => setSel(e.target.value)} aria-label="Sector">
-              {data.sectors.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
-          </div>
-
-          <h3 className="rot-h3">Stocks that lead every time {selected.label} outperforms</h3>
-          <p className="muted small rot-note">In the finished years the sector beat the market: how often the stock beat its own sector. Liquid stocks only.</p>
-          {selected.consistent.length === 0 ? (
-            <p className="muted dash-empty">Not enough outperform years yet to judge.</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="dash-signal-table">
-                <thead>
-                  <tr>
-                    <th>Stock</th><th className="num-cell">Led</th><th className="num-cell">Avg return</th>
-                    <th className="num-cell">Over sector</th><th className="num-cell">3 months now</th><th className="num-cell">{data.current_year}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selected.consistent.map((c) => (
-                    <tr key={c.symbol} className="clickable-row" title="Open chart" onClick={() => chart(c.symbol, `${selected.label}: beat the sector in ${c.hits} of ${c.years} outperform years`)}>
-                      <td><div className="dash-stock"><span className="wk-logo"><StockLogo symbol={c.symbol} /></span><span className="dash-stock-sym">{c.symbol}</span></div></td>
-                      <td className="num-cell"><span className={c.hit_rate >= 80 ? "wk-up" : ""}>{c.hits} of {c.years}</span></td>
-                      <td className={`num-cell ${tone(c.avg_ret)}`}>{pct(c.avg_ret)}</td>
-                      <td className={`num-cell ${tone(c.avg_excess)}`}>{pct(c.avg_excess)}</td>
-                      <td className={`num-cell ${tone(c.m3)}`}>{pct(c.m3)}</td>
-                      <td className={`num-cell ${tone(c.ytd)}`}>{pct(c.ytd)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <h3 className="rot-h3">Leaders in each outperform year</h3>
-          <div className="rot-years">
-            {[...selected.leaders_by_year].reverse().map((ly) => (
-              <div key={ly.year} className="rot-yr">
-                <div className="rot-yr-head">
-                  <b>{ly.year}{ly.year === data.current_year ? " YTD" : ""}</b>
-                  <span className="muted small">sector {pct(ly.sector, 0)} · market {pct(ly.market, 0)}</span>
-                </div>
-                <div className="rot-chips">
-                  {ly.top.map((t) => (
-                    <button key={t.symbol} type="button" className="rot-chip" onClick={() => chart(t.symbol, `${selected.label} ${ly.year}: ${pct(t.ret)}`)}>
-                      {t.symbol} <span className={tone(t.ret)}>{pct(t.ret, 0)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section className="card">
         <div className="act-top">
           <div>
             <h2 className="rot-h2">Steady leaders in today's leading sectors</h2>
-            <p className="muted small" style={{ margin: 0 }}>The 4 sectors with the best 3 months, and their stocks that beat the sector most often when it outperformed.</p>
+            <p className="muted small" style={{ margin: 0 }}>The 4 sectors with the best 3 months, and the stocks that ran ahead most often when each was bullish.</p>
           </div>
         </div>
         <div className="act-grid">
           {leadingNow.slice(0, 4).map((s) => (
             <div key={s.key} className="act-box" style={{ ["--act" as string]: COLOR[s.key] ?? "#64748b" }}>
-              <div className="act-head"><span className="act-name">{s.label}</span><span className="act-count">{pct(s.now.m3, 0)}</span></div>
-              <p className="act-note">3 months {pct(s.now.m3)} · beat the market in {s.outperform_years.length} years</p>
+              <div className="act-head">
+                <span className="act-name rot-act-name"><SectorLogo sectorKey={s.key} size={22} />{s.label}</span>
+                <span className="act-count">{pct(s.now.m3, 0)}</span>
+              </div>
+              <p className="act-note">3 months {pct(s.now.m3)} · bullish in {s.outperform_years.length} years</p>
               {s.consistent.length === 0 ? (
                 <p className="act-empty">Not enough history.</p>
               ) : (
                 <ul className="act-items">
                   {s.consistent.slice(0, 5).map((c) => (
-                    <li key={c.symbol} onClick={() => chart(c.symbol, `${s.label}: beat the sector in ${c.hits} of ${c.years} outperform years`)}>
-                      <span className="act-main">{c.symbol}</span>
-                      <span className="act-sub">led {c.hits} of {c.years} · {pct(c.avg_excess, 0)} over sector</span>
+                    <li key={c.symbol} className="rot-act-li" onClick={() => chart(c.symbol, `${s.label}: ahead of the sector in ${c.hits} of ${c.years} bullish years`)}>
+                      <span className="act-main rot-act-main"><StockLogo symbol={c.symbol} />{c.symbol}</span>
+                      <span className="act-sub">ahead {c.hits} of {c.years} · {pct(c.avg_excess, 0)} over sector</span>
                       <span className={`act-val ${tone(c.m3)}`}>{pct(c.m3, 0)}</span>
                     </li>
                   ))}

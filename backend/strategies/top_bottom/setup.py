@@ -13,6 +13,9 @@ size, always reversing at the trailing stop) over the last year of the scan's al
   SELL setup - the mirror: the system is in a BUY; the SELL point is the BUY trade's trailing stop (the latest confirmed
                Bottom, only ever moved up). Price 0-band % ABOVE it. Weekly RSI below 40.
   Fresh      - the system has been on the other side for at least FRESH_DAYS sessions (no one-day whipsaws).
+  Triggered  - a FINISHED daily close went through the point in the last TRIGGER_WINDOW sessions, after FRESH_DAYS+
+               sessions on the other side (owner: "haan triggered tab bhi banwa do"). If the system has reversed again
+               since, the row is gone (only the system's current signal counts).
   Crossing   - in market hours today's candle is NOT finished: it never makes a swing and never confirms a signal. Its
                price is the live price; when it is already through the point the row is "crossing now (needs the
                daily close)".
@@ -36,6 +39,7 @@ STRATEGY = "Top Bottom"
 DEFAULT_BAND_PCT = 3.0
 MAX_BAND_PCT = 5.0       # the page's band setting goes up to this
 FRESH_DAYS = 5
+TRIGGER_WINDOW = 10      # Triggered tab: signals confirmed by a finished close in the last this-many sessions (page: 1-10)
 BUY_WEEKLY_MIN = 60.0
 SELL_WEEKLY_MAX = 40.0
 LOOKBACK_BARS = 250
@@ -73,11 +77,15 @@ def top_bottom_state(dates: list, closes: list[float]) -> dict | None:
             setups["SELL"] = bottom
         return {"state": "FLAT", "since": dates[0], "days": len(closes) - 1, "setups": setups}
     t = trades[-1]  # the open one (closed only by END_OF_BACKTEST)
-    entry = next((i for i, d in enumerate(dates) if d == t.entry_date), len(dates) - 1)
+    idx = {d: i for i, d in enumerate(dates)}
+    entry = idx.get(t.entry_date, len(dates) - 1)
+    # how long the system was on the other side before this signal (the first signal comes from FLAT: since the start)
+    before = entry - idx.get(trades[-2].entry_date, 0) if len(trades) > 1 else entry
     # the setup is toward the reversal, at the system's trailing stop level
     setup = "BUY" if t.direction == "SELL" else "SELL"
     return {
         "state": t.direction, "since": t.entry_date, "days": len(closes) - 1 - entry,
+        "level": float(t.entry_price), "trigger_close": closes[entry], "before": before,
         "setups": {setup: float(t.active_stop)},
     }
 
@@ -110,6 +118,35 @@ def evaluate_top_bottom(
     last_close = closes[-1]
     price = live if live is not None else last_close
 
+    weekly = result.weekly.rsi
+    # a recent, fresh signal confirmed by a finished close (the Triggered tab). A stock that is ALSO a setup now (e.g. a
+    # SELL triggered 8 sessions ago and the price back near the BUY point) is listed as the setup: it is the newer news.
+    trig: StrategySignal | None = None
+    if st["state"] != "FLAT" and st["days"] <= TRIGGER_WINDOW and st["before"] >= FRESH_DAYS:
+        sd = st["state"]
+        rsi_ok = weekly is not None and (weekly > BUY_WEEKLY_MIN if sd == "BUY" else weekly < SELL_WEEKLY_MAX)
+        side_ok = side is None or side == sd
+        level = st["level"]
+        move = ((price - level) if sd == "BUY" else (level - price)) / level * 100.0
+        extra = {
+            "tb_state": f"TRIGGERED_{sd}", "tb_side": sd, "system_point": round(level, 2),
+            "trigger_date": str(st["since"].date()), "trigger_close": round(st["trigger_close"], 2),
+            "sessions_since": st["days"], "move_pct": round(move, 2),
+            "last_close": round(last_close, 2), "live_price": round(live, 2) if live is not None else None,
+            "days_before": st["before"],
+        }
+        conditions = {"triggered": True, "weekly_rsi": rsi_ok, "sector_side": side_ok}
+        if not (rsi_ok and side_ok):
+            trig = signal(False, f"Top Bottom: {sd} triggered on {extra['trigger_date']}, but the "
+                                 f"{'weekly RSI' if side_ok else 'sector side'} rule is not met.", extra, conditions)
+        else:
+            trig = signal(True, f"Top Bottom {sd} triggered: the daily close {st['trigger_close']:.2f} on {extra['trigger_date']} "
+                            f"went {'above' if sd == 'BUY' else 'below'} the point {level:.2f} after {st['before']} sessions "
+                            f"on the other side; {move:+.2f}% since. Weekly RSI {weekly:.1f}.", extra, conditions)
+
+    def fail(why: str, extra: dict, conditions: dict) -> StrategySignal:
+        return trig if trig is not None and trig.qualifies else signal(False, why, extra, conditions)
+
     def dist(setup: str, point: float) -> float:
         # toward the point: positive = not reached yet, negative = through it (only possible on a live price)
         return ((point - price) if setup == "BUY" else (price - point)) / point * 100.0
@@ -122,7 +159,6 @@ def evaluate_top_bottom(
     point = choices[setup]
     distance = dist(setup, point)
     crossing = live is not None and distance < 0
-    weekly = result.weekly.rsi
     rsi_ok = weekly is not None and (weekly > BUY_WEEKLY_MIN if setup == "BUY" else weekly < SELL_WEEKLY_MAX)
     side_ok = side is None or side == setup
     fresh = st["days"] >= FRESH_DAYS
@@ -144,14 +180,14 @@ def evaluate_top_bottom(
     rsi_rule = f"above {BUY_WEEKLY_MIN:g}" if setup == "BUY" else f"below {SELL_WEEKLY_MAX:g}"
     where = "below" if setup == "BUY" else "above"
     if not side_ok:
-        return signal(False, f"Top Bottom: a {setup} setup, but this stock is scanned for {side} setups only.", extra, conditions)
+        return fail(f"Top Bottom: a {setup} setup, but this stock is scanned for {side} setups only.", extra, conditions)
     if not near:
-        return signal(False, f"Top Bottom: price {price:.2f} is {distance:.2f}% {where} the {setup} point {point:.2f} "
+        return fail(f"Top Bottom: price {price:.2f} is {distance:.2f}% {where} the {setup} point {point:.2f} "
                              f"(needs 0-{MAX_BAND_PCT:g}%).", extra, conditions)
     if not fresh:
-        return signal(False, f"Top Bottom: {held} for only {st['days']} sessions (fresh needs {FRESH_DAYS}).", extra, conditions)
+        return fail(f"Top Bottom: {held} for only {st['days']} sessions (fresh needs {FRESH_DAYS}).", extra, conditions)
     if not rsi_ok:
-        return signal(False, f"Top Bottom: weekly RSI {weekly if weekly is not None else 'n/a'} is not {rsi_rule}.", extra, conditions)
+        return fail(f"Top Bottom: weekly RSI {weekly if weekly is not None else 'n/a'} is not {rsi_rule}.", extra, conditions)
 
     if crossing:
         head = (f"Top Bottom {setup} crossing now: live price {price:.2f} is through the {setup} point {point:.2f} - "

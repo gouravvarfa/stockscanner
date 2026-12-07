@@ -36,6 +36,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from backend.config.cup_config import DEFAULT_CUP_CONFIG
+from backend.services.instrument_classifier import load_futures_symbols, normalize_symbol
 from backend.services import config_store, sector_strength_service, serializers
 from backend.services.cup_scan_service import run_cup_scan
 from backend.services.provider_factory import get_angelone_provider
@@ -89,17 +90,23 @@ async def _run_a_group_job(job: ScanJob) -> dict:
     """The Dashboard scan (2026-11-22): only the stocks of today's STRONG sectors (sector index daily, weekly and
     monthly RSI all above 60), every setup except Value Buy, which has its own page and scan over the whole A Group."""
     universe = await sector_strength_service.strong_sector_universe(get_angelone_provider())
-    # Top Bottom (2026-12-07): strong-sector stocks give the BUY setups; the weakest sectors' stocks are scanned too,
-    # for the SELL setups only (they never reach the Setup Scanner's lists)
+    # Top Bottom (2026-12-07), F&O stocks only ("future stocks ke hi aaye usme"): strong-sector stocks give the BUY
+    # setups; the weakest sectors' F&O stocks are scanned too, for the SELL setups only (never the Setup Scanner's lists)
+    fno = load_futures_symbols()
+    if not fno:  # the F&O list file is missing: better every stock than an empty Top Bottom page
+        logger.warning("Top Bottom: no F&O list found, scanning every stock")
+    in_fno = (lambda m: normalize_symbol(m) in fno) if fno else (lambda m: True)
     tb: dict[str, dict] = {}
     for sec in universe.get("weak_sectors", []):
         for m in sec["members"]:
-            tb[m] = {"side": "SELL", "sector": sec["label"]}
+            if in_fno(m):
+                tb[m] = {"side": "SELL", "sector": sec["label"]}
     for sec in universe["sectors"]:
         for m in sec["members"]:
-            tb[m] = {"side": None if tb.get(m, {}).get("side") == "SELL" else "BUY", "sector": sec["label"]}
+            if in_fno(m):
+                tb[m] = {"side": None if tb.get(m, {}).get("side") == "SELL" else "BUY", "sector": sec["label"]}
     strong = set(universe["symbols"])
-    weak_only = {m for m in universe.get("weak_symbols", []) if m not in strong}
+    weak_only = {m for m in universe.get("weak_symbols", []) if m not in strong and m in tb}
     symbols = [*universe["symbols"], *sorted(weak_only)]
     job.total = len(symbols)
     config = config_store.get_current_config()
