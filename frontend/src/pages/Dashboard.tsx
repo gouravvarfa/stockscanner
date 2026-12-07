@@ -16,11 +16,13 @@ import { ChartBarIcon } from "../components/icons";
 // PRD Forming / NRD Forming are their own tabs (placed right after PRD / NRD)
 // but are deliberately NOT among the six strategies in STRATEGY_NAMES, so
 // summary cards / totals stay exactly as before.
-type TabName = StrategyName | "PRD Forming" | "NRD Forming";
+type TabName = StrategyName | "PRD Forming" | "NRD Forming" | "Top Bottom";
 // Value Buy is not on the Dashboard any more: it has its own page over the whole A Group (2026-11-22).
 const TAB_NAMES: TabName[] = [
-  "Strategy One", "GFS", "Advanced GFS", "50 GFS", "PRD", "PRD Forming", "NRD", "NRD Forming",
+  "Strategy One", "GFS", "Advanced GFS", "50 GFS", "PRD", "PRD Forming", "NRD", "NRD Forming", "Top Bottom",
 ];
+// Top Bottom (2026-12-07): the close at the BUY System Point of the Top-Bottom system (backend strategies/top_bottom/setup.py)
+const TB_STATE: Record<string, string> = { NEAR_BUY: "Near BUY point", BUY_TRIGGERED: "BUY today" };
 const DASHBOARD_STRATEGIES = STRATEGY_NAMES.filter((name) => name !== "Value Buy");
 
 type SortKey = "symbol" | "daily_rsi" | "weekly_rsi" | "monthly_rsi" | "score" | "price";
@@ -131,7 +133,7 @@ const TF_LABEL: Record<string, string> = { DAILY: "Daily", WEEKLY: "Weekly", MON
 
 function tabLabel(name: TabName): string {
   if (name === "PRD" || name === "NRD") return `${name} Signals`;
-  if (name === "PRD Forming" || name === "NRD Forming") return name;
+  if (name === "PRD Forming" || name === "NRD Forming" || name === "Top Bottom") return name;
   return strategyDisplayName(name);
 }
 
@@ -240,6 +242,7 @@ export function Dashboard() {
   const isFormingTab = activeStrategy === "PRD Forming" || activeStrategy === "NRD Forming";
   const abPriceLabel = activeStrategy === "NRD Forming" ? "high" : "low";
   const isDivergenceTab = isAbTab || activeStrategy === "NRD";
+  const isTbTab = activeStrategy === "Top Bottom";
   const signalsForActive: StrategySignal[] = latest?.strategies?.[activeStrategy] ?? [];
 
   const richBySymbol = useMemo(() => {
@@ -250,7 +253,7 @@ export function Dashboard() {
 
   const totalSignals = useMemo(() => {
     if (!latest) return 0;
-    return DASHBOARD_STRATEGIES.reduce((sum, name) => sum + (latest.strategies?.[name]?.length ?? 0), 0);
+    return [...DASHBOARD_STRATEGIES, "Top Bottom"].reduce((sum, name) => sum + (latest.strategies?.[name]?.length ?? 0), 0);
   }, [latest]);
 
 
@@ -314,7 +317,7 @@ export function Dashboard() {
   }
 
   // Stock | (Timeframe) | (A | B) | Signal date | 3 RSI-type columns | (Score) | Price | Chart
-  const columnCount = (isDivergenceTab ? (isAbTab ? 10 : 8) : 7) + (activeStrategy === "Strategy One" ? 1 : 0);
+  const columnCount = isTbTab ? 8 : (isDivergenceTab ? (isAbTab ? 10 : 8) : 7) + (activeStrategy === "Strategy One" ? 1 : 0);
 
   // a sortable column header: the active one shows its direction
   const sortTh = (key: SortKey, label: string, num = false) => (
@@ -582,6 +585,13 @@ export function Dashboard() {
               ))}
             </div>
 
+            {isTbTab && (
+              <p className="muted small dash-tb-note">
+                Top Bottom system on the daily chart (live Angel One data): stocks whose close is within 1% below their BUY
+                System Point (the latest confirmed Top), or that closed above it today. A daily close above the point starts
+                the BUY; the stop-loss is the latest confirmed Bottom.
+              </p>
+            )}
             {!scanning && signalsForActive.length === 0 ? (
               <p className="muted dash-empty">No stock qualifies for {tabLabel(activeStrategy)} in this scan.</p>
             ) : !scanning && filtered.length === 0 ? (
@@ -596,8 +606,16 @@ export function Dashboard() {
                         {isDivergenceTab && <th>Timeframe</th>}
                         {isAbTab && <th>A ({abPriceLabel})</th>}
                         {isAbTab && <th>B / now</th>}
-                        <th>Signal date</th>
-                        {isDivergenceTab ? (
+                        {isTbTab ? (
+                          <>
+                            <th>Status</th>
+                            <th className="num-cell">System point</th>
+                            <th className="num-cell">Gap</th>
+                            <th className="num-cell">Stop-loss</th>
+                            {sortTh("daily_rsi", "Daily RSI", true)}
+                          </>
+                        ) : <th>Signal date</th>}
+                        {isTbTab ? null : isDivergenceTab ? (
                           <>
                             <th className="num-cell">{isAbTab ? "A RSI" : "RSI leg 1"}</th>
                             <th className="num-cell">{isAbTab ? "B RSI" : "RSI leg 2"}</th>
@@ -674,8 +692,24 @@ export function Dashboard() {
                                   </td>
                                 </>
                               )}
-                              <td>{fmtDate(s.signal_date)}</td>
-                              {isDivergenceTab ? (
+                              {isTbTab ? (
+                                <>
+                                  <td>
+                                    <span className={`chip ${s.extra.tb_state === "BUY_TRIGGERED" ? "chip-pass" : ""}`}>
+                                      {TB_STATE[String(s.extra.tb_state)] ?? "—"}
+                                    </span>
+                                  </td>
+                                  <td className="num-cell">{fmtPrice(s.extra.system_point as number | undefined)}</td>
+                                  <td className="num-cell">
+                                    {typeof s.extra.distance_pct === "number"
+                                      ? `${s.extra.tb_state === "BUY_TRIGGERED" ? "+" : "−"}${(s.extra.distance_pct as number).toFixed(2)}%`
+                                      : "—"}
+                                  </td>
+                                  <td className="num-cell">{s.extra.stop_loss == null ? <span className="muted">after BUY</span> : fmtPrice(s.extra.stop_loss as number)}</td>
+                                  <td className="num-cell">{fmt(s.daily_rsi)}</td>
+                                </>
+                              ) : <td>{fmtDate(s.signal_date)}</td>}
+                              {isTbTab ? null : isDivergenceTab ? (
                                 <>
                                   <td className="num-cell">{fmt(leg?.rsi1 ?? null)}</td>
                                   <td className="num-cell">{fmt(leg?.rsi2 ?? null)}</td>

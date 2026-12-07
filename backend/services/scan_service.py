@@ -21,6 +21,7 @@ from backend.strategies.gfs50 import evaluate_gfs50
 from backend.strategies.nrd import evaluate_nrd
 from backend.strategies.prd import evaluate_prd
 from backend.strategies.strategy_one import evaluate_strategy_one
+from backend.strategies.top_bottom.setup import STRATEGY as TOP_BOTTOM_KEY, evaluate_top_bottom
 from backend.strategies.types import StrategySignal
 from backend.strategies.value_buy import evaluate_value_buy
 from backend.core.runtime import memory_guard
@@ -38,7 +39,7 @@ STOCK_HISTORY_DAYS = MONTHLY_RSI_LOOKBACK_DAYS
 
 PRD_FORMING_KEY = "PRD Forming"
 NRD_FORMING_KEY = "NRD Forming"
-ALL_SIGNAL_STRATEGY_NAMES = ["Strategy One", "GFS", "Advanced GFS", "50 GFS", "PRD", "NRD", "Value Buy"]
+ALL_SIGNAL_STRATEGY_NAMES = ["Strategy One", "GFS", "Advanced GFS", "50 GFS", "PRD", "NRD", "Value Buy", TOP_BOTTOM_KEY]
 
 
 @dataclass
@@ -180,6 +181,8 @@ def _evaluate_all_strategies(
         ("50 GFS", evaluate_gfs50(result, multi_strategy_config.gfs50)),
         ("PRD", evaluate_prd(result, ohlcv, multi_strategy_config.prd)),
         ("NRD", evaluate_nrd(result, ohlcv, multi_strategy_config.nrd)),
+        # Top Bottom (2026-12-07): close at the BUY System Point of the Top-Bottom system (strategies/top_bottom/setup.py)
+        (TOP_BOTTOM_KEY, evaluate_top_bottom(result, ohlcv)),
     ]
     if include_value_buy:
         evaluated.append(("Value Buy", evaluate_value_buy(result, ohlcv, multi_strategy_config.value_buy)))
