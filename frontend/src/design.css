@@ -2468,3 +2468,6 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 /* Setup Scanner tabs on one line (2026-12-07, Top Bottom made it 9): tighter, and they scroll sideways on a narrow screen */
 .app-content .dash-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1px; }
 .app-content .dash-tabs .tab { padding: 6px 7px; white-space: nowrap; flex: none; }
+.dash-tb-strong { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.dash-tb-status { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.chip.chip-strong { background: var(--accent-soft); color: var(--accent-soft-text); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }

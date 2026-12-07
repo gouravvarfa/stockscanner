@@ -22,7 +22,14 @@ const TAB_NAMES: TabName[] = [
   "Strategy One", "GFS", "Advanced GFS", "50 GFS", "PRD", "PRD Forming", "NRD", "NRD Forming", "Top Bottom",
 ];
 // Top Bottom (2026-12-07): the close at the BUY System Point of the Top-Bottom system (backend strategies/top_bottom/setup.py)
-const TB_STATE: Record<string, string> = { NEAR_BUY: "Near BUY point", BUY_TRIGGERED: "BUY today" };
+const TB_STATE: Record<string, string> = {
+  NEAR_BUY: "Near BUY point", BUY_TRIGGERED: "BUY today", NEAR_SELL: "Near SELL point", SELL_TRIGGERED: "SELL today",
+};
+const TB_CHIP: Record<string, string> = { BUY_TRIGGERED: "chip-pass", SELL_TRIGGERED: "chip-fail" };
+/** Strong Top Bottom (2026-12-07, user): weekly RSI above 60 AND at the BUY System Point (never the sell side). */
+const TB_STRONG_WEEKLY = 60;
+const tbStrong = (s: StrategySignal) => s.extra.tb_side === "BUY" && s.weekly_rsi != null && s.weekly_rsi > TB_STRONG_WEEKLY;
+type TbSide = "all" | "BUY" | "SELL";
 const DASHBOARD_STRATEGIES = STRATEGY_NAMES.filter((name) => name !== "Value Buy");
 
 type SortKey = "symbol" | "daily_rsi" | "weekly_rsi" | "monthly_rsi" | "score" | "price";
@@ -213,6 +220,8 @@ export function Dashboard() {
   const [asc, setAsc] = useState(true);
   const [timeframeFilter, setTimeframeFilter] = useState<string>("all");
   const [symbolSearch, setSymbolSearch] = useState("");
+  const [tbSide, setTbSide] = useState<TbSide>("all");
+  const [tbStrongOnly, setTbStrongOnly] = useState(false);
   const [page, setPage] = useState(1);
 
   useEffect(() => setPage(1), [activeStrategy, timeframeFilter, symbolSearch]);
@@ -261,6 +270,10 @@ export function Dashboard() {
 
   const filtered = useMemo(() => {
     let rows = signalsForActive;
+    if (isTbTab) {
+      if (tbStrongOnly) rows = rows.filter(tbStrong); // BUY side by definition
+      else if (tbSide !== "all") rows = rows.filter((s) => s.extra.tb_side === tbSide);
+    }
     if (isDivergenceTab && timeframeFilter !== "all") {
       rows = rows.filter((s) => timeframesOf(s).includes(timeframeFilter));
     }
@@ -291,7 +304,7 @@ export function Dashboard() {
       return asc ? (av as number) - (bv as number) : (bv as number) - (av as number);
     });
     return sorted;
-  }, [signalsForActive, timeframeFilter, symbolSearch, sortKey, asc, isDivergenceTab]);
+  }, [signalsForActive, timeframeFilter, symbolSearch, sortKey, asc, isDivergenceTab, isTbTab, tbSide, tbStrongOnly]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -545,6 +558,13 @@ export function Dashboard() {
                 <p className="muted small">Pick a setup below. Click a row for its details.</p>
               </div>
               <div className="dash-tools">
+                {isTbTab && !tbStrongOnly && (
+                  <select className="dash-input" value={tbSide} onChange={(e) => setTbSide(e.target.value as TbSide)} aria-label="Side">
+                    <option value="all">Buy and sell</option>
+                    <option value="BUY">Buy side</option>
+                    <option value="SELL">Sell side</option>
+                  </select>
+                )}
                 {isDivergenceTab && (
                   <select
                     className="dash-input"
@@ -587,10 +607,17 @@ export function Dashboard() {
 
             {isTbTab && (
               <p className="muted small dash-tb-note">
-                Top Bottom system on the daily chart (live Angel One data): stocks whose close is within 1% below their BUY
-                System Point (the latest confirmed Top), or that closed above it today. A daily close above the point starts
-                the BUY; the stop-loss is the latest confirmed Bottom.
+                Top Bottom system on the daily chart (live Angel One data): stocks whose close is within 1% of a System Point,
+                or that broke one today. BUY point = the latest confirmed Top (a close above it starts a BUY, stop-loss the
+                latest Bottom); SELL point = the latest confirmed Bottom (a close below it starts a SELL, stop-loss the latest Top).
               </p>
+            )}
+            {isTbTab && (
+              <label className="dash-tb-strong">
+                <input type="checkbox" checked={tbStrongOnly} onChange={(e) => setTbStrongOnly(e.target.checked)} />
+                Strong Top Bottom only: weekly RSI above {TB_STRONG_WEEKLY}, BUY side
+                <span className="tab-count">{signalsForActive.filter(tbStrong).length}</span>
+              </label>
             )}
             {!scanning && signalsForActive.length === 0 ? (
               <p className="muted dash-empty">No stock qualifies for {tabLabel(activeStrategy)} in this scan.</p>
@@ -612,7 +639,7 @@ export function Dashboard() {
                             <th className="num-cell">System point</th>
                             <th className="num-cell">Gap</th>
                             <th className="num-cell">Stop-loss</th>
-                            {sortTh("daily_rsi", "Daily RSI", true)}
+                            {sortTh("weekly_rsi", "Weekly RSI", true)}
                           </>
                         ) : <th>Signal date</th>}
                         {isTbTab ? null : isDivergenceTab ? (
@@ -695,18 +722,21 @@ export function Dashboard() {
                               {isTbTab ? (
                                 <>
                                   <td>
-                                    <span className={`chip ${s.extra.tb_state === "BUY_TRIGGERED" ? "chip-pass" : ""}`}>
-                                      {TB_STATE[String(s.extra.tb_state)] ?? "—"}
+                                    <span className="dash-tb-status">
+                                      <span className={`chip ${TB_CHIP[String(s.extra.tb_state)] ?? ""}`}>
+                                        {TB_STATE[String(s.extra.tb_state)] ?? "—"}
+                                      </span>
+                                      {tbStrong(s) && <span className="chip chip-strong" title={`Strong Top Bottom: BUY side, weekly RSI above ${TB_STRONG_WEEKLY}`}>Strong</span>}
                                     </span>
                                   </td>
                                   <td className="num-cell">{fmtPrice(s.extra.system_point as number | undefined)}</td>
                                   <td className="num-cell">
                                     {typeof s.extra.distance_pct === "number"
-                                      ? `${s.extra.tb_state === "BUY_TRIGGERED" ? "+" : "−"}${(s.extra.distance_pct as number).toFixed(2)}%`
+                                      ? `${(s.extra.distance_pct as number) >= 0 ? "+" : "−"}${Math.abs(s.extra.distance_pct as number).toFixed(2)}%`
                                       : "—"}
                                   </td>
-                                  <td className="num-cell">{s.extra.stop_loss == null ? <span className="muted">after BUY</span> : fmtPrice(s.extra.stop_loss as number)}</td>
-                                  <td className="num-cell">{fmt(s.daily_rsi)}</td>
+                                  <td className="num-cell">{s.extra.stop_loss == null ? <span className="muted">after entry</span> : fmtPrice(s.extra.stop_loss as number)}</td>
+                                  <td className={`num-cell${tbStrong(s) ? " wk-up" : ""}`}>{fmt(s.weekly_rsi)}</td>
                                 </>
                               ) : <td>{fmtDate(s.signal_date)}</td>}
                               {isTbTab ? null : isDivergenceTab ? (
