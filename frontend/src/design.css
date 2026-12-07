@@ -2471,11 +2471,58 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .dash-tb-strong { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
 .dash-tb-status { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .chip.chip-strong { background: var(--accent-soft); color: var(--accent-soft-text); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
-/* Top Bottom Scanner page (2026-12-07) */
-.tbs-seg { margin: 4px 0 8px; }
-.tbs-note { margin: 0 0 12px; }
-.tbs-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.tbs-seg button { white-space: nowrap; flex: none; }
+/* Top Bottom Scanner page (2026-12-07): signals only, BUY / SELL tabs, band setting */
+.tbs-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.tbs-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg-soft); border: 1px solid var(--border); }
+.tbs-tab { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 8px 16px; border-radius: 9px; font: inherit;
+  font-size: 14px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: background .15s, color .15s; }
+.tbs-tab:hover { color: var(--text-primary); }
+.tbs-tab.active { background: var(--bg-surface); box-shadow: 0 1px 3px rgba(15, 23, 42, .08); font-weight: 600; }
+.tbs-tab-buy.active { color: var(--success); }
+.tbs-tab-sell.active { color: var(--danger); }
+.tbs-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; text-align: center;
+  background: var(--bg-hover); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tbs-tab-buy.active .tbs-count { background: var(--success-soft); color: var(--success); }
+.tbs-tab-sell.active .tbs-count { background: var(--danger-soft); color: var(--danger); }
+.tbs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tbs-band { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-surface); }
+.tbs-band-label { font-size: 12px; color: var(--text-muted); padding: 0 6px 0 4px; }
+.tbs-band button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; padding: 4px 10px; border-radius: 7px;
+  color: var(--text-secondary); cursor: pointer; font-variant-numeric: tabular-nums; }
+.tbs-band button.active { background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600; }
+.tbs-search { width: 180px; }
+.tbs-sectors { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; margin-bottom: 14px; border-radius: 10px;
+  background: var(--bg-soft); border: 1px solid var(--border); }
+.tbs-sectors-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.tbs-sector { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: var(--bg-surface);
+  border: 1px solid var(--border); font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.tbs-sector .sector-logo { border-radius: 999px; }
+.tbs-sector small { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.tbs-stock-sector { display: inline-flex; align-items: center; gap: 5px; }
+.tbs-stock-sector .sector-logo { border-radius: 4px; }
+.tbs-dist { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 76px; }
+.tbs-dist-val { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.tbs-meter { width: 72px; height: 4px; border-radius: 2px; background: var(--bg-hover); overflow: hidden; }
+.tbs-meter i { display: block; height: 100%; border-radius: 2px; }
+.tbs-dist-buy .tbs-meter i { background: var(--success); }
+.tbs-dist-sell .tbs-meter i { background: var(--danger); }
+.tbs-status { display: inline-block; font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.tbs-status-cross { padding: 2px 9px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); font-weight: 600; }
+.tbs-table td { vertical-align: middle; }
+.tbs-how-title { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+.tbs-how ul { margin: 0 0 10px; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+.tbs-how b { color: var(--text-primary); font-weight: 600; }
+@media (max-width: 700px) {
+  .tbs-toolbar, .tbs-tools { width: 100%; }
+  .tbs-tabs { width: 100%; } .tbs-tab { flex: 1; justify-content: center; padding: 8px 10px; }
+  .tbs-search { flex: 1; width: auto; min-width: 0; }
+  .tbs-hide-sm { display: none; }
+  .tbs-meter { width: 44px; }
+  .tbs-dist { min-width: 0; }
+  .tbs-table th, .tbs-table td { padding-left: 8px !important; padding-right: 8px !important; }
+  .tbs-table .dash-stock-sub { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbs-table .wk-logo { display: none; }
+}
 
 /* Sector Rotation (pages/SectorRotationPage, 2026-12-07) */
 :root { --rot: #0e7490; --rot-2: #155e75; }

@@ -170,21 +170,26 @@ async def _fetch_and_analyze(
 
 
 def _evaluate_all_strategies(
-    result: StockAnalysisResult, ohlcv: pd.DataFrame, multi_strategy_config: MultiStrategyConfig, include_value_buy: bool
+    result: StockAnalysisResult, ohlcv: pd.DataFrame, multi_strategy_config: MultiStrategyConfig, include_value_buy: bool,
+    top_bottom: dict | None = None, top_bottom_only: bool = False,
 ) -> list[tuple[str, StrategySignal]]:
     """All strategy evaluations for one stock, from the SAME already-fetched
-    data (fetch once -> every strategy reuses it). Runs in a worker thread."""
-    evaluated = [
+    data (fetch once -> every strategy reuses it). Runs in a worker thread.
+    `top_bottom` = {"side": "BUY"/"SELL"/None, "sector": label} for this stock; `top_bottom_only` = a weak-sector stock,
+    scanned only for the Top Bottom SELL setups (2026-12-07), never for the Setup Scanner's lists."""
+    tb = top_bottom or {}
+    tb_signal = evaluate_top_bottom(result, ohlcv, side=tb.get("side"), sector=tb.get("sector"))
+    evaluated = [(TOP_BOTTOM_KEY, tb_signal)] if top_bottom_only else [
         ("Strategy One", evaluate_strategy_one(result)),
         ("GFS", evaluate_gfs(result, multi_strategy_config.gfs)),
         ("Advanced GFS", evaluate_advanced_gfs(result, multi_strategy_config.advanced_gfs)),
         ("50 GFS", evaluate_gfs50(result, multi_strategy_config.gfs50)),
         ("PRD", evaluate_prd(result, ohlcv, multi_strategy_config.prd)),
         ("NRD", evaluate_nrd(result, ohlcv, multi_strategy_config.nrd)),
-        # Top Bottom (2026-12-07): close at the BUY System Point of the Top-Bottom system (strategies/top_bottom/setup.py)
-        (TOP_BOTTOM_KEY, evaluate_top_bottom(result, ohlcv)),
+        # Top Bottom (2026-12-07): price near a System Point of the Top-Bottom system (strategies/top_bottom/setup.py)
+        (TOP_BOTTOM_KEY, tb_signal),
     ]
-    if include_value_buy:
+    if include_value_buy and not top_bottom_only:
         evaluated.append(("Value Buy", evaluate_value_buy(result, ohlcv, multi_strategy_config.value_buy)))
     qualifying = []
     for name, signal in evaluated:
@@ -224,6 +229,8 @@ async def run_full_scan(
     on_result: Callable[[str, list[tuple[str, StrategySignal]]], None] | None = None,
     symbols: list[str] | None = None,
     value_buy_symbols: list[str] | None = None,
+    top_bottom: dict[str, dict] | None = None,
+    top_bottom_only_symbols: set[str] | None = None,
 ) -> ScanOutcome:
     """
     `on_progress(symbol, success, error)` — optional, called once per symbol
@@ -239,7 +246,9 @@ async def run_full_scan(
     for the whole universe.
 
     `symbols` (2026-11-22): the stocks every strategy runs on; None = the A Group universe. The Dashboard passes the
-    stocks of today's STRONG sectors. `value_buy_symbols`: the stocks Value Buy runs on; None = the same as
+    stocks of today's STRONG sectors. `top_bottom` (2026-12-07): per stock {"side", "sector"} for the Top Bottom setups;
+    `top_bottom_only_symbols`: stocks (the weak sectors' own) evaluated ONLY for Top Bottom and kept out of the
+    results, the ranking and the universe table. `value_buy_symbols`: the stocks Value Buy runs on; None = the same as
     `symbols`, [] = no Value Buy at all (the Dashboard), and with `symbols=[]` a Value Buy-only scan (the Value Buy
     page), where each stock is fetched once and only Value Buy is evaluated.
     """
@@ -258,6 +267,8 @@ async def run_full_scan(
     nifty500_symbols = list(value_buy_symbols) if value_buy_symbols is not None else nifty200_symbols
     logger.info("Scan universe: %d symbols (all strategies), %d for Value Buy", len(nifty200_symbols), len(nifty500_symbols))
 
+    tb_map = top_bottom or {}
+    tb_only_set = set(top_bottom_only_symbols or ())
     universe_by_symbol: dict[str, UniverseStockEntry] = {s: UniverseStockEntry(symbol=s) for s in nifty200_symbols}
     nifty200_set = set(nifty200_symbols)
 
@@ -284,8 +295,10 @@ async def run_full_scan(
         async with semaphore:  # limits only the Angel One fetch, not the CPU work
             await memory_guard(f"A Group scan before {symbol}")
             result, ohlcv, error_reason = await _fetch_and_analyze_unlimited(symbol)
+        tb_only = symbol in tb_only_set
         if result is not None and ohlcv is not None:
-            all_results.append(result)
+            if not tb_only:
+                all_results.append(result)
             entry.current_price = result.current_price
             entry.daily_rsi = result.daily.rsi
             entry.weekly_rsi = result.weekly.rsi
@@ -295,7 +308,8 @@ async def run_full_scan(
             data_source_summary["ANGEL_ONE"] = data_source_summary.get("ANGEL_ONE", 0) + 1
 
             qualifying = await loop.run_in_executor(
-                cpu_pool, _evaluate_all_strategies, result, ohlcv, multi_strategy_config, symbol in value_buy_set
+                cpu_pool, _evaluate_all_strategies, result, ohlcv, multi_strategy_config, symbol in value_buy_set,
+                tb_map.get(symbol), tb_only,
             )
             for name, signal in qualifying:
                 strategy_signals[name].append(signal)
@@ -373,7 +387,7 @@ async def run_full_scan(
         top10=top10,
         top3=top3,
         best=best,
-        nifty200_universe=list(universe_by_symbol.values()),
+        nifty200_universe=[e for s, e in universe_by_symbol.items() if s not in tb_only_set],
         strategy_signals=strategy_signals,
         data_source_summary=data_source_summary,
         errors=errors,

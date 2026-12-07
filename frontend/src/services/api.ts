@@ -155,6 +155,8 @@ export interface ScanResult {
   /** Dashboard scan (2026-11-22): the STRONG sectors whose stocks were scanned. Absent on old whole-A-Group results. */
   strong_sectors?: StrongSector[];
   strong_as_of?: string;
+  /** Top Bottom (2026-12-07): the weakest sectors, whose stocks were scanned for the SELL signals only. */
+  weak_sectors?: StrongSector[];
 }
 
 export interface StrongSector {

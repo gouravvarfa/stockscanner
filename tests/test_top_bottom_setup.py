@@ -1,8 +1,9 @@
+import datetime as dt
 from types import SimpleNamespace
 
 import pandas as pd
 
-from backend.strategies.top_bottom.setup import evaluate_top_bottom
+from backend.strategies.top_bottom.setup import IST, evaluate_top_bottom, top_bottom_state
 
 
 def _result(weekly=65.0, symbol="TEST"):
@@ -10,42 +11,88 @@ def _result(weekly=65.0, symbol="TEST"):
                            weekly=SimpleNamespace(rsi=weekly), monthly=SimpleNamespace(rsi=62.0))
 
 
-def _ohlcv(closes):
-    idx = pd.bdate_range("2026-01-01", periods=len(closes))
+def _ohlcv(closes, start="2026-01-01"):
+    idx = pd.bdate_range(start, periods=len(closes))
     return pd.DataFrame({"open": closes, "high": closes, "low": closes, "close": closes, "volume": 1}, index=idx)
 
 
-# Rise to a Top at 110, fall through the Bottom at 100 (system goes SELL), a lower Top at 98, a Bottom at 94, drift back.
+# Rise to a Top at 110, fall through the Bottom at 100 (system goes SELL), a lower Top at 98, a Bottom at 93, drift back.
 BASE = [100, 102, 104, 106, 108, 110, 107, 104, 101, 100, 102, 101, 99, 96, 94, 92, 95, 98, 96, 94, 93]
-# A steady rise: the system is in a BUY.
+# A steady rise: the system is in a BUY, its trailing stop (the SELL point) at 113.
 UP = [100, 102, 101, 99, 98, 100, 103, 101, 104, 106, 105, 108, 110, 109, 112, 114, 113, 115, 117, 116]
 
 
-def test_fresh_setup_just_below_the_latest_top():
-    sig = evaluate_top_bottom(_result(), _ohlcv(BASE + [96]))
+def test_the_owners_worked_example():
+    # closes 100, 104, 101, 98, 97, 99, 101: BUY SP 104 (the Top), price 2.9% below it; no signal yet (FLAT)
+    closes = [100, 104, 101, 98, 97, 99, 101]
+    dates = [d.to_pydatetime() for d in pd.bdate_range("2026-01-01", periods=len(closes))]
+    from backend.strategies.top_bottom.swing_detection import detect_confirmed_swings
+    swings = detect_confirmed_swings(dates, closes, 1, 1)
+    assert [(s.kind, s.price) for s in swings] == [("TOP", 104), ("BOTTOM", 97)]
+    st = top_bottom_state(dates, closes)
+    assert st is not None and st["state"] == "FLAT"
+    assert st["setups"]["BUY"] == 104
+    sig = evaluate_top_bottom(_result(), _ohlcv(closes), side="BUY")
+    assert sig.extra["system_point"] == 104 and sig.extra["distance_pct"] == 2.88
+    assert "stop_loss" not in sig.extra  # signals only
+
+
+def test_fresh_buy_setup_just_below_the_point():
+    sig = evaluate_top_bottom(_result(), _ohlcv(BASE + [96]), side="BUY", sector="Pharma")
     assert sig.qualifies, sig.explanation
-    assert sig.extra["tb_state"] == "NEAR_BUY"
-    assert sig.extra["system_point"] == 98
-    assert 0 < sig.extra["distance_pct"] <= 3
-    assert sig.extra["stop_loss"] is not None and sig.extra["stop_loss"] < 98
-    assert sig.extra["risk_pct"] > 0
+    e = sig.extra
+    assert e["tb_state"] == "NEAR_BUY" and e["tb_side"] == "BUY" and e["sector"] == "Pharma"
+    assert e["system_point"] == 98
+    assert 0 < e["distance_pct"] <= 3 and e["days_in_state"] >= 5
 
 
-def test_more_than_3_percent_below_does_not_qualify():
+def test_far_from_the_point_does_not_qualify():
     assert not evaluate_top_bottom(_result(), _ohlcv(BASE + [90])).qualifies
 
 
-def test_weekly_rsi_must_be_above_60():
+def test_buy_needs_weekly_rsi_above_60():
     assert not evaluate_top_bottom(_result(weekly=58.0), _ohlcv(BASE + [96])).qualifies
 
 
-def test_a_point_already_crossed_is_not_fresh():
+def test_a_point_already_crossed_is_not_a_setup():
     sig = evaluate_top_bottom(_result(), _ohlcv(BASE + [97.3, 99]))
     assert not sig.qualifies
     assert sig.extra["tb_state"] == "IN_BUY"
 
 
-def test_a_running_buy_is_not_a_setup():
-    sig = evaluate_top_bottom(_result(), _ohlcv(UP + [114]))
+def test_sell_setup_just_above_the_point():
+    sig = evaluate_top_bottom(_result(weekly=35.0), _ohlcv(UP + [114]), side="SELL", sector="Metal")
+    assert sig.qualifies, sig.explanation
+    e = sig.extra
+    assert e["tb_state"] == "NEAR_SELL" and e["system_point"] == 113
+    assert 0 < e["distance_pct"] <= 3
+
+
+def test_sell_needs_weekly_rsi_below_40():
+    assert not evaluate_top_bottom(_result(weekly=45.0), _ohlcv(UP + [114])).qualifies
+
+
+def test_the_sector_side_decides():
+    # a strong-sector stock is scanned for BUY setups only
+    assert not evaluate_top_bottom(_result(weekly=35.0), _ohlcv(UP + [114]), side="BUY").qualifies
+    assert not evaluate_top_bottom(_result(), _ohlcv(BASE + [96]), side="SELL").qualifies
+
+
+def test_not_fresh_after_a_whipsaw():
+    # the system flipped to BUY only 2 sessions ago: not fresh, even near the SELL point
+    sig = evaluate_top_bottom(_result(weekly=35.0), _ohlcv(BASE + [97.3, 99, 97]))
+    assert sig.extra["days_in_state"] < 5
     assert not sig.qualifies
-    assert sig.extra["tb_state"] == "IN_BUY"
+
+
+def test_todays_unfinished_candle_is_crossing_now_not_a_signal():
+    df = _ohlcv(BASE + [96, 99])  # the last bar is "today", live price 99 above the BUY point 98
+    today = pd.Timestamp(df.index[-1]).date()
+    noon = dt.datetime.combine(today, dt.time(12, 0), tzinfo=IST)
+    sig = evaluate_top_bottom(_result(), df, now=noon)
+    assert sig.qualifies, sig.explanation
+    assert sig.extra["tb_state"] == "CROSSING_BUY" and sig.extra["crossing"]
+    assert sig.extra["live_price"] == 99 and sig.extra["last_close"] == 96 and sig.extra["distance_pct"] < 0
+    # after the close the same bar is final: the BUY has started, so it is no setup any more
+    evening = dt.datetime.combine(today, dt.time(16, 0), tzinfo=IST)
+    assert evaluate_top_bottom(_result(), df, now=evening).extra["tb_state"] == "IN_BUY"

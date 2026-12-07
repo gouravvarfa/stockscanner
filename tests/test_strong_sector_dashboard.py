@@ -83,7 +83,7 @@ async def test_dashboard_scan_runs_only_the_given_stocks_and_no_value_buy(monkey
     _set_universe(monkeypatch, ["AAA", "BBB", "CCC"])
     flags = []
     real = scan_service._evaluate_all_strategies
-    monkeypatch.setattr(scan_service, "_evaluate_all_strategies", lambda r, o, m, vb: flags.append(vb) or real(r, o, m, vb))
+    monkeypatch.setattr(scan_service, "_evaluate_all_strategies", lambda r, o, m, vb, *tb: flags.append(vb) or real(r, o, m, vb, *tb))
     p = FakeAngelOneProvider()
     out = await run_full_scan(p, DEFAULT_STRATEGY_CONFIG, stock_history_days=70, symbols=["AAA", "CCC"], value_buy_symbols=[])
     assert set(p.fetch_calls) == {"AAA", "CCC"} and flags == [False, False]

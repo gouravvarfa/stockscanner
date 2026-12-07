@@ -69,6 +69,7 @@ BENCHMARK_INDEX = "NIFTY"
 INDEX_HISTORY_DAYS = 1900   # ~5 years: enough for a monthly RSI(14), one Angel One request
 STOCK_HISTORY_DAYS = 400    # a year of sessions: 200-day average, 52-week high, and the 1M return 4 weeks back
 CONCURRENCY = 2
+WEAK_SECTORS = 3            # the Top Bottom SELL setups scan the stocks of this many weakest sectors
 REQUEST_PAUSE_S = 0.3
 RETRIES = 4
 RETRY_BASE_S = 2.0
@@ -262,14 +263,21 @@ async def strong_sector_universe(provider: AngelOneProvider, as_of: dt.date | No
                     logger.warning("strong-sector check: %s failed: %s", sec["index"], exc)
 
         await asyncio.gather(*(one(s) for s in SECTORS if s["index"]))
-    sectors = []
+    sectors, others = [], []
     for s in SECTORS:
         lv = levels.get(s["key"])
-        if s["index"] and lv and verdict(lv) == "STRONG":
-            members = [m["symbol"] for m in constituents.get(s["key"], [])]
-            sectors.append({"key": s["key"], "label": s["label"], "index": s["index"],
-                            "rsi": {k: lv.get(k) for k in ("d", "w", "m")}, "members": members})
+        if not (s["index"] and lv) or verdict(lv) == "N/A":
+            continue
+        members = [m["symbol"] for m in constituents.get(s["key"], [])]
+        row = {"key": s["key"], "label": s["label"], "index": s["index"],
+               "rsi": {k: lv.get(k) for k in ("d", "w", "m")}, "members": members}
+        (sectors if verdict(lv) == "STRONG" else others).append(row)
+    # WEAK for the Top Bottom SELL setups (2026-12-07): the WEAK_SECTORS weakest sectors by the mean of their daily,
+    # weekly and monthly RSI (a sector with all three below 40 is rare, so the weakest few stand in for it)
+    others.sort(key=lambda r: sum(r["rsi"][k] for k in ("d", "w", "m")))
+    weak = others[:WEAK_SECTORS]
     out = {"as_of": key, "sectors": sectors, "symbols": sorted({m for sec in sectors for m in sec["members"]}),
+           "weak_sectors": weak, "weak_symbols": sorted({m for sec in weak for m in sec["members"]}),
            "constituents_source": source}
     _universe_cache[key] = (dt.datetime.now(), out)
     return out
