@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchCandles } from "./chartDatafeed";
+import { fetchCandles, fetchTodayFill, periodStart, samePeriod } from "./chartDatafeed";
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { TimeframeSelector } from "./TimeframeSelector";
@@ -168,6 +168,21 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
         barsOwnerRef.current = `${symbol}:${timeframe}`;
         setData(bars);
         setStatus("ready");
+        // the end-of-day file stops at the previous session: add today's real candle (2026-12-08)
+        fetchTodayFill(symbol, timeframe, controller.signal)
+          .then((filled) => {
+            if (!filled || requestIdRef.current !== requestId) return;
+            const prev = barsRef.current;
+            const tail = prev[prev.length - 1];
+            const top = filled[filled.length - 1];
+            // a live tick may already have extended this period: keep its close and the wider high/low
+            const merged = tail && top && tail.time === top.time
+              ? [...filled.slice(0, -1), { ...top, high: Math.max(top.high, tail.high), low: Math.min(top.low, tail.low) }]
+              : filled;
+            barsRef.current = merged;
+            setData(merged, { fit: false });
+          })
+          .catch(() => undefined);
       })
       .catch((error: unknown) => {
         if (requestIdRef.current !== requestId || controller.signal.aborted) return;
@@ -194,15 +209,18 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
 
     const bars = barsRef.current;
     const last = bars[bars.length - 1];
-    const sameperiod = last && last.time === live.time;
+    // 2026-12-08: the live feed labels a week by its Friday and a month by its last day, the end-of-day bars by the
+    // Monday / the 1st - compared by time alone, today's tick became a second, bogus weekly/monthly candle.
+    const sameperiod = !!last && samePeriod(last.time, live.time, timeframe);
     // The live engine only sees ticks from the moment it SUBSCRIBED, so its
     // open/high/low cover just that slice of the period — the fetched bar
     // holds the real period open and the true high/low so far (verified
     // live 2026-09-28 on ABFRL: REST O 49.24 H 49.60 L 47.25 vs live
     // O 47.64 H 47.70 L 47.32). So take the period's open from the fetched
     // bar and extend its high/low, and take only close/volume from the tick.
+    if (last && !sameperiod && live.time < last.time) return; // an older period than the chart's last bar: never merge
     const liveBar: OHLCBar = sameperiodBar(last, live, sameperiod);
-    const merged = sameperiod ? [...bars.slice(0, -1), liveBar] : [...bars, liveBar];
+    const merged = sameperiod ? [...bars.slice(0, -1), liveBar] : [...bars, { ...liveBar, time: periodStart(live.time, timeframe) }];
     barsRef.current = merged;
     setData(merged, { fit: false }); // live tick: keep the user's zoom/scroll
     // eslint-disable-next-line react-hooks/exhaustive-deps

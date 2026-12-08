@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { eodBust, useEodTick } from "../hooks/useEodTick";
 import { useChart } from "../chart/ChartContext";
 import { PageHero } from "../components/PageHero";
 import { SectorLogo } from "../components/SectorIcon";
@@ -64,15 +65,16 @@ export function SectorRotationPage() {
   const [allYears, setAllYears] = useState(false);
   const { openChart } = useChart();
   const wrap = useRef<HTMLDivElement>(null);
+  const tick = useEodTick();
 
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/rotation.json?d=${new Date().toLocaleDateString("en-CA")}`, { cache: "no-cache" })
+    fetch(`/eod/rotation.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (!alive) return; if (j?.sectors) setData(j as Rotation); else setFailed(true); })
-      .catch(() => { if (alive) setFailed(true); });
+      .then((j) => { if (!alive) return; if (j?.sectors) setData(j as Rotation); else if (!tick) setFailed(true); })
+      .catch(() => { if (alive && !tick) setFailed(true); });
     return () => { alive = false; };
-  }, []);
+  }, [tick]);
 
   // leading now = the best 3-month return (then 6-month)
   const leadingNow = useMemo(

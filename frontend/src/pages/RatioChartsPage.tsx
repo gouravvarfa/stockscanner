@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { eodBust, useEodTick } from "../hooks/useEodTick";
 import { PageHero } from "../components/PageHero";
 import { RatioChart } from "./ratio/RatioChart";
 import { analyse, fromMonthPacked, ratioOf, type Pt, type RatioAnalysis } from "./ratio/ratioMath";
@@ -124,12 +125,13 @@ export function RatioChartsPage() {
   const [custom, setCustom] = useState<Built | null>(null);
   const [err, setErr] = useState("");
 
+  const tick = useEodTick();
   useEffect(() => {
-    fetch(`/eod/ratios.json?d=${new Date().toISOString().slice(0, 10)}`, { cache: "no-cache" })
+    fetch(`/eod/ratios.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { setPresets(j?.presets ?? null); setAsOf(j?.data_as_of ?? ""); })
-      .catch(() => setPresets(null));
-  }, []);
+      .then((j) => { if (j?.presets) { setPresets(j.presets); setAsOf(j.data_as_of ?? ""); } else if (!tick) setPresets(null); })
+      .catch(() => { if (!tick) setPresets(null); });
+  }, [tick]);
 
   const built = useMemo(() => (presets ?? []).map((p) => build(p.key, p.label, p.a_name, p.b_name, p.a_rows, p.b_rows, 52)), [presets]);
   const current = sel === "custom" ? custom : built.find((b) => b.key === sel) ?? null;

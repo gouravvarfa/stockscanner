@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { eodBust, useEodTick } from "../hooks/useEodTick";
 import { useChart } from "../chart/ChartContext";
 
 /**
@@ -155,14 +156,15 @@ export function EventDays() {
   const [filter, setFilter] = useState<Filter>("all");
   const { openChart } = useChart();
   const today = new Date().toLocaleDateString("en-CA");
+  const tick = useEodTick();
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/events.json?d=${today}`, { cache: "no-cache" })
+    fetch(`/eod/events.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (!alive) return; if (j?.companies) setData(j as Events); else setFailed(true); })
-      .catch(() => { if (alive) setFailed(true); });
+      .then((j) => { if (!alive) return; if (j?.companies) setData(j as Events); else if (!tick) setFailed(true); })
+      .catch(() => { if (alive && !tick) setFailed(true); });
     return () => { alive = false; };
-  }, [today]);
+  }, [today, tick]);
   const timeline = useMemo(() => (data ? buildTimeline(data, today) : []), [data, today]);
   if (!data) return <p className="muted dash-empty">{failed ? "Event days are not available right now." : "Loading event days…"}</p>;
 

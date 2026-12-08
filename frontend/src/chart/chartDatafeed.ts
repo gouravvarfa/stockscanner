@@ -78,7 +78,10 @@ export function clearChartCache(symbol?: string): void {
 }
 
 type EodRow = [number, number, number, number, number, number];
-const eodFiles = new Map<string, Promise<{ daily: EodRow[]; monthly: EodRow[] } | null>>();
+type EodFile = { daily: EodRow[]; monthly: EodRow[] } | null;
+// 2026-12-08: no longer kept for the whole session - a tab left open over the evening job kept showing the old file.
+const EOD_FILE_TTL_MS = 10 * 60_000;
+const eodFiles = new Map<string, { file: Promise<EodFile>; at: number }>();
 
 function toBars(rows: EodRow[]): OHLCBar[] {
   return rows.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume }));
@@ -103,17 +106,86 @@ function weekly(daily: OHLCBar[]): OHLCBar[] {
   return out;
 }
 
+function eodFile(symbol: string): Promise<EodFile> {
+  const hit = eodFiles.get(symbol);
+  if (hit && Date.now() - hit.at < EOD_FILE_TTL_MS) return hit.file;
+  const file: Promise<EodFile> = fetch(`/eod/candles/${encodeURIComponent(symbol)}.json?t=${Date.now()}`, { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  eodFiles.set(symbol, { file, at: Date.now() });
+  return file;
+}
+
 async function eodCandles(symbol: string, timeframe: Timeframe): Promise<OHLCBar[] | null> {
-  let file = eodFiles.get(symbol);
-  if (!file) {
-    file = fetch(`/eod/candles/${encodeURIComponent(symbol)}.json?d=${new Date().toISOString().slice(0, 10)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null);
-    eodFiles.set(symbol, file);
-  }
-  const data = await file;
+  const data = await eodFile(symbol);
   if (!data) return null;
   if (timeframe === "1M") return toBars(data.monthly);
   const daily = toBars(data.daily);
   return timeframe === "1W" ? weekly(daily) : daily;
+}
+
+/** Today in IST as the bar-time convention (that date's 00:00 UTC, seconds), and whether NSE has opened today. */
+export function istToday(now: Date = new Date()): { time: number; open: boolean } {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  const time = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) / 1000;
+  const weekday = ist.getUTCDay() >= 1 && ist.getUTCDay() <= 5;
+  const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return { time, open: weekday && minutes >= 9 * 60 + 15 };
+}
+
+/** Start of the week (Monday) / month (the 1st) / day holding `time` - the end-of-day bars' convention. */
+export function periodStart(time: number, timeframe: Timeframe): number {
+  const d = new Date(time * 1000);
+  if (timeframe === "1W") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7)) / 1000;
+  if (timeframe === "1M") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000;
+  return time;
+}
+
+/** Whether two bar times are the same week / month (any label inside it) - or exactly equal on other timeframes. */
+export function samePeriod(a: number, b: number, timeframe: Timeframe): boolean {
+  if (timeframe === "1W" || timeframe === "1M") return periodStart(a, timeframe) === periodStart(b, timeframe);
+  return a === b;
+}
+
+/** Bars with one newer DAILY bar folded in: a new day on 1D, the current week's / month's bar extended on 1W / 1M. */
+export function withDay(bars: OHLCBar[], timeframe: Timeframe, day: OHLCBar): OHLCBar[] {
+  const period = periodStart(day.time, timeframe);
+  const last = bars[bars.length - 1];
+  if (last && samePeriod(last.time, day.time, timeframe) && timeframe !== "1D") {
+    return [...bars.slice(0, -1), {
+      time: last.time, open: last.open, high: Math.max(last.high, day.high), low: Math.min(last.low, day.low),
+      close: day.close, volume: (last.volume ?? 0) + (day.volume ?? 0),
+    }];
+  }
+  if (!last || last.time < period) return [...bars, { ...day, time: period }];
+  if (last.time > period) return bars;
+  if (timeframe === "1D") return [...bars.slice(0, -1), { ...day }];
+  return [...bars.slice(0, -1), {
+    time: last.time, open: last.open, high: Math.max(last.high, day.high), low: Math.min(last.low, day.low),
+    close: day.close, volume: (last.volume ?? 0) + (day.volume ?? 0),
+  }];
+}
+
+/**
+ * The end-of-day files are built after the close, so in market hours they stop at the previous session: the chart
+ * had no real candle for today (only the live feed's slice since it subscribed - wrong open/high/low, or nothing at
+ * all without a live connection). This fetches today's daily candle from the API and returns the bars with it folded
+ * in; null when there is nothing to add (no end-of-day file, already up to date, market not open yet).
+ */
+export async function fetchTodayFill(symbol: string, timeframe: Timeframe, signal?: AbortSignal, now: Date = new Date()): Promise<OHLCBar[] | null> {
+  if (timeframe !== "1D" && timeframe !== "1W" && timeframe !== "1M") return null;
+  const today = istToday(now);
+  if (!today.open) return null;
+  const data = await eodFile(symbol);
+  if (!data || !data.daily.length) return null;
+  const lastEod = data.daily[data.daily.length - 1][0];
+  if (lastEod >= today.time) return null;
+  const res = await api.getChartCandles(symbol, "1D", signal);
+  const day = res.candles[res.candles.length - 1];
+  if (!day || day.time !== today.time) return null;
+  const bars = await eodCandles(symbol, timeframe);
+  if (!bars || !bars.length) return null;
+  const filled = withDay(bars, timeframe, day);
+  cache.set(cacheKey(symbol, timeframe), { bars: filled, fetchedAt: Date.now() });
+  return filled;
 }

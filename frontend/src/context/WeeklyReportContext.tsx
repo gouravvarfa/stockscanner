@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { eodBust, useEodTick } from "../hooks/useEodTick";
 import {
   getWeeklyJob,
   loadLastReport,
@@ -139,10 +140,12 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
   }, [job?.status, report?.generated_at, run]);
 
   // 2026-11-26: the evening job builds the report from NSE end-of-day data (/eod/weekly.json), so it is up to date
-  // even when nobody opened the app. Used when it is newer than the report on this device.
+  // even when nobody opened the app. Used when it is newer than the report on this device. Read again whenever the
+  // tab comes back and every 15 minutes (2026-12-08: it was read once per app session, so an open app never saw it).
+  const eodTick = useEodTick();
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/weekly.json?d=${new Date().toISOString().slice(0, 10)}`, { cache: "no-cache" })
+    fetch(`/eod/weekly.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((eod: WeeklyReport | null) => {
         if (!alive || !eod?.generated_at) return;
@@ -154,7 +157,7 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, []);
+  }, [eodTick]);
 
   // A run that was still going when this page was last open (or refreshed): pick it up again.
   useEffect(() => {

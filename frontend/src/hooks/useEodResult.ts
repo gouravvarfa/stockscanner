@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { eodBust, useEodTick } from "./useEodTick";
 
 /**
  * End-of-day results built from NSE's daily bhavcopy (2026-11-23): Cup Breakout and Value Buy over every NSE stock,
@@ -10,14 +11,15 @@ export type EodMeta = { data_as_of: string; generated_at: string; source: string
 /** undefined while the file is loading, null when there is none. */
 export function useEodResult<T>(name: "cup" | "value_buy" | "setup"): (T & EodMeta) | null | undefined {
   const [data, setData] = useState<(T & EodMeta) | null | undefined>(undefined);
+  const tick = useEodTick();
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/${name}.json?d=${new Date().toISOString().slice(0, 10)}`, { cache: "no-cache" })
+    fetch(`/eod/${name}.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (alive) setData(j && j.data_as_of ? (j as T & EodMeta) : null); })
-      .catch(() => { if (alive) setData(null); });
+      .then((j) => { if (alive) setData((cur) => (j && j.data_as_of ? (j as T & EodMeta) : tick ? cur : null)); })
+      .catch(() => { if (alive) setData((cur) => (tick ? cur : null)); });
     return () => { alive = false; };
-  }, [name]);
+  }, [name, tick]);
   return data;
 }
 
