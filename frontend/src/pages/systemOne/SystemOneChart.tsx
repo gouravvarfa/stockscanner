@@ -45,8 +45,8 @@ export function themeColors() {
     root.getAttribute("data-theme") === "dark" ||
     (!root.hasAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
   return isDark
-    ? { bg: "#0f1115", text: "#c9ced6", grid: "#1d2129", up: "#26a69a", down: "#ef5350", ma: "#f59e0b", rsi: "#a78bfa", ref: "#64748b" }
-    : { bg: "#ffffff", text: "#1a1d23", grid: "#eef0f3", up: "#16a34a", down: "#dc2626", ma: "#d97706", rsi: "#7c3aed", ref: "#94a3b8" };
+    ? { bg: "#0f1115", text: "#c9ced6", grid: "#1d2129", up: "#26a69a", down: "#ef5350", ma: "#f59e0b", rsi: "#a78bfa", ref: "#64748b", pyr: "#60a5fa" }
+    : { bg: "#ffffff", text: "#1a1d23", grid: "#eef0f3", up: "#16a34a", down: "#dc2626", ma: "#d97706", rsi: "#7c3aed", ref: "#94a3b8", pyr: "#2563eb" };
 }
 
 interface Props {
@@ -170,9 +170,10 @@ export function SystemOneChart({ result, focusedTradeNumber, gfsSetup = false, s
       markers.push({
         time: toTime(t.entry_date, intraday), position: "belowBar", color: c.up, shape: "arrowUp", text: `Entry ${t.entry_price.toFixed(2)}`,
       });
-      for (const a of t.adds ?? []) {
-        markers.push({ time: toTime(a.date, intraday), position: "belowBar", color: c.up, shape: "arrowUp", text: `Add ${a.price.toFixed(2)}` });
-      }
+      // pyramid buys: blue, numbered, so they never read as a new trade's entry
+      (t.adds ?? []).forEach((a, k) => {
+        markers.push({ time: toTime(a.date, intraday), position: "belowBar", color: c.pyr, shape: "arrowUp", text: `P${k + 1} ${a.price.toFixed(2)}` });
+      });
       if (t.exit_date && t.exit_price !== null) {
         const won = (t.pnl_amount ?? 0) >= 0;
         markers.push({
@@ -236,6 +237,12 @@ export function SystemOneChart({ result, focusedTradeNumber, gfsSetup = false, s
             when it crosses above the green 60 line (red line = 40).
           </>
         )}{" "}
+        {result.trades.some((t) => (t.adds ?? []).length > 0) && (
+          <>
+            <span style={{ color: "#2563eb", fontWeight: 600 }}>Blue P1, P2…</span> = pyramid buys (the 20 MA reached the
+            last buy price).{" "}
+          </>
+        )}
         {focusedTradeNumber === null
           ? "Click a trade row to zoom to it."
           : `Zoomed to trade #${focusedTradeNumber}. Click the row again to zoom out.`}

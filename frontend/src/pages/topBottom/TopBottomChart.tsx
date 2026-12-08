@@ -119,16 +119,17 @@ export function TopBottomChart({ result, focusedTradeNumber }: Props) {
         text: `${t.direction} ENTRY`,
         size: 1,
       });
-      for (const a of t.adds ?? []) {
+      // pyramid lots: blue and numbered, so they never read as a new trade's entry
+      (t.adds ?? []).forEach((a, k) => {
         markers.push({
           time: toTime(a.date) as Time,
           position: t.direction === "BUY" ? "belowBar" : "aboveBar",
-          color: t.direction === "BUY" ? "#22c55e" : "#ef4444",
+          color: "#3b82f6",
           shape: t.direction === "BUY" ? "arrowUp" : "arrowDown",
-          text: "ADD",
-          size: 0.8,
+          text: `P${k + 1}`,
+          size: 0.9,
         });
-      }
+      });
       if (t.exit_date && t.exit_price !== null) {
         markers.push({
           time: toTime(t.exit_date) as Time,
