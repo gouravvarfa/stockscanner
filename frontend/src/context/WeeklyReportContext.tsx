@@ -18,6 +18,10 @@ import {
 const JOB_KEY = "weekly-sectors:job";
 const POLL_MS = 1500;
 const AUTO_GAP_MS = 45 * 60_000;
+/** When this device last started an automatic run (kept across app restarts, 2026-12-08). */
+const AUTO_KEY = "weekly-sectors:auto";
+/** A poll that fails this many times in a row (network blip, server restart) ends the watch. */
+const POLL_RETRIES = 6;
 
 interface WeeklyReportValue {
   report: WeeklyReport | null;
@@ -25,7 +29,7 @@ interface WeeklyReportValue {
   running: boolean;
   error: string | null;
   /** asOf: YYYY-MM-DD, or "" for the latest close. */
-  run: (asOf?: string) => Promise<void>;
+  run: (asOf?: string, auto?: boolean) => Promise<void>;
   /** Runs the latest report on its own when the one on this device is stale (at most every 45 minutes). */
   ensureFresh: () => void;
 }
@@ -43,6 +47,26 @@ export function lastClose(now = new Date()): Date {
   }
   return new Date(0);
 }
+/** NSE cash market hours (09:15-15:30 IST, weekdays). */
+export function marketOpen(now = new Date()): boolean {
+  const ist = istNow(now);
+  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return ist.getUTCDay() !== 0 && ist.getUTCDay() !== 6 && mins >= 9 * 60 + 15 && mins < 15 * 60 + 30;
+}
+/** 2026-12-08 (owner: "bar bar update kyu hota hai"): automatic runs are rationed per DEVICE, not per app session -
+ *  after the close one automatic run per close (the evening EOD job's /eod/weekly.json replaces it at ~19:00), and in
+ *  market hours at most one every 45 minutes. Reopening the app no longer starts another run. */
+export function autoRunDue(prevAuto: number, now = new Date()): boolean {
+  if (now.getTime() - prevAuto < AUTO_GAP_MS) return false;
+  if (!marketOpen(now) && prevAuto >= lastClose(now).getTime()) return false;
+  return true;
+}
+function readAuto(): number {
+  try { return Number(localStorage.getItem(AUTO_KEY) ?? 0) || 0; } catch { return 0; }
+}
+function writeAuto(t: number): void {
+  try { localStorage.setItem(AUTO_KEY, String(t)); } catch { /* storage blocked */ }
+}
 /** 2026-11-24 (user: Heatmap and Weekly Sectors update by themselves): a report is stale when it was made before the
  *  last close, or - while the market is open - when it is over an hour old. */
 export function isStale(generatedAt: string | undefined, now = new Date()): boolean {
@@ -50,10 +74,7 @@ export function isStale(generatedAt: string | undefined, now = new Date()): bool
   const made = new Date(generatedAt).getTime();
   if (!Number.isFinite(made)) return true;
   if (made < lastClose(now).getTime()) return true;
-  const ist = istNow(now);
-  const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  const open = ist.getUTCDay() !== 0 && ist.getUTCDay() !== 6 && mins >= 9 * 60 + 15 && mins < 15 * 60 + 30;
-  return open && now.getTime() - made > 60 * 60_000;
+  return marketOpen(now) && now.getTime() - made > 60 * 60_000;
 }
 
 const WeeklyReportContext = createContext<WeeklyReportValue | undefined>(undefined);
@@ -73,6 +94,8 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const watching = useRef<string | null>(null);
+  // the running job was started automatically: if it fails, keep the report on screen without a red error
+  const autoRun = useRef(false);
 
   const finish = useCallback((j: WeeklyJob) => {
     setJob(j);
@@ -82,7 +105,7 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
       setReport(j.result);
       saveLastReport(j.result);
     } else if (j.status === "failed") {
-      setError(j.error ?? "The report could not be built.");
+      if (!autoRun.current) setError(j.error ?? "The report could not be built.");
     }
   }, []);
 
@@ -90,21 +113,28 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
     (jobId: string) => {
       if (timer.current) clearTimeout(timer.current);
       watching.current = jobId;
+      let misses = 0;
       const tick = async () => {
         if (watching.current !== jobId) return;
         try {
           const next = await getWeeklyJob(jobId);
           if (watching.current !== jobId) return;
+          misses = 0;
           if (next.status === "running") {
             setJob(next);
             timer.current = setTimeout(tick, POLL_MS);
           } else finish(next);
         } catch (e) {
           if (watching.current !== jobId) return;
+          // a network blip or a server restart: keep polling for a while before giving up
+          if (++misses < POLL_RETRIES) {
+            timer.current = setTimeout(tick, 3000 * misses);
+            return;
+          }
           watching.current = null;
           rememberJob(null);
           setJob(null);
-          setError(e instanceof Error ? e.message : String(e));
+          if (!autoRun.current) setError(e instanceof Error ? e.message : String(e));
         }
       };
       timer.current = setTimeout(tick, 400);
@@ -113,7 +143,8 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
   );
 
   const run = useCallback(
-    async (asOf = "") => {
+    async (asOf = "", auto = false) => {
+      autoRun.current = auto;
       setError(null);
       try {
         const j = await startWeeklyReport(asOf);
@@ -122,7 +153,7 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
         rememberJob(j.job_id);
         watch(j.job_id);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        if (!auto) setError(e instanceof Error ? e.message : String(e));
       }
     },
     [finish, watch],
@@ -130,13 +161,12 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
 
   // 2026-11-26: not once per app session - the app stays open all day, so a report from the morning was never
   // refreshed after the close. Any stale report runs again, at most once per AUTO_GAP_MS.
-  const lastAuto = useRef(0);
   const ensureFresh = useCallback(() => {
     if (job?.status === "running" || watching.current) return;
     if (!isStale(report?.generated_at)) return;
-    if (Date.now() - lastAuto.current < AUTO_GAP_MS) return;
-    lastAuto.current = Date.now();
-    void run("");
+    if (!autoRunDue(readAuto())) return;
+    writeAuto(Date.now());
+    void run("", true);
   }, [job?.status, report?.generated_at, run]);
 
   // 2026-11-26: the evening job builds the report from NSE end-of-day data (/eod/weekly.json), so it is up to date
