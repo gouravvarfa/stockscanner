@@ -216,7 +216,9 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
 
   // Fibonacci retracement (2026-11-23): horizontal levels between the swing low and high, 78.6% emphasised -
   // drawn when a page passes `fibonacci` (Value Buy's Monthly RSI support list).
-  const applyFibonacci = (): void => {
+  // `zoom`: false on data updates that keep the view (live ticks, today's candle) - 2026-12-08, Value Buy: every tick
+  // snapped the chart back to the Fibonacci zoom, so it could not be scrolled or zoomed.
+  const applyFibonacci = (zoom = true): void => {
     const series = candleSeriesRef.current;
     const chart = chartRef.current;
     if (!series || !chart) return;
@@ -281,7 +283,9 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const n = bars.length;
     const startIdx = bars.findIndex((b) => b.time >= t0);
     const from = Math.max(0, Math.min(n - 40, (startIdx < 0 ? n - 60 : startIdx) - 25));
-    try { chart.timeScale().setVisibleLogicalRange({ from, to: n + 3 }); } catch { /* chart not ready */ }
+    if (zoom) {
+      try { chart.timeScale().setVisibleLogicalRange({ from, to: n + 3 }); } catch { /* chart not ready */ }
+    }
   };
 
   // Cup structure overlay — draws exactly the points the backend detector
@@ -620,7 +624,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     if (fit) chartRef.current?.timeScale().fitContent();
     recalcIndicators();
     applyCupStructure();
-    applyFibonacci();
+    applyFibonacci(fit);
   };
 
   const fitContent = (): void => {
