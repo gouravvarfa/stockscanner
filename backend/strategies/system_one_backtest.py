@@ -24,6 +24,13 @@ Rules (all on the SAME candle series, whatever its timeframe):
     realised P&L); its unrealised P&L uses the last candle's close.
   * One trade at a time: signals while a trade is open are ignored; the next
     signal is looked for from the candle after the exit candle.
+  * Pyramiding (option, off by default; owner 2026-12-08): while the trade is
+    open, once a candle that did not exit has its 20 SMA at or above the latest
+    buy price (e.g. bought at 109 with the MA at 100; the MA climbs to 109), buy
+    again at that candle's close with 1% risk: quantity = floor(risk per trade /
+    (close - that candle's 20 SMA)). The next add waits for the MA to reach this
+    new buy price. No limit on the number of adds. All parts exit together at the
+    same trailing MA stop; the trade's P&L is the sum over all its parts.
 """
 from __future__ import annotations
 
@@ -40,6 +47,16 @@ from backend.indicators.rsi import rsi
 
 # Guards floor() against float noise such as 99999.99999999999 for 10000/0.1.
 _FLOOR_EPSILON = 1e-9
+
+
+@dataclass
+class PyramidAdd:
+    """One extra buy inside an open trade (pyramiding)."""
+    date: pd.Timestamp
+    price: float
+    stop: float  # the 20 SMA on the add candle
+    risk_per_share: float
+    quantity: int
 
 
 @dataclass
@@ -62,6 +79,19 @@ class SystemOneTrade:
     r_multiple: float | None = None  # pnl / planned risk per trade, closed trades only
     unrealized_pnl: float | None = None  # open trades only: last candle close vs entry
     data_flag: str = ""
+    adds: list[PyramidAdd] = field(default_factory=list)  # pyramiding buys after the first entry
+
+    @property
+    def total_quantity(self) -> int:
+        return self.quantity + sum(a.quantity for a in self.adds)
+
+    @property
+    def average_price(self) -> float:
+        return (self.entry_price * self.quantity + sum(a.price * a.quantity for a in self.adds)) / self.total_quantity
+
+    def pnl_at(self, price: float) -> float:
+        """P&L of every part of the position at this price."""
+        return (price - self.entry_price) * self.quantity + sum((price - a.price) * a.quantity for a in self.adds)
 
 
 @dataclass
@@ -361,6 +391,15 @@ def run_ma_stop_backtest(
             if lows[j] <= stop_level:
                 exit_idx, exit_price, exit_reason = j, stop_level, "STOP_AT_MA"
                 break
+            # pyramiding: the MA has climbed to the latest buy price -> buy again at this close, 1% risk
+            if config.pyramiding and not _is_missing(ma_values[j]):
+                last_buy = trade.adds[-1].price if trade.adds else entry_price
+                ma_now = ma_values[j]
+                if ma_now >= last_buy and closes[j] > ma_now:
+                    add_risk = closes[j] - ma_now
+                    add_qty = math.floor(risk_per_trade / add_risk + _FLOOR_EPSILON)
+                    if add_qty >= 1:
+                        trade.adds.append(PyramidAdd(dates[j], closes[j], ma_now, add_risk, add_qty))
 
         if exit_idx is not None:
             trade.status = "CLOSED"
@@ -372,12 +411,13 @@ def run_ma_stop_backtest(
                 "Low-vs-High order inside the candle is unknown; a touched stop is assumed hit"
                 if exit_reason == "STOP_AT_MA" else "Gap fill at the candle's open"
             )
-            trade.pnl_amount = (trade.exit_price - entry_price) * quantity
-            trade.pnl_pct = (trade.exit_price - entry_price) / entry_price * 100.0
+            trade.pnl_amount = trade.pnl_at(trade.exit_price)
+            # % on the average buy price (= the entry price without pyramiding); R on the first buy's planned risk
+            trade.pnl_pct = (trade.exit_price - trade.average_price) / trade.average_price * 100.0
             trade.r_multiple = trade.pnl_amount / risk_per_trade
         else:
             trade.holding_periods = n - 1 - entry_idx
-            trade.unrealized_pnl = (closes[n - 1] - entry_price) * quantity
+            trade.unrealized_pnl = trade.pnl_at(closes[n - 1])
 
         result.trades.append(trade)
         # Closed: look for the next signal after the exit candle. Open: nothing left to scan.

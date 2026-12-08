@@ -178,3 +178,52 @@ def test_strategy_run_backtest_uses_exactly_the_series_it_is_given():
     assert len(buys) == 1
     assert buys[0].entry_price == 40  # filled at the System Point
     assert len(result.price_series) == len(closes)  # every bar handed in is reported
+
+
+# ---- Pyramiding (owner 2026-12-08: a new Top in a BUY / a new Bottom in a SELL -> one more lot) ----------------------
+
+def _run_pyr(closes):
+    dates = _dates(len(closes))
+    return run_top_bottom_backtest("X", "XFUT", "2026-09-29", "STOCK", 500, dates, closes, closes, pyramiding=True)
+
+
+def test_pyramid_buy_adds_a_lot_when_a_new_top_is_broken():
+    # BUY at 40 (bar 4). Top 100 (bar 5) forms after the buy; the 110 close (bar 7) breaks it -> add at 100.
+    # Stop trails to 90; the 80 close exits every lot at 90.
+    closes = [10, 40, 30, 40, 70, 100, 90, 110, 90, 80]
+    _, trades = _run_pyr(closes)
+    buy = next(t for t in trades if t.direction == "BUY")
+    assert buy.entry_price == 40
+    assert [p for _, p in buy.adds] == [100]
+    assert buy.adds[0][0] == _dates(len(closes))[7]
+    assert buy.exit_price == 90
+    assert buy.lots == 2
+    assert buy.pnl_points == (90 - 40) + (90 - 100)
+    assert buy.pnl_amount == 40 * 500
+    # the same trades without pyramiding: no adds, one lot
+    _, plain = _run(closes)
+    assert next(t for t in plain if t.direction == "BUY").pnl_points == 50
+
+
+def test_pyramid_sell_adds_a_lot_when_a_new_bottom_is_broken():
+    # SELL at 60 (bar 4: 50 < Bottom 60). Bottom 40 (bar 5) forms after it; the 30 close (bar 7) breaks it -> add at 40.
+    # Stop trails down to Top 50 (bar 6); the 60 close exits every lot at 50.
+    closes = [100, 60, 70, 60, 50, 40, 50, 30, 50, 60]
+    _, trades = _run_pyr(closes)
+    sell = next(t for t in trades if t.direction == "SELL")
+    assert sell.entry_price == 60
+    assert [p for _, p in sell.adds] == [40]
+    assert sell.exit_price == 50
+    assert sell.pnl_points == (60 - 50) + (40 - 50)
+
+
+def test_pyramid_never_adds_on_the_old_top_or_twice_on_one_top():
+    # after the add at 100 the only Top is still 100 (no newer one) -> no second add on later closes above it
+    _, trades = _run_pyr([10, 40, 30, 40, 70, 100, 90, 110, 120, 130])
+    buy = trades[0]
+    assert [p for _, p in buy.adds] == [100]
+
+
+def test_pyramid_off_is_the_default():
+    _, trades = _run([10, 40, 30, 40, 70, 100, 90, 110, 90, 80])
+    assert all(t.adds == [] for t in trades)

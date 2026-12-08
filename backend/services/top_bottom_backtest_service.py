@@ -199,6 +199,7 @@ async def run_futures_backtest(
     to_date: dt.datetime,
     expiry: str | None = None,
     starting_capital: float = 100.0,
+    pyramiding: bool = False,
 ) -> BacktestResult:
     if from_date > to_date:
         raise TopBottomValidationError("from_date must not be after to_date.")
@@ -251,6 +252,7 @@ async def run_futures_backtest(
         starting_capital=starting_capital,
         data_available_from=ohlcv.index[0].to_pydatetime(),
         data_available_to=ohlcv.index[-1].to_pydatetime(),
+        pyramiding=pyramiding,
     )
 
     with _results_lock:

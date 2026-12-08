@@ -60,6 +60,8 @@ export interface TopBottomTrade {
   pnl_pct: number | null;
   holding_days: number | null;
   status: "OPEN" | "WIN" | "LOSS" | "BREAKEVEN";
+  lots?: number; // 1 + pyramid adds
+  adds?: { date: string; price: number }[];
 }
 
 export interface PricePoint {
@@ -131,6 +133,7 @@ export interface BacktestResult {
   signals: TopBottomSignal[];
   equity_curve: EquityPoint[];
   created_at: string;
+  pyramiding?: boolean;
 }
 
 export interface BacktestRequest {
@@ -141,6 +144,7 @@ export interface BacktestRequest {
   from_date: string;
   to_date: string;
   starting_capital: number;
+  pyramiding?: boolean;
 }
 
 export const TOP_BOTTOM_TIMEFRAMES = ["1m", "5m", "15m", "30m", "1H", "4H", "1D", "1W"] as const;

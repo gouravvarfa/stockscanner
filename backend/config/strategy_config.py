@@ -97,6 +97,9 @@ class SystemOneBacktestConfig(BaseModel):
     ma_period: int = 20  # simple moving average; also the exit/stop reference
     reference_capital: float = 1_000_000.0  # Rs. 10 lakh
     risk_per_trade_pct: float = 1.0  # percent of reference_capital risked per trade
+    # Pyramiding (2026-12-08, owner): while a trade is open, buy again (1% risk) each time the 20 MA has risen up to the
+    # latest buy price - that buy is then at no risk. All parts exit together at the trailing MA stop. Off = one buy.
+    pyramiding: bool = False
 
     @property
     def risk_per_trade(self) -> float:

@@ -5,7 +5,9 @@ import dataclasses
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
+from backend.config.strategy_config import DEFAULT_SYSTEM_ONE_BACKTEST_CONFIG
 from backend.schemas.system_one_backtest import (
+    PyramidAddOut,
     SystemOneBacktestOut,
     SystemOneBacktestRequest,
     SystemOneCandleOut,
@@ -43,6 +45,7 @@ def serialize_backtest(stored: service.StoredSystemOneBacktest) -> SystemOneBack
         data_available_to=stored.data_available_to,
         reference_capital=stored.config.reference_capital,
         risk_per_trade=stored.config.risk_per_trade,
+        pyramiding=bool(getattr(stored.config, "pyramiding", False)),
         summary=SystemOneSummaryOut(
             total_trades=summary.total_trades,
             closed_trades=summary.closed_trades,
@@ -88,6 +91,13 @@ def serialize_backtest(stored: service.StoredSystemOneBacktest) -> SystemOneBack
                 r_multiple=t.r_multiple,
                 unrealized_pnl=t.unrealized_pnl,
                 data_flag=t.data_flag,
+                adds=[
+                    PyramidAddOut(date=a.date.to_pydatetime(), price=a.price, stop=a.stop,
+                                  risk_per_share=a.risk_per_share, quantity=a.quantity)
+                    for a in t.adds
+                ],
+                total_quantity=t.total_quantity,
+                average_price=t.average_price,
             )
             for t in result.trades
         ],
@@ -109,7 +119,8 @@ def serialize_backtest(stored: service.StoredSystemOneBacktest) -> SystemOneBack
 async def run_backtest(request: SystemOneBacktestRequest) -> SystemOneBacktestOut:
     try:
         stored = await service.run_for_symbol(
-            get_angelone_provider(), request.symbol, request.from_date, request.to_date, timeframe=request.timeframe
+            get_angelone_provider(), request.symbol, request.from_date, request.to_date, timeframe=request.timeframe,
+            config=DEFAULT_SYSTEM_ONE_BACKTEST_CONFIG.model_copy(update={"pyramiding": request.pyramiding}),
         )
     except TopBottomValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -10,6 +10,15 @@ class SystemOneBacktestRequest(BaseModel):
     timeframe: str = "1W"  # 1H, 4H, 1D or 1W
     from_date: dt.datetime
     to_date: dt.datetime
+    pyramiding: bool = False  # buy again each time the 20 MA reaches the latest buy price
+
+
+class PyramidAddOut(BaseModel):
+    date: dt.datetime
+    price: float
+    stop: float
+    risk_per_share: float
+    quantity: int
 
 
 class SystemOneTradeOut(BaseModel):
@@ -31,6 +40,9 @@ class SystemOneTradeOut(BaseModel):
     r_multiple: float | None
     unrealized_pnl: float | None  # open trades only; not part of the realised totals
     data_flag: str
+    adds: list[PyramidAddOut] = []  # pyramiding buys after the first entry
+    total_quantity: int | None = None
+    average_price: float | None = None
 
 
 class SystemOneSkippedOut(BaseModel):
@@ -93,6 +105,7 @@ class SystemOneBacktestOut(BaseModel):
     data_available_to: dt.datetime
     reference_capital: float
     risk_per_trade: float
+    pyramiding: bool = False
     summary: SystemOneSummaryOut
     trades: list[SystemOneTradeOut]
     candles: list[SystemOneCandleOut]

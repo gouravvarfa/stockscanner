@@ -28,6 +28,12 @@ Core model — NOT a fixed-SL/break-even/gap system:
     there is no flat gap between trades once the first one has opened.
   - Only one position at a time; BUY->BUY and SELL->SELL are structurally
     impossible (the state machine only ever flips direction on exit).
+  - Pyramiding (option, off by default; owner 2026-12-08: "jaise hi naya top
+    bane toh waha pyramid hokar nayi entry ... or bottom bhi"): while BUY, a
+    Top that formed AFTER the latest buy and is then broken by a close adds one
+    more lot, filled at that Top (the same rule as the first entry). While
+    SELL, the mirror with Bottoms. No limit; every lot exits together at the
+    trailing stop.
 
 No look-ahead: exactly as in swing_detection.py, only swings CONFIRMED by
 bar i (confirmed_index <= i) are ever visible while processing bar i.
@@ -93,6 +99,7 @@ def run_top_bottom_backtest(
     dates: list[dt.datetime],
     closes: list[float],
     opens: list[float],
+    pyramiding: bool = False,
 ) -> tuple[list[Signal], list[Trade]]:
     """
     Pure function: bar arrays in, signals + trades out. `opens` is accepted
@@ -187,6 +194,16 @@ def run_top_bottom_backtest(
                 reverse_direction, new_system_point, new_initial_sl, symbol, trading_symbol,
                 expiry, instrument_class, lot_size, date, stop_level, event_id,
             )
+            continue
+
+        # Pyramiding: a new Top (BUY) / Bottom (SELL) formed after the latest fill and broken by this close
+        if pyramiding:
+            last_fill = open_trade.adds[-1][0] if open_trade.adds else open_trade.entry_date
+            if open_trade.direction == "BUY" and tops and tops[-1].pivot_date > last_fill and close > tops[-1].price:
+                open_trade.adds.append((date, tops[-1].price))
+            elif (open_trade.direction == "SELL" and bottoms and bottoms[-1].pivot_date > last_fill
+                  and close < bottoms[-1].price):
+                open_trade.adds.append((date, bottoms[-1].price))
 
     if open_trade is not None:
         open_trade.exit_date = dates[-1]

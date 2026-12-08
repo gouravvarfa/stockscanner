@@ -54,6 +54,7 @@ def run_backtest(
     starting_capital: float = 100.0,
     data_available_from: dt.datetime | None = None,
     data_available_to: dt.datetime | None = None,
+    pyramiding: bool = False,
 ) -> BacktestResult:
     """
     `dates`/`closes`/`opens` must already be CLIPPED to exactly
@@ -80,7 +81,7 @@ def run_backtest(
     )
 
     signals, trades = run_top_bottom_backtest(
-        symbol, trading_symbol, expiry, instrument_class, lot_size, dates, closes, opens
+        symbol, trading_symbol, expiry, instrument_class, lot_size, dates, closes, opens, pyramiding=pyramiding,
     )
 
     stats = compute_statistics(signals, trades)
@@ -109,4 +110,5 @@ def run_backtest(
         statistics=stats,
         starting_capital=starting_capital,
         created_at=dt.datetime.utcnow(),
+        pyramiding=pyramiding,
     )

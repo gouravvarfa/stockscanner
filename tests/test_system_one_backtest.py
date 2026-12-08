@@ -607,3 +607,52 @@ def test_excel_total_matches_ui_total(client, monkeypatch):
     ws = openpyxl.load_workbook(io.BytesIO(resp.content))["Summary"]
     vals = {r[0].value: r[1].value for r in ws.iter_rows()}
     assert vals["Net Realised P&L (closed trades only)"] == pytest.approx(body["summary"]["net_realized_pnl"])
+
+
+# ---- Pyramiding (owner 2026-12-08: buy again when the 20 MA reaches the last buy price) ----------------------------
+
+def _expected_adds(closes: list[float], entry_idx: int, exit_idx: int, entry_price: float) -> list[tuple[int, float, float]]:
+    """(candle, buy price, 20 SMA) worked out straight from the closes, independently of the engine."""
+    ma = sma(pd.Series(closes, dtype=float), 20).tolist()
+    out, last = [], entry_price
+    for j in range(entry_idx + 1, exit_idx):
+        if ma[j] >= last and closes[j] > ma[j]:
+            out.append((j, closes[j], ma[j]))
+            last = closes[j]
+    return out
+
+
+def test_pyramiding_off_is_unchanged():
+    plain = run_system_one_backtest(weekly(WINNER)).trades[0]
+    off = run_system_one_backtest(weekly(WINNER), SystemOneBacktestConfig(pyramiding=False)).trades[0]
+    assert off.adds == [] and off.pnl_amount == plain.pnl_amount and off.total_quantity == plain.quantity
+
+
+def test_pyramiding_buys_again_each_time_the_ma_reaches_the_last_buy():
+    t = run_system_one_backtest(weekly(WINNER), SystemOneBacktestConfig(pyramiding=True)).trades[0]
+    plain = run_system_one_backtest(weekly(WINNER)).trades[0]
+    exit_idx = len(WINNER) - 2  # the 125 candle
+    expected = _expected_adds([float(x) for x in WINNER], ENTRY_IDX, exit_idx, 108.0)
+    assert len(expected) >= 1
+    assert [(a.price, round(a.stop, 6)) for a in t.adds] == [(p, round(m, 6)) for _, p, m in expected]
+    for a in t.adds:
+        assert a.quantity == math.floor(10_000 / (a.price - a.stop) + 1e-9)
+        assert a.price - a.stop == pytest.approx(a.risk_per_share)
+    # the same exit for every part; P&L is the sum of the parts
+    assert t.exit_date == plain.exit_date and t.exit_price == plain.exit_price
+    assert t.pnl_amount == pytest.approx(
+        (t.exit_price - 108.0) * t.quantity + sum((t.exit_price - a.price) * a.quantity for a in t.adds))
+    assert t.total_quantity == t.quantity + sum(a.quantity for a in t.adds)
+    assert t.r_multiple == pytest.approx(t.pnl_amount / 10_000)
+
+
+def test_pyramiding_no_add_when_the_ma_never_reaches_the_entry():
+    t = run_system_one_backtest(weekly(LOSER), SystemOneBacktestConfig(pyramiding=True)).trades[0]
+    assert t.adds == []
+
+
+def test_pyramiding_open_trade_unrealised_counts_every_part():
+    t = run_system_one_backtest(weekly(FLAT + RALLY + CLIMB), SystemOneBacktestConfig(pyramiding=True)).trades[0]
+    assert t.status == "OPEN" and t.adds
+    last = float((FLAT + RALLY + CLIMB)[-1])
+    assert t.unrealized_pnl == pytest.approx(t.pnl_at(last))

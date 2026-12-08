@@ -19,6 +19,18 @@ export interface SystemOneTrade {
   r_multiple: number | null;
   unrealized_pnl: number | null;
   data_flag: string;
+  adds?: PyramidAdd[]; // pyramiding buys after the first entry
+  total_quantity?: number | null;
+  average_price?: number | null;
+}
+
+/** One pyramiding buy: the 20 MA had climbed to the previous buy price. */
+export interface PyramidAdd {
+  date: string;
+  price: number;
+  stop: number;
+  risk_per_share: number;
+  quantity: number;
 }
 
 export interface SystemOneYear {
@@ -63,6 +75,7 @@ export interface SystemOneBacktest {
   data_available_to: string;
   reference_capital: number;
   risk_per_trade: number;
+  pyramiding?: boolean;
   summary: {
     total_trades: number;
     closed_trades: number;
@@ -97,6 +110,7 @@ export async function runSystemOneBacktest(req: {
   timeframe: string;
   from_date: string;
   to_date: string;
+  pyramiding?: boolean;
 }): Promise<SystemOneBacktest> {
   const res = await fetch(`${API_BASE}/api/system-one/backtest`, {
     method: "POST",

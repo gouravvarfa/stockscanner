@@ -119,6 +119,16 @@ export function TopBottomChart({ result, focusedTradeNumber }: Props) {
         text: `${t.direction} ENTRY`,
         size: 1,
       });
+      for (const a of t.adds ?? []) {
+        markers.push({
+          time: toTime(a.date) as Time,
+          position: t.direction === "BUY" ? "belowBar" : "aboveBar",
+          color: t.direction === "BUY" ? "#22c55e" : "#ef4444",
+          shape: t.direction === "BUY" ? "arrowUp" : "arrowDown",
+          text: "ADD",
+          size: 0.8,
+        });
+      }
       if (t.exit_date && t.exit_price !== null) {
         markers.push({
           time: toTime(t.exit_date) as Time,

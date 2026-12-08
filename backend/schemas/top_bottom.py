@@ -37,6 +37,7 @@ class BacktestRequest(BaseModel):
     from_date: dt.datetime
     to_date: dt.datetime
     starting_capital: float = Field(default=100.0, gt=0)
+    pyramiding: bool = False  # one more lot at each new Top (BUY) / Bottom (SELL) broken while a trade is open
 
 
 class SignalOut(BaseModel):
@@ -45,6 +46,11 @@ class SignalOut(BaseModel):
     system_point: float
     entry_price: float
     reversal_event_id: str | None
+
+
+class PyramidAddOut(BaseModel):
+    date: dt.datetime
+    price: float
 
 
 class TradeOut(BaseModel):
@@ -69,6 +75,8 @@ class TradeOut(BaseModel):
     pnl_pct: float | None
     holding_days: int | None
     status: str
+    lots: int = 1  # 1 + pyramid adds
+    adds: list[PyramidAddOut] = []
 
 
 class EquityPointOut(BaseModel):
@@ -129,3 +137,4 @@ class BacktestResultOut(InstrumentTyped):
     signals: list[SignalOut]
     equity_curve: list[EquityPointOut]
     created_at: dt.datetime
+    pyramiding: bool = False

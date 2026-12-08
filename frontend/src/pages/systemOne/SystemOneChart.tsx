@@ -170,6 +170,9 @@ export function SystemOneChart({ result, focusedTradeNumber, gfsSetup = false, s
       markers.push({
         time: toTime(t.entry_date, intraday), position: "belowBar", color: c.up, shape: "arrowUp", text: `Entry ${t.entry_price.toFixed(2)}`,
       });
+      for (const a of t.adds ?? []) {
+        markers.push({ time: toTime(a.date, intraday), position: "belowBar", color: c.up, shape: "arrowUp", text: `Add ${a.price.toFixed(2)}` });
+      }
       if (t.exit_date && t.exit_price !== null) {
         const won = (t.pnl_amount ?? 0) >= 0;
         markers.push({

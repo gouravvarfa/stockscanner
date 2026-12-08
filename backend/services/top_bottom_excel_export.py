@@ -126,6 +126,7 @@ def build_excel(result: BacktestResult) -> bytes:
     summary = wb.create_sheet("Backtest Summary")
     summary_rows = [
         ("Strategy", "Top-Bottom (Trailing Stop & Reverse)"),
+        ("Pyramiding (1 more lot at each new Top / Bottom broken)", "On" if result.pyramiding else "Off"),
         ("Symbol", result.symbol),
         ("Trading Symbol", result.trading_symbol),
         ("Expiry", result.expiry),
@@ -182,6 +183,17 @@ def build_excel(result: BacktestResult) -> bytes:
             sig.system_point, sig.entry_price, sig.reversal_event_id or "", reason,
         ])
     _autosize(signals)
+
+    # ---- Pyramiding: every lot of every trade, when the option was on ------
+    if result.pyramiding:
+        adds = wb.create_sheet("Pyramid Adds")
+        adds.append(["Trade #", "Direction", "Lot", "Date", "Price", "Exit Price", "Points"])
+        for n, t in enumerate(result.trades, start=1):
+            sign = 1.0 if t.direction == "BUY" else -1.0
+            for k, (when, price) in enumerate([(t.entry_date, t.entry_price), *t.adds]):
+                pts = round(sign * (t.exit_price - price), 2) if t.exit_price is not None else None
+                adds.append([n, t.direction, "Entry" if k == 0 else f"Add {k}", when.date(), price, t.exit_price, pts])
+        _autosize(adds)
 
     buf = io.BytesIO()
     wb.save(buf)

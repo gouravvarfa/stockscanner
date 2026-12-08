@@ -45,9 +45,9 @@ def file_name(stored: StoredSystemOneBacktest, prefix: str = "system_one") -> st
 
 
 def _setup_rows(config) -> list[tuple[str, object]]:
-    """The GFS-family entry/exit rule thresholds (absent for System One)."""
+    """The GFS-family entry/exit rule thresholds; for System One only the pyramiding switch."""
     if not hasattr(config, "daily_rsi_min"):
-        return []
+        return [("Pyramiding (buy again when the 20 MA reaches the last buy price)", "On" if config.pyramiding else "Off")]
     daily = (
         f"> {config.daily_rsi_min:g}" if config.daily_rsi_max >= 100 and config.daily_min_exclusive
         else f"{config.daily_rsi_min:g} - {config.daily_rsi_max:g}"
@@ -178,6 +178,22 @@ def build_excel(stored: StoredSystemOneBacktest, strategy: str = "System One") -
         curve.cell(row=curve.max_row, column=1).number_format = date_format
         curve.cell(row=curve.max_row, column=3).number_format = PNL_FORMAT
     _autosize(curve)
+
+    # ---- Pyramiding: every extra buy, when the option was on ------------------
+    if getattr(stored.config, "pyramiding", False):
+        adds = wb.create_sheet("Pyramid Adds")
+        adds.append(["Trade #", "Part", "Date", "Buy Price", "Stop (20 MA)", "Risk Per Share", "Quantity",
+                     "Total Quantity", "Average Price"])
+        for t in stored.result.trades:
+            parts = [(t.entry_date, t.entry_price, t.stop_loss, t.risk_per_share, t.quantity)]
+            parts += [(a.date, a.price, a.stop, a.risk_per_share, a.quantity) for a in t.adds]
+            for k, (when, price, stop, rps, qty) in enumerate(parts):
+                adds.append([t.trade_number, "Entry" if k == 0 else f"Add {k}", _when(when), price, stop, rps, qty,
+                             t.total_quantity if k == 0 else None, t.average_price if k == 0 else None])
+                adds.cell(row=adds.max_row, column=3).number_format = date_format
+                for col in (4, 5, 6, 9):
+                    adds.cell(row=adds.max_row, column=col).number_format = MONEY_FORMAT
+        _autosize(adds)
 
     buf = io.BytesIO()
     wb.save(buf)

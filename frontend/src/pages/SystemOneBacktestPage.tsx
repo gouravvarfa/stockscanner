@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EquitySearchBox } from "./topBottom/EquitySearchBox";
 import { SystemOneChart } from "./systemOne/SystemOneChart";
@@ -46,6 +46,7 @@ export function SystemOneBacktestPage() {
   const timeframe = params.get("tf") ?? DEFAULT_TIMEFRAME;
   const fromDate = params.get("from") ?? "2020-01-01";
   const toDate = params.get("to") ?? TODAY;
+  const pyramiding = params.get("pyr") === "1";
   function setParam(key: string, value: string) {
     setParams(
       (prev) => {
@@ -76,6 +77,7 @@ export function SystemOneBacktestPage() {
           timeframe,
           from_date: `${fromDate}T00:00:00`,
           to_date: `${toDate}T23:59:59`,
+          pyramiding,
         }),
       );
     } catch (e) {
@@ -106,6 +108,11 @@ export function SystemOneBacktestPage() {
             previous candle&apos;s 20 MA: exit at the open if a candle opens below it, otherwise at the stop when the low
             touches it. One trade at a time. Risk is 1% of ₹10,00,000 (₹10,000) per trade. All P&amp;L is gross.
           </p>
+          <p className="page-subtitle">
+            <b>Pyramiding</b> (optional): while a trade is open, once the 20 MA has climbed up to the last buy price, buy
+            again at that candle&apos;s close with 1% risk (quantity = ₹10,000 ÷ (close − 20 MA)). The next add waits for
+            the MA to reach that new buy. Every part exits together at the same MA stop.
+          </p>
         </div>
       </div>
 
@@ -134,6 +141,15 @@ export function SystemOneBacktestPage() {
                     {tf.label}
                   </option>
                 ))}
+              </select>
+            </label>
+          </div>
+          <div className="tb-field">
+            <label title="Buy again (1% risk) each time the 20 MA climbs to the last buy price; every part exits together">
+              Pyramiding
+              <select value={pyramiding ? "1" : "0"} onChange={(e) => setParam("pyr", e.target.value)}>
+                <option value="0">Off</option>
+                <option value="1">On</option>
               </select>
             </label>
           </div>
@@ -192,6 +208,7 @@ export function SystemOneBacktestPage() {
           <div className="card">
             <h2 style={{ marginTop: 0 }}>
               {result.symbol} · {result.timeframe} · {fmtDate(result.from_date)} – {fmtDate(result.to_date)}
+              {result.pyramiding ? " · Pyramiding on" : ""}
             </h2>
             <div className="tb-summary-grid">
               <Tile label="Total Trades" value={`${s.total_trades}`} sub={`${s.closed_trades} closed · ${s.open_trades} open`} />
@@ -288,8 +305,8 @@ export function SystemOneBacktestPage() {
                 </thead>
                 <tbody>
                   {result.trades.map((t) => (
+                    <Fragment key={t.trade_number}>
                     <tr
-                      key={t.trade_number}
                       onClick={() => setFocusedTrade((cur) => (cur === t.trade_number ? null : t.trade_number))}
                       className={focusedTrade === t.trade_number ? "tb-row-focused" : ""}
                       style={{ cursor: "pointer" }}
@@ -300,7 +317,14 @@ export function SystemOneBacktestPage() {
                       <td className="num-cell">{fmtMoney(t.entry_price)}</td>
                       <td className="num-cell">{fmtMoney(t.stop_loss)}</td>
                       <td className="num-cell">{fmtMoney(t.risk_per_share)}</td>
-                      <td className="num-cell">{t.quantity}</td>
+                      <td className="num-cell">
+                        {t.adds && t.adds.length > 0 ? (
+                          <span title={`Entry ${t.quantity} + ${t.adds.length} pyramid add${t.adds.length === 1 ? "" : "s"}`}>
+                            {t.total_quantity ?? t.quantity}
+                            <span className="muted small"> ({t.adds.length + 1} buys)</span>
+                          </span>
+                        ) : t.quantity}
+                      </td>
                       <td className="num-cell">{fmtMoney(t.risk_per_trade)}</td>
                       <td>{fmtWhen(t.exit_date, intraday)}</td>
                       <td className="num-cell">{t.exit_price === null ? "—" : fmtMoney(t.exit_price)}</td>
@@ -322,6 +346,19 @@ export function SystemOneBacktestPage() {
                       </td>
                       <td style={{ fontSize: 12, opacity: 0.8 }}>{t.data_flag || "—"}</td>
                     </tr>
+                    {(t.adds ?? []).map((a, k) => (
+                      <tr key={`${t.trade_number}-add-${k}`} className="so-add-row">
+                        <td />
+                        <td className="muted small">Add {k + 1}</td>
+                        <td>{fmtWhen(a.date, intraday)}</td>
+                        <td className="num-cell">{fmtMoney(a.price)}</td>
+                        <td className="num-cell">{fmtMoney(a.stop)}</td>
+                        <td className="num-cell">{fmtMoney(a.risk_per_share)}</td>
+                        <td className="num-cell">{a.quantity}</td>
+                        <td colSpan={10} className="muted small">20 MA reached the last buy price · exits with the trade</td>
+                      </tr>
+                    ))}
+                    </Fragment>
                   ))}
                   {result.trades.length === 0 && (
                     <tr>

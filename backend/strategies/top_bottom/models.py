@@ -64,16 +64,24 @@ class Trade:
     exit_reason: ExitReason | None = None
 
     stop_history: list[tuple[dt.datetime, float]] = field(default_factory=list)
+    # Pyramiding (option, 2026-12-08): one more lot at each new Top (BUY) / Bottom (SELL) broken while the trade is open.
+    adds: list[tuple[dt.datetime, float]] = field(default_factory=list)
 
     @property
     def is_open(self) -> bool:
         return self.exit_date is None
 
     @property
+    def lots(self) -> int:
+        return 1 + len(self.adds)
+
+    @property
     def pnl_points(self) -> float | None:
+        """Points over every lot (the entry and each pyramid add; all exit at the same price)."""
         if self.exit_price is None:
             return None
-        return (self.exit_price - self.entry_price) if self.direction == "BUY" else (self.entry_price - self.exit_price)
+        sign = 1.0 if self.direction == "BUY" else -1.0
+        return sum(sign * (self.exit_price - p) for p in [self.entry_price, *(price for _, price in self.adds)])
 
     @property
     def pnl_amount(self) -> float | None:
@@ -88,6 +96,7 @@ class Trade:
 
     @property
     def pnl_pct(self) -> float | None:
+        """On the first lot's entry value - with pyramid adds the extra lots' points are counted in it too."""
         pts = self.pnl_points
         if pts is None or self.entry_price == 0:
             return None
@@ -188,3 +197,4 @@ class BacktestResult:
     statistics: BacktestStatistics
     starting_capital: float
     created_at: dt.datetime
+    pyramiding: bool = False  # one more lot at each new Top (BUY) / Bottom (SELL) broken while a trade is open

@@ -9,6 +9,7 @@ from backend.schemas.top_bottom import (
     FutureContractOut,
     LevelPointOut,
     PricePointOut,
+    PyramidAddOut,
     SignalOut,
     StatisticsOut,
     TradeOut,
@@ -26,6 +27,7 @@ def serialize_result(result: BacktestResult) -> BacktestResultOut:
         exch_seg=result.exch_seg,
         timeframe=result.timeframe,
         starting_capital=result.starting_capital,
+        pyramiding=result.pyramiding,
         coverage=DataCoverageOut(
             requested_from=result.coverage.requested_from,
             requested_to=result.coverage.requested_to,
@@ -60,6 +62,8 @@ def serialize_result(result: BacktestResult) -> BacktestResultOut:
                 pnl_pct=t.pnl_pct,
                 holding_days=t.holding_days,
                 status=t.status,
+                lots=t.lots,
+                adds=[PyramidAddOut(date=d, price=p) for d, p in t.adds],
             )
             for n, t in enumerate(result.trades, start=1)
         ],

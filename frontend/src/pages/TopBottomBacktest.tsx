@@ -1,7 +1,7 @@
 import { InstrumentBadge } from "../components/InstrumentBadge";
 import { PageHero, TopBottomMotif } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { EquityCurveChart } from "./topBottom/EquityCurveChart";
 import { EquitySearchBox } from "./topBottom/EquitySearchBox";
 import { FuturesSearchBox } from "./topBottom/FuturesSearchBox";
@@ -48,6 +48,7 @@ export function TopBottomBacktest() {
   const [fromDate, setFromDate] = useState("2025-01-01");
   const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
   const [timeframe, setTimeframe] = useState("1D");
+  const [pyramiding, setPyramiding] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -87,6 +88,7 @@ export function TopBottomBacktest() {
         from_date: `${fromDate}T00:00:00`,
         to_date: `${toDate}T23:59:59`,
         starting_capital: 100,
+        pyramiding,
       });
       setResult(res);
     } catch (e) {
@@ -186,6 +188,21 @@ export function TopBottomBacktest() {
               </select>
             </label>
           </div>
+          <div className="tb-field">
+            <label title="BUY: one more lot when a new Top is broken; SELL: when a new Bottom is broken. All lots exit together.">
+              Pyramiding
+              <select value={pyramiding ? "1" : "0"} onChange={(e) => setPyramiding(e.target.value === "1")}>
+                <option value="0">Off</option>
+                <option value="1">On</option>
+              </select>
+            </label>
+          </div>
+          {pyramiding && (
+            <p className="tb-config-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>
+              Pyramiding on: in a BUY, each new Top that a close breaks adds one more lot at that Top; in a SELL, each new
+              Bottom broken adds one at that Bottom. Every lot exits together at the trailing stop.
+            </p>
+          )}
         </div>
 
         <div className="tb-actions">
@@ -336,8 +353,8 @@ export function TopBottomBacktest() {
                 </thead>
                 <tbody>
                   {filteredTrades.map((t) => (
+                    <Fragment key={t.trade_number}>
                     <tr
-                      key={t.trade_number}
                       onClick={() => setFocusedTrade((cur) => (cur === t.trade_number ? null : t.trade_number))}
                       className={focusedTrade === t.trade_number ? "tb-row-focused" : ""}
                       style={{ cursor: "pointer" }}
@@ -359,6 +376,20 @@ export function TopBottomBacktest() {
                       <td className="num-cell">{t.holding_days ?? "—"}</td>
                       <td><span className={`tb-status tb-status-${String(t.status).toLowerCase()}`}>{t.status}</span></td>
                     </tr>
+                    {(t.adds ?? []).map((a, k) => (
+                      <tr key={`${t.trade_number}-add-${k}`} className="so-add-row">
+                        <td />
+                        <td>{fmtDate(a.date)}</td>
+                        <td className="muted small">Add {k + 1}</td>
+                        <td className="muted small">+1 lot</td>
+                        <td />
+                        <td className="num-cell">{fmtNum(a.price)}</td>
+                        <td colSpan={10} className="muted small">
+                          new {t.direction === "BUY" ? "Top" : "Bottom"} broken · exits with the trade
+                        </td>
+                      </tr>
+                    ))}
+                    </Fragment>
                   ))}
                   {filteredTrades.length === 0 && (
                     <tr>
