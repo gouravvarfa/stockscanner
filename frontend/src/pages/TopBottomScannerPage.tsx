@@ -7,6 +7,7 @@ import { SectorLogo } from "../components/SectorIcon";
 import { StockLogo } from "../components/StockLogo";
 import { isStale } from "../context/WeeklyReportContext";
 import { useScan } from "../context/ScanContext";
+import { eodBust, useEodTick } from "../hooks/useEodTick";
 import type { StrategySignal, StrongSector } from "../services/api";
 
 /**
@@ -19,6 +20,9 @@ import type { StrategySignal, StrongSector } from "../services/api";
  *    1-10 sessions (setting, default 5), after 5+ sessions on the other side; same sector and weekly RSI rules.
  * The backend (strategies/top_bottom/setup.py) sends every fresh stock up to 5% away; the band chosen here (default 3%)
  * narrows it. Nearest first.
+ * Best stocks box (2026-12-08, owner: "leading sector ke best stock aaye usme top bottom me", "leading sector me na ho
+ * toh strong sector mese nikalo"): the BUY setups among the leading sector's best stocks (Sector Rotation: the best
+ * 3-month sector, its steady leaders); when it has none, the best stocks of today's strong sectors.
  */
 const KEY = "Top Bottom";
 const BANDS = [1, 2, 3, 5];
@@ -33,6 +37,12 @@ const inr = (v: unknown) => {
   const n = num(v);
   return n == null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
+type RotSector = {
+  key: string; label: string;
+  now: { m3: number | null; m6: number | null };
+  consistent: { symbol: string; hits: number; years: number }[];
+};
+const BEST_PER_SECTOR = 5; // the steady leaders the Sector Rotation page shows
 const avgRsi = (s: StrongSector) => ((s.rsi.d ?? 0) + (s.rsi.w ?? 0) + (s.rsi.m ?? 0)) / 3;
 
 function savedWindow(): number {
@@ -101,6 +111,44 @@ export function TopBottomScannerPage() {
     return out;
   }, [latest, band, win]);
 
+  // Sector Rotation (evening job): the leading sector and every sector's steady leaders
+  const tick = useEodTick();
+  const [rot, setRot] = useState<RotSector[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/eod/rotation.json?${eodBust()}`, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (alive && j?.sectors) setRot(j.sectors as RotSector[]); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [tick]);
+  const leading = useMemo(
+    () => (rot ?? []).filter((s) => s.now.m3 != null).sort((a, b) => (b.now.m3 ?? 0) - (a.now.m3 ?? 0) || (b.now.m6 ?? 0) - (a.now.m6 ?? 0))[0] ?? null,
+    [rot],
+  );
+  const best = useMemo(() => {
+    if (!leading || !rot) return null;
+    const buys = new Map(bySide.BUY.map((s) => [s.symbol, s]));
+    type Pick = { s: StrategySignal; sector: RotSector; hits: number; years: number };
+    const take = (sec: RotSector, seen: Set<string>): Pick[] =>
+      sec.consistent.slice(0, BEST_PER_SECTOR).flatMap((c) => {
+        const s = buys.get(c.symbol);
+        if (!s || seen.has(c.symbol)) return [];
+        seen.add(c.symbol);
+        return [{ s, sector: sec, hits: c.hits, years: c.years }];
+      });
+    const lead = take(leading, new Set());
+    if (lead.length) return { from: "leading" as const, picks: lead };
+    const strongLabels = new Set(strong.map((x) => x.label));
+    const seen = new Set<string>();
+    const picks = rot
+      .filter((sec) => sec.key !== leading.key && strongLabels.has(sec.label))
+      .sort((a, b) => (b.now.m3 ?? -999) - (a.now.m3 ?? -999))
+      .flatMap((sec) => take(sec, seen));
+    return { from: "strong" as const, picks };
+  }, [leading, rot, bySide, strong]);
+  const bestSyms = useMemo(() => new Set((best?.picks ?? []).map((p) => p.s.symbol)), [best]);
+
   const rows = useMemo(() => {
     const s = q.trim().toUpperCase();
     return bySide[tab].filter((x) => !s || x.symbol.includes(s));
@@ -138,6 +186,55 @@ export function TopBottomScannerPage() {
           )}
         </div>
       </PageHero>
+
+      {latest && hasTb && leading && best && (
+        <section className="card tbs-best">
+          <div className="tbs-best-head">
+            <SectorLogo sectorKey={leading.key} size={36} />
+            <div>
+              <span className="tbs-best-eyebrow">Best stocks · BUY setups within {band}%</span>
+              <h2>
+                {best.from === "leading" ? <>Leading sector: {leading.label}</> : <>From the strong sectors</>}
+              </h2>
+              <p className="muted small">
+                {best.from === "leading"
+                  ? `${leading.label} leads on 3 months (${leading.now.m3 != null ? `${leading.now.m3 > 0 ? "+" : ""}${leading.now.m3.toFixed(1)}%` : "—"}). Its steady leaders that are near their BUY point.`
+                  : `None of ${leading.label}'s (the leading sector) best stocks is near its BUY point, so these are the best stocks of today's strong sectors.`}
+              </p>
+            </div>
+          </div>
+          {best.picks.length === 0 ? (
+            <p className="muted small tbs-best-empty">
+              No best stock of the leading or the strong sectors is within {band}% of its BUY point right now.
+              {band < 5 && " Try a wider band."}
+            </p>
+          ) : (
+            <div className="tbs-best-list">
+              {best.picks.map(({ s, sector, hits, years }) => {
+                const d = num(s.extra.distance_pct) ?? 0;
+                const crossing = s.extra.tb_state === "CROSSING_BUY";
+                return (
+                  <button key={s.symbol} type="button" className="tbs-best-item" onClick={() => chart(s)} title="Open chart">
+                    <span className="wk-logo"><StockLogo symbol={s.symbol} /></span>
+                    <span className="tbs-best-text">
+                      <b>{s.symbol}</b>
+                      <small><SectorLogo sectorKey={sector.key} size={13} /> {sector.label} · {hits}/{years} yrs</small>
+                    </span>
+                    <span className="tbs-best-num">
+                      <small>BUY point</small>
+                      <b>{inr(s.extra.system_point)}</b>
+                    </span>
+                    <span className="tbs-best-num">
+                      <small>{crossing ? "Crossing" : "Distance"}</small>
+                      <b className="wk-up">{crossing ? "Through" : `${d.toFixed(2)}%`}</b>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="card tbs-card">
         <div className="tbs-toolbar">
@@ -277,7 +374,10 @@ export function TopBottomScannerPage() {
                         <div className="dash-stock">
                           <span className="wk-logo"><StockLogo symbol={s.symbol} /></span>
                           <span className="dash-stock-text">
-                            <span className="dash-stock-sym">{s.symbol}<InstrumentBadge type={s.instrument_type} /></span>
+                            <span className="dash-stock-sym">
+                              {s.symbol}<InstrumentBadge type={s.instrument_type} />
+                              {isBuy && bestSyms.has(s.symbol) && <span className="tbs-best-chip" title="A best stock of the leading / a strong sector">Best</span>}
+                            </span>
                             {sector && (
                               <span className="dash-stock-sub tbs-stock-sector">
                                 {sk && <SectorLogo sectorKey={sk} size={14} />}{sector}

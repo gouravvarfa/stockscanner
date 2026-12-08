@@ -2655,3 +2655,23 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   :is(input[type="date"], input[type="datetime-local"], input[type="month"]) { display: block; width: 100%; height: 40px; min-height: 40px; }
 /* Safari's select is also drawn its own way: keep its height in line with the inputs next to it */
 :root .app-content :is(.tb-config-grid, .tb-field) select { box-sizing: border-box; min-width: 0; max-width: 100%; height: 40px; }
+
+/* Top Bottom: best stocks of the leading sector (else the strong sectors) - 2026-12-08 */
+.tbs-best { padding: 16px 18px; border-top: 3px solid var(--success); }
+.tbs-best-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.tbs-best-head h2 { margin: 2px 0 2px; font-size: 17px; font-weight: 600; }
+.tbs-best-head p { margin: 0; }
+.tbs-best-eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--success); }
+.tbs-best-empty { margin: 0; }
+.tbs-best-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.tbs-best-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg-surface); color: var(--text-primary); text-align: left; cursor: pointer; font: inherit; }
+.tbs-best-item:hover { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
+.tbs-best-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.tbs-best-text b { font-weight: 600; }
+.tbs-best-text small { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbs-best-num { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-variant-numeric: tabular-nums; }
+.tbs-best-num small { font-size: 11px; color: var(--text-muted, var(--text-secondary)); }
+.tbs-best-num b { font-weight: 600; }
+.tbs-best-chip { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); vertical-align: middle; }
