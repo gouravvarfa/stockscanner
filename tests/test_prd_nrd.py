@@ -126,12 +126,34 @@ def test_prd_reports_a_single_confirmed_match_per_timeframe(monkeypatch):
     assert len(per_tf) == len(set(per_tf))
 
 
+def _rising_frame(dip_at: int | None = None) -> pd.DataFrame:
+    """LAST_BAR + 1 daily bars of a steady uptrend (RSI far above 60), ending in two green candles (no red-then-green
+    confirmation). `dip_at`: a sharp 6-bar sell-off from that bar on, which pulls the RSI below 60."""
+    idx = pd.bdate_range("2024-01-01", periods=LAST_BAR + 1)
+    closes, c = [], 100.0
+    for i in range(LAST_BAR + 1):
+        c += -6.0 if dip_at is not None and dip_at <= i < dip_at + 6 else 0.5
+        closes.append(c)
+    rows = [(x - 0.2, x + 0.5, x - 0.5, x, 1000) for x in closes]
+    return pd.DataFrame(rows, columns=["open", "high", "low", "close", "volume"], index=idx)
+
+
 def test_prd_forming_when_structure_valid_but_no_candle_confirmation_yet():
     sig = _positive_reversal_signal(65.0, 70.0, leg2_bar=LAST_BAR)
     result = make_result(daily_divergences=[sig], daily_last_bar_index=LAST_BAR)
-    signal = evaluate_prd(result, NOT_CONFIRMED_OHLCV, PRDConfig())
+    signal = evaluate_prd(result, _rising_frame(), PRDConfig())
     assert not signal.qualifies
     assert signal.extra["status"] == "PRD_FORMING"
+
+
+def test_prd_not_forming_once_rsi_falls_below_60_after_the_legs():
+    """PAISALO (weekly, Dec 2026): legs A 73.4 / B 61.7 were above 60, but the RSI then slid to ~52 - not a setup."""
+    sig = _positive_reversal_signal(65.0, 70.0, leg2_bar=LAST_BAR - 7)
+    result = make_result(daily_divergences=[sig], daily_last_bar_index=LAST_BAR)
+    assert evaluate_prd(result, _rising_frame(), PRDConfig()).extra["status"] == "PRD_FORMING"
+    signal = evaluate_prd(result, _rising_frame(dip_at=LAST_BAR - 5), PRDConfig())
+    assert not signal.qualifies
+    assert signal.extra["status"] == "PRD_NOT_CONFIRMED"
 
 
 def test_prd_never_shows_confirmed_before_green_candle_closes():

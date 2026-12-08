@@ -207,14 +207,19 @@ def evaluate_prd(result: StockAnalysisResult, daily_ohlcv: pd.DataFrame, config:
     timeframe_status: dict[str, dict] = {}
 
     for timeframe, reading, ohlc in per_timeframe:
+        tf_rsi = rsi(ohlc["close"], period=14)  # computed once per timeframe, shared by every path below
         structure_candidates: list[dict] = []
         for sig in reading.divergences:
             if sig.kind != "hidden_bullish":
                 continue
             leg_rsi_ok = sig.first_rsi > config.leg_rsi_min and sig.second_rsi > config.leg_rsi_min
+            # owner (2026-12-08, PAISALO): the legs count only while RSI holds above leg_rsi_min - every candle from
+            # leg A through B and on to the latest completed candle (a dip below it breaks the setup)
+            path = tf_rsi.iloc[sig.first_point.index:]
+            rsi_held = bool(len(path)) and bool((path > config.leg_rsi_min).all())
             bars_ago = reading.last_bar_index - sig.second_point.index
             fresh = 0 <= bars_ago <= config.lookback_bars
-            if leg_rsi_ok and fresh:
+            if leg_rsi_ok and rsi_held and fresh:
                 detail = divergence_signal_detail(sig, timeframe)
                 detail["bars_ago"] = bars_ago
                 detail["confirmation_bar"] = reading.last_bar_index
@@ -225,8 +230,7 @@ def evaluate_prd(result: StockAnalysisResult, daily_ohlcv: pd.DataFrame, config:
 
         structure_ready = len(structure_candidates) > 0
 
-        # ---- PRD_FORMING (both existing paths, rules untouched) ------------
-        tf_rsi = rsi(ohlc["close"], period=14)  # computed once per timeframe, shared by both paths
+        # ---- PRD_FORMING (both paths) ------------------------------------
         developing = _developing_structures(ohlc, config, tf_rsi)
 
         # ---- PRD_CONFIRMED (new, independent definition) -------------------
