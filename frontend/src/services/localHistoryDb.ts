@@ -208,6 +208,38 @@ export async function deleteSnapshot(localId: string): Promise<void> {
   });
 }
 
+/**
+ * No history on the device (2026-12-08, owner: "koi bhi history store na ho, naya data aate hi purana device se udd
+ * jaye"): per scan type only the LATEST completed scan is kept, plus a scan still running after it. Everything older
+ * is deleted - the moment a new scan completes, and once when the app opens (which also clears what was stored so far).
+ * Returns how many scans were deleted.
+ */
+export function snapshotsToDrop(all: HistorySnapshotMeta[]): HistorySnapshotMeta[] {
+  const byType = new Map<string, HistorySnapshotMeta[]>();
+  for (const s of all) byType.set(s.scanType, [...(byType.get(s.scanType) ?? []), s]);
+  const drop: HistorySnapshotMeta[] = [];
+  for (const list of byType.values()) {
+    list.sort((a, b) => b.startedAt.localeCompare(a.startedAt)); // newest first
+    const latestDone = list.findIndex((s) => s.status === "completed");
+    // nothing completed yet: keep only the newest (e.g. the scan running now)
+    const keepUpTo = latestDone === -1 ? 0 : latestDone;
+    list.forEach((s, i) => {
+      if (i > keepUpTo || (i < keepUpTo && s.status !== "running")) drop.push(s);
+    });
+  }
+  return drop;
+}
+
+export async function pruneHistory(): Promise<number> {
+  try {
+    const drop = snapshotsToDrop(await listSnapshots());
+    for (const s of drop) await deleteSnapshot(s.localId);
+    return drop.length;
+  } catch {
+    return 0;
+  }
+}
+
 export async function clearAllHistory(): Promise<void> {
   await tx([SNAPSHOTS_STORE, RESULTS_STORE], "readwrite", (t) => {
     t.objectStore(SNAPSHOTS_STORE).clear();

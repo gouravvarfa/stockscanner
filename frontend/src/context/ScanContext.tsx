@@ -3,7 +3,7 @@ import type { ScanResult } from "../services/api";
 import { useScanJob, type ScanIssueKind } from "../hooks/useScanJob";
 import { useLocalHistoryWriter } from "../hooks/useLocalHistoryWriter";
 import { localIdForJob } from "../services/historyRowMapping";
-import { getResultsForSnapshot, listSnapshots, type HistoryResultRow } from "../services/localHistoryDb";
+import { getResultsForSnapshot, listSnapshots, pruneHistory, type HistoryResultRow } from "../services/localHistoryDb";
 import type { PartialResult } from "../services/scanJobsApi";
 
 const SCAN_TYPE = "a_group";
@@ -73,7 +73,8 @@ export function ScanProvider({ children }: { children: ReactNode }) {
   // already has saved, before waiting on any backend response.
   useEffect(() => {
     let cancelled = false;
-    listSnapshots().then((snapshots) => {
+    // first, older scans leave this device (only the latest per scan type is kept, owner 2026-12-08)
+    pruneHistory().then(() => listSnapshots()).then((snapshots) => {
       const mostRecent = snapshots.find((s) => s.scanType === SCAN_TYPE);
       if (!mostRecent || cancelled) return;
       localIdRef.current = mostRecent.localId;

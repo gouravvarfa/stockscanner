@@ -8,6 +8,7 @@ import {
   putResults,
   putSnapshot,
   resultRowKey,
+  snapshotsToDrop,
   storageStats,
   type HistoryResultRow,
   type HistorySnapshotMeta,
@@ -125,5 +126,34 @@ describe("localHistoryDb", () => {
     const stats = await storageStats();
     expect(stats.scans).toBe(1);
     expect(stats.stocks).toBe(2);
+  });
+});
+
+describe("snapshotsToDrop (no history on the device, 2026-12-08)", () => {
+  const snap = (localId: string, scanType: string, startedAt: string, status: "running" | "completed" | "stopped" | "failed") =>
+    ({ localId, scanType, startedAt, status } as unknown as Parameters<typeof snapshotsToDrop>[0][number]);
+  it("keeps only the latest completed scan per type", () => {
+    const drop = snapshotsToDrop([
+      snap("a1", "a_group", "2026-12-06T10:00:00Z", "completed"),
+      snap("a2", "a_group", "2026-12-07T10:00:00Z", "completed"),
+      snap("a3", "a_group", "2026-12-08T10:00:00Z", "completed"),
+      snap("c1", "cup_breakout", "2026-12-01T10:00:00Z", "completed"),
+    ]).map((s) => s.localId).sort();
+    expect(drop).toEqual(["a1", "a2"]);
+  });
+  it("keeps a scan running after the latest completed one, drops failed or stopped newer ones", () => {
+    const drop = snapshotsToDrop([
+      snap("a1", "a_group", "2026-12-07T10:00:00Z", "completed"),
+      snap("a2", "a_group", "2026-12-08T09:00:00Z", "failed"),
+      snap("a3", "a_group", "2026-12-08T10:00:00Z", "running"),
+    ]).map((s) => s.localId);
+    expect(drop).toEqual(["a2"]);
+  });
+  it("with nothing completed, keeps only the newest", () => {
+    const drop = snapshotsToDrop([
+      snap("a1", "a_group", "2026-12-07T10:00:00Z", "stopped"),
+      snap("a2", "a_group", "2026-12-08T10:00:00Z", "running"),
+    ]).map((s) => s.localId);
+    expect(drop).toEqual(["a1"]);
   });
 });

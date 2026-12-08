@@ -6,6 +6,7 @@ import {
   deleteSnapshot,
   getResultsForSnapshot,
   listSnapshots,
+  pruneHistory,
   type HistoryResultRow,
   type HistorySnapshotMeta,
 } from "../services/localHistoryDb";
@@ -86,7 +87,7 @@ export function ScanHistoryPage() {
   const [dateFilter, setDateFilter] = useState("");
 
   useEffect(() => {
-    listSnapshots().then((list) => {
+    pruneHistory().then(() => listSnapshots()).then((list) => {
       setSnapshots(list);
       if (list.length > 0) setExpandedId(list[0].localId);
     });
@@ -196,7 +197,7 @@ export function ScanHistoryPage() {
       <div className="page-header">
         <div>
           <h1>Scan History</h1>
-          <p className="page-subtitle">View and manage your past scans, results and performance</p>
+          <p className="page-subtitle">Only the latest scan of each type is kept on this device. When a new scan completes, the older one is deleted.</p>
         </div>
       </div>
 

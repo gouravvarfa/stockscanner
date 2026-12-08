@@ -8,7 +8,7 @@ import {
   newSnapshotMeta,
   summarizeStatus,
 } from "../services/historyRowMapping";
-import { getSnapshot, putResults, putSnapshot } from "../services/localHistoryDb";
+import { getSnapshot, pruneHistory, putResults, putSnapshot } from "../services/localHistoryDb";
 
 const META_FLUSH_INTERVAL_MS = 1500; // matches useScanJob's own poll cadence — no point writing more often
 
@@ -158,6 +158,8 @@ export function useLocalHistoryWriter(
         signalCount: job.signals_found,
         status: "completed",
       });
+      // the new scan is in: older scans of this type leave the device (no history kept, owner 2026-12-08)
+      await pruneHistory();
     })().catch(() => undefined);
   }, [scanType, job, result]);
 }
