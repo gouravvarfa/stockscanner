@@ -2643,3 +2643,15 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   .rot-lead-table th, .rot-lead-table td { padding-left: 8px !important; padding-right: 8px !important; white-space: nowrap; }
   .rot-now-item { padding: 8px 10px; }
 }
+
+/* iPad / iPhone Safari (2026-12-08, owner's iPad screenshot): Safari draws date fields its own way - centred text, a
+   taller box and a built-in minimum width wider than the column, so From/To Date ran into each other and pushed the
+   row's labels out of line. Plain appearance, the column's width and the same height as the other fields. */
+:root .app-content :is(input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"]) {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box; min-width: 0; max-width: 100%; }
+:root .app-content :is(input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"])::-webkit-date-and-time-value {
+  text-align: left; margin: 0; min-height: 1.3em; }
+:root .app-content :is(.tb-config-grid, .tb-field, .filters-row, .run-row, .gt-run, .filter-panel)
+  :is(input[type="date"], input[type="datetime-local"], input[type="month"]) { display: block; width: 100%; height: 40px; min-height: 40px; }
+/* Safari's select is also drawn its own way: keep its height in line with the inputs next to it */
+:root .app-content :is(.tb-config-grid, .tb-field) select { box-sizing: border-box; min-width: 0; max-width: 100%; height: 40px; }
