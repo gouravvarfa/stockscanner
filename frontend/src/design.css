@@ -2498,6 +2498,7 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 /* F&O tab (2026-12-10): tabs, segmented controls, the hedge note */
 .pc-tabs { padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
 .pc-tabs .pc-seg { max-width: 460px; }
+.pc-form .pc-seg { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .pc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px;
   background: var(--bg-soft); border: 1px solid var(--border); }
 .pc-seg button { min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--text-secondary);
@@ -2507,6 +2508,7 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .pc-tag { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent-soft-text); }
 .pc-lotinfo { margin-top: -6px; }
+.pc-leg { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin: 2px 0 -4px; padding-left: 8px; border-left: 3px solid var(--accent); }
 .pc-hedge { padding: 12px 14px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border); border-left: 3px solid var(--success); }
 .pc-hedge p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .pc-hedge b { color: var(--text-primary); font-weight: 600; }

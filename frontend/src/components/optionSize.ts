@@ -7,8 +7,11 @@
  *               strike gap - net credit; max profit = net credit.
  *  - futHedge:  a future with a protective option (long future + put, short future + call). Max loss per unit =
  *               the distance to the hedge strike + the hedge premium.
+ *  - condor:    non-directional (2026-12-10, owner: "non direction bana rahe hai toh kaise hoga") - sell a CE above and
+ *               a PE below, buy a further CE and PE as the hedges (Iron Condor; the same sold strike = Iron Fly). The
+ *               market can end beyond only ONE side, so max loss per unit = the wider wing - the total net credit.
  */
-export type OptionMode = "buy" | "spread" | "futHedge";
+export type OptionMode = "buy" | "spread" | "futHedge" | "condor";
 export type OptSide = "CE" | "PE";
 export type FutSide = "BUY" | "SELL";
 
@@ -30,6 +33,11 @@ export interface OptionInput {
   // futHedge
   futSide?: FutSide;
   futPrice?: number;
+  // condor: the call side uses sellStrike/sellPremium/hedgeStrike/hedgePremium, the put side these
+  putSellStrike?: number;
+  putSellPremium?: number;
+  putHedgeStrike?: number;
+  putHedgePremium?: number;
 }
 
 export interface OptionResult {
@@ -46,6 +54,7 @@ export interface OptionResult {
   capitalPct: number;
   cappedByCapital: boolean;
   breakeven: number | null;
+  breakevenLow?: number | null; // condor: the lower breakeven (breakeven = the upper one)
   netCredit: number | null; // spread only
   lossPct: number | null;   // buy: stop distance in % of the premium
 }
@@ -104,6 +113,33 @@ export function sizeOption(i: OptionInput): OptionOutcome {
       ok: true, riskBudget, lossPerUnit, lossPerLot, lots, qty: lots * L, maxLoss: lots * lossPerLot,
       maxProfit: lots * L * credit, capitalNeeded: margin, capitalIsMargin: true, capitalPct: (margin / i.capital) * 100,
       cappedByCapital: byCapital < byRisk, breakeven: side === "CE" ? i.sellStrike + credit : i.sellStrike - credit,
+      netCredit: credit, lossPct: null,
+    };
+  }
+
+  if (i.mode === "condor") {
+    const okNum = (v: number | undefined) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+    if (!pos(i.sellStrike) || !pos(i.sellPremium) || !pos(i.hedgeStrike) || !okNum(i.hedgePremium))
+      return { ok: false, reason: "Enter the call side: sold CE, hedge CE and their premiums." };
+    if (!pos(i.putSellStrike) || !pos(i.putSellPremium) || !pos(i.putHedgeStrike) || !okNum(i.putHedgePremium))
+      return { ok: false, reason: "Enter the put side: sold PE, hedge PE and their premiums." };
+    if (i.hedgeStrike <= i.sellStrike) return { ok: false, reason: "The hedge CE strike must be above the sold CE." };
+    if (i.putHedgeStrike >= i.putSellStrike) return { ok: false, reason: "The hedge PE strike must be below the sold PE." };
+    if (i.putSellStrike > i.sellStrike) return { ok: false, reason: "The sold PE strike should be at or below the sold CE strike." };
+    const credit = i.sellPremium + i.putSellPremium - i.hedgePremium! - i.putHedgePremium!;
+    if (credit <= 0) return { ok: false, reason: "The hedges cost more than the sold options: there is no credit." };
+    const wing = Math.max(i.hedgeStrike - i.sellStrike, i.putSellStrike - i.putHedgeStrike);
+    const lossPerUnit = wing - credit;
+    if (!(lossPerUnit > 0)) return { ok: false, reason: "The credit cannot be more than the wider wing - check the premiums." };
+    const lossPerLot = lossPerUnit * L;
+    const byRisk = floor(riskBudget / lossPerLot);
+    const byCapital = floor(i.capital / lossPerLot);
+    const lots = Math.min(byRisk, byCapital);
+    const margin = lots * lossPerLot;
+    return {
+      ok: true, riskBudget, lossPerUnit, lossPerLot, lots, qty: lots * L, maxLoss: lots * lossPerLot,
+      maxProfit: lots * L * credit, capitalNeeded: margin, capitalIsMargin: true, capitalPct: (margin / i.capital) * 100,
+      cappedByCapital: byCapital < byRisk, breakeven: i.sellStrike + credit, breakevenLow: i.putSellStrike - credit,
       netCredit: credit, lossPct: null,
     };
   }

@@ -48,4 +48,22 @@ describe("sizeOption", () => {
     expect(r.lots).toBe(1);
     expect(r.cappedByCapital).toBe(true);
   });
+  it("non-directional iron condor: max loss = wider wing - total credit", () => {
+    const r = sizeOption({ ...base, mode: "condor", sellStrike: 26200, sellPremium: 60, hedgeStrike: 26400, hedgePremium: 20,
+      putSellStrike: 25800, putSellPremium: 70, putHedgeStrike: 25600, putHedgePremium: 25 });
+    if (!r.ok) throw new Error(r.reason);
+    // credit 60 + 70 - 20 - 25 = 85; wing 200 -> loss 115 x 75 = 8,625 per lot -> 11 lots
+    expect(r.netCredit).toBe(85);
+    expect(r.lossPerLot).toBe(8625);
+    expect(r.lots).toBe(11);
+    expect(r.breakeven).toBe(26285);
+    expect(r.breakevenLow).toBe(25715);
+  });
+  it("iron fly: the same sold strike on both sides works", () => {
+    const r = sizeOption({ ...base, mode: "condor", sellStrike: 26000, sellPremium: 150, hedgeStrike: 26300, hedgePremium: 40,
+      putSellStrike: 26000, putSellPremium: 140, putHedgeStrike: 25700, putHedgePremium: 35 });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.netCredit).toBe(215);
+    expect(r.lossPerUnit).toBe(85);
+  });
 });

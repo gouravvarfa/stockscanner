@@ -14,7 +14,7 @@ const STORE = "scanner.optionCalc";
 function load(): { symbol: string; lot: string; mode: OptionMode } {
   try {
     const j = JSON.parse(localStorage.getItem(STORE) ?? "{}");
-    const mode: OptionMode = j.mode === "spread" || j.mode === "futHedge" ? j.mode : "buy";
+    const mode: OptionMode = j.mode === "spread" || j.mode === "futHedge" || j.mode === "condor" ? j.mode : "buy";
     return { symbol: typeof j.symbol === "string" ? j.symbol : "NIFTY", lot: typeof j.lot === "string" ? j.lot : "", mode };
   } catch {
     return { symbol: "NIFTY", lot: "", mode: "buy" };
@@ -42,6 +42,10 @@ export function OptionCalc({ account, capital, riskPct }: { account: ReactNode; 
   const [hedgeStrike, setHedgeStrike] = useState("");
   const [hedgePrem, setHedgePrem] = useState("");
   const [futPrice, setFutPrice] = useState("");
+  const [pSellStrike, setPSellStrike] = useState("");
+  const [pSellPrem, setPSellPrem] = useState("");
+  const [pHedgeStrike, setPHedgeStrike] = useState("");
+  const [pHedgePrem, setPHedgePrem] = useState("");
 
   useEffect(() => localStorage.setItem(STORE, JSON.stringify({ symbol, lot, mode })), [symbol, lot, mode]);
 
@@ -71,6 +75,8 @@ export function OptionCalc({ account, capital, riskPct }: { account: ReactNode; 
     premium: num(premium), stop: Number.isFinite(num(stop)) ? num(stop) : null, target: Number.isFinite(num(target)) ? num(target) : null,
     side, sellStrike: num(sellStrike), sellPremium: num(sellPrem), hedgeStrike: num(hedgeStrike),
     hedgePremium: hedgePrem.trim() === "" ? NaN : num(hedgePrem), futSide, futPrice: num(futPrice),
+    putSellStrike: num(pSellStrike), putSellPremium: num(pSellPrem), putHedgeStrike: num(pHedgeStrike),
+    putHedgePremium: pHedgePrem.trim() === "" ? NaN : num(pHedgePrem),
   };
   const res = sizeOption(input);
   const warnings = res.ok ? optionWarnings(res, input) : [];
@@ -101,6 +107,7 @@ export function OptionCalc({ account, capital, riskPct }: { account: ReactNode; 
           { value: "buy", label: "Option buy" },
           { value: "spread", label: "Hedged sell" },
           { value: "futHedge", label: "Future + hedge" },
+          { value: "condor", label: "Non-directional" },
         ]} />
 
         {mode === "buy" && (
@@ -128,6 +135,30 @@ export function OptionCalc({ account, capital, riskPct }: { account: ReactNode; 
               <Money label={`Hedge: buy ${side} strike`} value={hedgeStrike} onChange={setHedgeStrike}
                 placeholder={side === "CE" ? "Higher strike" : "Lower strike"} />
               <Money label="Hedge premium" value={hedgePrem} onChange={setHedgePrem} placeholder="Paid" />
+            </div>
+          </>
+        )}
+
+        {mode === "condor" && (
+          <>
+            <span className="pc-help pc-lotinfo">Iron Condor: sell a CE above and a PE below, buy further CE and PE as hedges. Same sold strike on both = Iron Fly.</span>
+            <div className="pc-leg">Call side (above the market)</div>
+            <div className="pc-row">
+              <Money label="Sell CE strike" value={sellStrike} onChange={setSellStrike} placeholder="e.g. 26200" />
+              <Money label="Sell CE premium" value={sellPrem} onChange={setSellPrem} placeholder="Credit" />
+            </div>
+            <div className="pc-row">
+              <Money label="Hedge: buy CE strike" value={hedgeStrike} onChange={setHedgeStrike} placeholder="Higher strike" />
+              <Money label="Hedge CE premium" value={hedgePrem} onChange={setHedgePrem} placeholder="Paid" />
+            </div>
+            <div className="pc-leg">Put side (below the market)</div>
+            <div className="pc-row">
+              <Money label="Sell PE strike" value={pSellStrike} onChange={setPSellStrike} placeholder="e.g. 25800" />
+              <Money label="Sell PE premium" value={pSellPrem} onChange={setPSellPrem} placeholder="Credit" />
+            </div>
+            <div className="pc-row">
+              <Money label="Hedge: buy PE strike" value={pHedgeStrike} onChange={setPHedgeStrike} placeholder="Lower strike" />
+              <Money label="Hedge PE premium" value={pHedgePrem} onChange={setPHedgePrem} placeholder="Paid" />
             </div>
           </>
         )}
@@ -164,14 +195,17 @@ export function OptionCalc({ account, capital, riskPct }: { account: ReactNode; 
           </div>
           <div><dt>{res.ok && res.capitalIsMargin ? "Margin (approx.)" : "Premium paid"}</dt>
             <dd>{res.ok ? <>{inr(res.capitalNeeded)} <small>{res.capitalPct.toFixed(0)}%</small></> : dash}</dd></div>
-          <div><dt>Breakeven</dt><dd>{res.ok && res.breakeven != null ? price(res.breakeven) : dash}</dd></div>
+          <div><dt>Breakeven</dt><dd>{res.ok && res.breakeven != null
+            ? (res.breakevenLow != null ? <>{price(res.breakevenLow)} – {price(res.breakeven)}</> : price(res.breakeven)) : dash}</dd></div>
         </dl>
 
         {res.ok && mode !== "buy" && (
           <div className="pc-hedge">
             <span className="pc-section-title">Why the hedge</span>
             <p>
-              {mode === "spread"
+              {mode === "condor"
+                ? <>A naked strangle (both sides sold, no hedge) has <b>no limit</b> on the loss on either side. With the {price(num(hedgeStrike))} CE and {price(num(pHedgeStrike))} PE bought as hedges, one lot can lose at most <b>{inr(res.lossPerLot)}</b> - only one side can lose at a time. Full profit while {name} stays between {price(num(pSellStrike))} and {price(num(sellStrike))}.</>
+                : mode === "spread"
                 ? <>A naked {side} sell has <b>no limit</b> on the loss. With the {price(num(hedgeStrike))} {side} bought as the hedge, one lot can lose at most <b>{inr(res.lossPerLot)}</b>.</>
                 : <>A naked future can keep losing. With the {price(num(hedgeStrike))} {hedgeType} bought as the hedge, one lot can lose at most <b>{inr(res.lossPerLot)}</b>, however far the market moves.</>}
             </p>
@@ -194,6 +228,12 @@ export function OptionCalc({ account, capital, riskPct }: { account: ReactNode; 
                 <li>Then sell <b>{res.lots} {res.lots === 1 ? "lot" : "lots"}</b> of {name} <b>{price(num(sellStrike))} {side}</b>. Net credit {price(res.netCredit ?? 0)} per unit.</li>
                 <li>Max profit {inr(res.maxProfit ?? 0)} if {name} stays {side === "CE" ? "below" : "above"} {price(num(sellStrike))}; breakeven {price(res.breakeven ?? 0)}.</li>
                 <li>Exit both legs together. Never keep the sold leg without its hedge.</li>
+              </>}
+              {mode === "condor" && <>
+                <li>Buy both hedges first: <b>{res.lots} {res.lots === 1 ? "lot" : "lots"}</b> each of {name} <b>{price(num(hedgeStrike))} CE</b> and <b>{price(num(pHedgeStrike))} PE</b>.</li>
+                <li>Then sell <b>{res.lots} {res.lots === 1 ? "lot" : "lots"}</b> each of <b>{price(num(sellStrike))} CE</b> and <b>{price(num(pSellStrike))} PE</b>. Net credit {price(res.netCredit ?? 0)} per unit.</li>
+                <li>Max profit {inr(res.maxProfit ?? 0)} if {name} stays between {price(num(pSellStrike))} and {price(num(sellStrike))}; breakevens {price(res.breakevenLow ?? 0)} and {price(res.breakeven ?? 0)}.</li>
+                <li>If one side is tested, close that side's sold leg and its hedge together. Never keep a sold leg without its hedge.</li>
               </>}
               {mode === "futHedge" && <>
                 <li>Buy the hedge first: <b>{res.lots} {res.lots === 1 ? "lot" : "lots"}</b> of {name} <b>{price(num(hedgeStrike))} {hedgeType}</b>.</li>
