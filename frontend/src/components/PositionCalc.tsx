@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useChart } from "../chart/ChartContext";
+import { Money, Segmented, bad, inr, num, price } from "./calcFields";
+import { OptionCalc } from "./OptionCalc";
 import { sizePosition, sizeWarnings } from "./positionSize";
 
 /**
@@ -10,44 +12,29 @@ import { sizePosition, sizeWarnings } from "./positionSize";
  * 2026-12-08 (owner: "calculator ek dam professional dikhna chahiye"): a centred dialog over a blurred page (nothing
  * half-cut behind it), inputs on the left and the result on the right; the result card is always there (dashes until
  * the inputs are complete) and a wrong input is flagged under its own field.
+ *
+ * 2026-12-10 (owner: options calculator with a special hedging option): two tabs - Stocks (shares) and F&O (lots for
+ * an option buy, a hedged sell or a future + hedge; OptionCalc.tsx). Capital and risk % are shared by both.
  */
 const STORE = "scanner.positionCalc";
 /** Window event the header button sends to open the panel. */
 export const OPEN_QTY_CALC = "scanner:open-qty-calc";
 const RISKS = [0.5, 1, 1.5, 2];
-const inr = (v: number, d = 0) => `₹${v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
-const price = (v: number) => inr(v, v < 100 ? 2 : v % 1 ? 2 : 0);
 /** Capital shown with Indian grouping (1,00,000) while typing. */
 const grouped = (s: string) => {
   const digits = s.replace(/[^\d]/g, "");
   return digits === "" ? "" : Number(digits).toLocaleString("en-IN");
 };
-const num = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(/[,₹\s]/g, "")));
 
-function load(): { capital: string; risk: string } {
+type Tab = "stock" | "fno";
+function load(): { capital: string; risk: string; tab: Tab } {
   try {
     const j = JSON.parse(localStorage.getItem(STORE) ?? "{}");
-    return { capital: typeof j.capital === "string" ? j.capital : "", risk: typeof j.risk === "string" ? j.risk : "1" };
+    return { capital: typeof j.capital === "string" ? j.capital : "", risk: typeof j.risk === "string" ? j.risk : "1",
+      tab: j.tab === "fno" ? "fno" : "stock" };
   } catch {
-    return { capital: "", risk: "1" };
+    return { capital: "", risk: "1", tab: "stock" };
   }
-}
-
-function Money({ label, value, onChange, placeholder, error, optional, autoFocus }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder: string; error?: string | null;
-  optional?: boolean; autoFocus?: boolean;
-}) {
-  return (
-    <label className={`pc-field${error ? " pc-bad" : ""}`}>
-      <span className="pc-label">{label}{optional && <em> · optional</em>}</span>
-      <span className="pc-input">
-        <i aria-hidden>₹</i>
-        <input inputMode="decimal" autoComplete="off" placeholder={placeholder} value={value} autoFocus={autoFocus}
-          onChange={(e) => onChange(e.target.value)} />
-      </span>
-      {error && <span className="pc-err">{error}</span>}
-    </label>
-  );
 }
 
 export function PositionCalc() {
@@ -55,6 +42,7 @@ export function PositionCalc() {
   const [saved] = useState(load);
   const [capital, setCapital] = useState(saved.capital.replace(/[^\d.]/g, "").split(".")[0]);
   const [risk, setRisk] = useState(saved.risk);
+  const [tab, setTab] = useState<Tab>(saved.tab);
   const [entry, setEntry] = useState("");
   const [stop, setStop] = useState("");
   const [target, setTarget] = useState("");
@@ -63,8 +51,8 @@ export function PositionCalc() {
   
 
   useEffect(() => {
-    localStorage.setItem(STORE, JSON.stringify({ capital, risk }));
-  }, [capital, risk]);
+    localStorage.setItem(STORE, JSON.stringify({ capital, risk, tab }));
+  }, [capital, risk, tab]);
 
   useEffect(() => {
     const show = () => setOpen(true);
@@ -93,7 +81,6 @@ export function PositionCalc() {
   const name = symbol ?? "the stock";
   const budget = cap > 0 && riskPct > 0 ? (cap * riskPct) / 100 : null;
   // errors under the field itself (only once the field has something in it)
-  const bad = (v: string, n: number) => v.trim() !== "" && !(n > 0);
   const capErr = bad(capital, cap) ? "Enter a valid amount." : null;
   const riskErr = bad(risk, riskPct) ? "Enter a valid %." : null;
   const entryErr = bad(entry, e) ? "Enter a valid price." : null;
@@ -102,27 +89,8 @@ export function PositionCalc() {
   const missing = !(cap > 0) ? "capital" : !(riskPct > 0) ? "risk %" : !(e > 0) ? "entry price" : !(s > 0) ? "stop-loss" : null;
   const reset = () => { setEntry(""); setStop(""); setTarget(""); };
   const dash = "—";
-
-  return (
-    <div className="pc-overlay" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) setOpen(false); }}>
-      <div className="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-title">
-        <header className="pc-head">
-          <span className="pc-icon" aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="2.5" width="16" height="19" rx="2.5" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" />
-            </svg>
-          </span>
-          <div className="pc-titles">
-            <h2 id="pc-title">Quantity calculator</h2>
-            <p>{symbol ? `Position size for ${symbol}` : "Position size from your capital and risk per trade"}</p>
-          </div>
-          <button type="button" className="pc-close" onClick={() => setOpen(false)} aria-label="Close">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </header>
-
-        <div className="pc-main">
-          <section className="pc-form" aria-label="Inputs">
+  const account = (
+    <>
             <div className="pc-section-title">Account</div>
             <Money label="Capital" value={grouped(capital)} onChange={(v) => setCapital(v.replace(/[^\d]/g, ""))} placeholder="5,00,000" error={capErr} />
             <div className={`pc-field${riskErr ? " pc-bad" : ""}`}>
@@ -140,6 +108,38 @@ export function PositionCalc() {
               {riskErr ? <span className="pc-err">{riskErr}</span>
                 : <span className="pc-help">{budget != null ? <>You risk <b>{inr(budget)}</b> on this trade</> : "Most traders keep it at 1-2%"}</span>}
             </div>
+    </>
+  );
+
+  return (
+    <div className="pc-overlay" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) setOpen(false); }}>
+      <div className="pc-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-title">
+        <header className="pc-head">
+          <span className="pc-icon" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="2.5" width="16" height="19" rx="2.5" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" />
+            </svg>
+          </span>
+          <div className="pc-titles">
+            <h2 id="pc-title">Quantity calculator</h2>
+            <p>{tab === "fno" ? "Lots for an option or a hedged F&O trade, from your capital and risk" : symbol ? `Position size for ${symbol}` : "Position size from your capital and risk per trade"}</p>
+          </div>
+          <button type="button" className="pc-close" onClick={() => setOpen(false)} aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+
+        <div className="pc-tabs">
+          <Segmented label="Calculator" value={tab} onChange={setTab} options={[
+            { value: "stock", label: "Stocks (shares)" },
+            { value: "fno", label: <>F&amp;O · Options <span className="pc-tag">Hedge</span></> },
+          ]} />
+        </div>
+
+        {tab === "fno" ? <OptionCalc account={account} capital={cap} riskPct={riskPct} /> : (
+        <div className="pc-main">
+          <section className="pc-form" aria-label="Inputs">
+            {account}
 
             <div className="pc-section-title">Trade</div>
             <div className="pc-row">
@@ -193,9 +193,11 @@ export function PositionCalc() {
           </section>
         </div>
 
+        )}
+
         <footer className="pc-foot">
           <span>Capital and risk % are saved on this device. A sizing aid, not advice.</span>
-          <button type="button" className="pc-reset" onClick={reset} disabled={!entry && !stop && !target}>Clear trade</button>
+          {tab === "stock" && <button type="button" className="pc-reset" onClick={reset} disabled={!entry && !stop && !target}>Clear trade</button>}
         </footer>
       </div>
     </div>
