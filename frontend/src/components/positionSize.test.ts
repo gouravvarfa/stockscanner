@@ -37,4 +37,11 @@ describe("position size", () => {
     expect(w.some((s) => s.includes("1.0x the risk"))).toBe(true);
     expect(w.some((s) => s.includes("100% of your capital"))).toBe(true);
   });
+  it("without a stop-loss the whole price is the risk", () => {
+    const r = sizePosition({ capital: 1_00_00_000, riskPct: 1, entry: 1450, stop: null });
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.noStop).toBe(true);
+    expect(r.qty).toBe(68); // 1,00,000 / 1,450
+    expect(r.loss).toBeLessThanOrEqual(100000);
+  });
 });

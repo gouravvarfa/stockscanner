@@ -76,7 +76,7 @@ export function PositionCalc() {
   const e = num(entry);
   const s = num(stop);
   const t = num(target);
-  const res = sizePosition({ capital: cap, riskPct, entry: e, stop: s, target: Number.isFinite(t) ? t : null });
+  const res = sizePosition({ capital: cap, riskPct, entry: e, stop: Number.isFinite(s) ? s : null, target: Number.isFinite(t) ? t : null });
   const warnings = res.ok ? sizeWarnings(res, riskPct) : [];
   const name = symbol ?? "the stock";
   const budget = cap > 0 && riskPct > 0 ? (cap * riskPct) / 100 : null;
@@ -86,7 +86,7 @@ export function PositionCalc() {
   const entryErr = bad(entry, e) ? "Enter a valid price." : null;
   const stopErr = bad(stop, s) ? "Enter a valid price." : e > 0 && s > 0 && s >= e ? "Must be below the entry price." : null;
   const targetErr = bad(target, t) ? "Enter a valid price." : e > 0 && t > 0 && t <= e ? "Must be above the entry price." : null;
-  const missing = !(cap > 0) ? "capital" : !(riskPct > 0) ? "risk %" : !(e > 0) ? "entry price" : !(s > 0) ? "stop-loss" : null;
+  const missing = !(cap > 0) ? "capital" : !(riskPct > 0) ? "risk %" : !(e > 0) ? "entry price" : null;
   const reset = () => { setEntry(""); setStop(""); setTarget(""); };
   const dash = "—";
   const account = (
@@ -144,7 +144,8 @@ export function PositionCalc() {
             <div className="pc-section-title">Trade</div>
             <div className="pc-row">
               <Money label="Entry price" value={entry} onChange={setEntry} placeholder="Buy at" error={entryErr} autoFocus />
-              <Money label="Stop-loss" value={stop} onChange={setStop} placeholder="Exit below" error={stopErr} />
+              <Money label="Stop-loss" optional value={stop} onChange={setStop} placeholder="Exit below" error={stopErr}
+                help={stop.trim() === "" ? "Blank = whole amount at risk" : undefined} />
             </div>
             <Money label="Target" optional value={target} onChange={setTarget} placeholder="Sell at" error={targetErr} />
           </section>
@@ -161,10 +162,10 @@ export function PositionCalc() {
             <dl className="pc-stats">
               <div><dt>Risk budget</dt><dd>{budget != null ? inr(budget) : dash}</dd></div>
               <div><dt>Risk per share</dt><dd>{res.ok ? <>{price(res.perShare)} <small>{res.stopPct.toFixed(1)}%</small></> : dash}</dd></div>
-              <div><dt>Loss if stop hits</dt><dd className={res.ok ? "pc-neg" : ""}>{res.ok ? inr(res.loss) : dash}</dd></div>
+              <div><dt>{res.ok && res.noStop ? "Max loss (no stop)" : "Loss if stop hits"}</dt><dd className={res.ok ? "pc-neg" : ""}>{res.ok ? inr(res.loss) : dash}</dd></div>
               <div>
-                <dt>{res.ok && res.profit == null ? "Profit at 2R" : "Profit at target"}</dt>
-                <dd className={res.ok ? "pc-pos" : ""}>{res.ok ? <>{inr(res.profit ?? res.qty * 2 * res.perShare)}{res.rr != null && <small> 1 : {res.rr.toFixed(1)}</small>}</> : dash}</dd>
+                <dt>{res.ok && res.profit == null && !res.noStop ? "Profit at 2R" : "Profit at target"}</dt>
+                <dd className={res.ok ? "pc-pos" : ""}>{res.ok && (res.profit != null || !res.noStop) ? <>{inr(res.profit ?? res.qty * 2 * res.perShare)}{res.rr != null && !res.noStop && <small> 1 : {res.rr.toFixed(1)}</small>}</> : dash}</dd>
               </div>
             </dl>
 
@@ -173,14 +174,24 @@ export function PositionCalc() {
                 <div className="pc-section-title">Trade plan</div>
                 <ol>
                   <li>Buy <b>{res.qty.toLocaleString("en-IN")}</b> shares of {name} near <b>{price(e)}</b>.</li>
-                  <li>Place a stop-loss order at <b>{price(s)}</b> right after buying. Max loss about {inr(res.loss)}.</li>
-                  <li>At <b>{price(res.oneR)}</b> (1R) move the stop-loss to entry. The trade can no longer lose.</li>
-                  {res.profit != null ? (
-                    <li>Exit at the target <b>{price(t)}</b> for about {inr(res.profit)}, or trail the stop under each new swing low.</li>
+                  {res.noStop ? (
+                    <>
+                      <li>No stop-loss: this quantity keeps the loss within {inr(res.riskBudget)} even if the price went to zero.</li>
+                      {res.profit != null && <li>Exit at the target <b>{price(t)}</b> for about {inr(res.profit)}.</li>}
+                      <li>Adding a stop-loss later (a recent swing low) lets you buy more for the same risk.</li>
+                    </>
                   ) : (
-                    <li>Book profit near <b>{price(res.twoR)}</b> (2R), or trail the stop under each new swing low.</li>
+                    <>
+                      <li>Place a stop-loss order at <b>{price(s)}</b> right after buying. Max loss about {inr(res.loss)}.</li>
+                      <li>At <b>{price(res.oneR)}</b> (1R) move the stop-loss to entry. The trade can no longer lose.</li>
+                      {res.profit != null ? (
+                        <li>Exit at the target <b>{price(t)}</b> for about {inr(res.profit)}, or trail the stop under each new swing low.</li>
+                      ) : (
+                        <li>Book profit near <b>{price(res.twoR)}</b> (2R), or trail the stop under each new swing low.</li>
+                      )}
+                      <li>Never move the stop-loss down.</li>
+                    </>
                   )}
-                  <li>Never move the stop-loss down.</li>
                 </ol>
               </div>
             )}
