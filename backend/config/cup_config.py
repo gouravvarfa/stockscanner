@@ -85,7 +85,7 @@ class CupConfig(BaseModel):
 
     # ---- Breakout classification -----------------------------------------
     near_breakout_pct: float = 10.0
-    recent_breakout_months: int = 3
+    recent_breakout_months: int = 6  # 2026-12-14 (owner, MAHABANK): was 3
     # An old breakout (> recent_breakout_months) after which price ran more than this far above the level is a
     # finished move; a later return to that level is a downtrend, not a re-test (2026-11-22, DMART example).
     stale_breakout_max_run_pct: float = 25.0
@@ -115,7 +115,7 @@ class CupConfig(BaseModel):
     # an instant spike), and no single month's move accounting for most of
     # the whole recovery. See _classify_deep_cup() in strategies/cup.py for
     # the exact deterministic check.
-    deep_cup_max_depth_pct: float = 90.0  # 2026-11-23: PAYTM-style post-IPO cups (~85% deep) count, with the deep-cup time rules
+    deep_cup_max_depth_pct: float = 95.0  # 2026-12-14 (owner, MAHABANK 91%): was 90  # 2026-11-23: PAYTM-style post-IPO cups (~85% deep) count, with the deep-cup time rules
     deep_cup_min_bottom_months: int = 4
     deep_cup_min_recovery_months: int = 8
     deep_cup_bottom_band_pct: float = 60.0

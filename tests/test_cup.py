@@ -257,7 +257,7 @@ def test_stale_breakout_with_price_pulled_back_can_still_be_near_breakout():
         m, y = 1, y + 1
     # Several completed months later, price has pulled back below the level
     # (well past recent_breakout_months) and is now close to it again.
-    for i in range(6):
+    for i in range(DEFAULT_CONFIG.recent_breakout_months + 3):  # past the recent window (6 since 2026-12-14)
         specs.append((y, m, 1000.0, 1010.0, 940.0, 960.0, 2000.0))
         m += 1
         if m > 12:
@@ -283,7 +283,7 @@ def test_stale_breakout_with_live_price_surged_far_past_level_is_no_signal():
         m, y = 1, y + 1
     # Several completed months later, price pulled back below the level
     # (well past recent_breakout_months) — same as the legitimate-pullback test.
-    for i in range(6):
+    for i in range(DEFAULT_CONFIG.recent_breakout_months + 3):
         specs.append((y, m, 1000.0, 1010.0, 940.0, 960.0, 2000.0))
         m += 1
         if m > 12:
@@ -1145,3 +1145,44 @@ def test_confirmed_breakout_reports_the_full_continuation_structure():
     assert result["cup_duration_months"] == result["cup_age_months"]
     assert result["recovery_duration_months"] is not None
     assert isinstance(result["handle_present"], bool)
+
+
+def test_failed_breakout_then_closed_above_the_rim_again_is_a_fresh_breakout():
+    """2026-12-14 (owner, MAHABANK): rim broken (Jun close above), given back (Jul close >8% below = the handle), then
+    a completed month closed above the rim again (Nov) - a fresh breakout dated at the re-break, not a failed cup."""
+    specs, (y, m) = _cup_specs(left_rim=1000.0, cup_low=600.0, recovery_close=950.0)
+
+    def add(o, h, lo, c):
+        nonlocal y, m
+        specs.append((y, m, o, h, lo, c, 2000.0))
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+
+    add(950.0, 1060.0, 940.0, 1050.0)    # first breakout
+    add(1050.0, 1055.0, 880.0, 900.0)    # given back: 10% below the rim
+    add(900.0, 960.0, 880.0, 940.0)
+    add(940.0, 1120.0, 930.0, 1100.0)    # closed above the rim again
+    df = _monthly_frame(specs)
+    result = detect_cup(df, DEFAULT_CONFIG, now=dt.datetime(y, m, 10))
+    assert result["status"] in ("BREAKOUT_CONFIRMED", "RECENT_BREAKOUT")
+    assert result["rejection_reason"] in (None, "")
+
+
+def test_failed_breakout_never_recovered_is_still_rejected():
+    """The AXISBANK rule stays: broken, given back, and not closed above the rim again = not a cup."""
+    specs, (y, m) = _cup_specs(left_rim=1000.0, cup_low=600.0, recovery_close=950.0)
+
+    def add(o, h, lo, c):
+        nonlocal y, m
+        specs.append((y, m, o, h, lo, c, 2000.0))
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+
+    add(950.0, 1060.0, 940.0, 1050.0)
+    add(1050.0, 1055.0, 880.0, 900.0)
+    add(900.0, 990.0, 880.0, 980.0)
+    df = _monthly_frame(specs)
+    result = detect_cup(df, DEFAULT_CONFIG, now=dt.datetime(y, m, 10))
+    assert result["status"] not in ("BREAKOUT_CONFIRMED", "RECENT_BREAKOUT")

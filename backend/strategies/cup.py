@@ -440,7 +440,11 @@ def _rim_broken_then_failed(daily_ohlcv: pd.DataFrame, result: dict[str, Any], r
     if above.empty:
         return False
     after = closes[closes.index > above.index[0]]
-    return bool((after < rim * (1 - config.failed_breakout_pullback_pct / 100.0)).any())
+    failed = after[after < rim * (1 - config.failed_breakout_pullback_pct / 100.0)]
+    if failed.empty:
+        return False
+    # 2026-12-14 (MAHABANK): closed above the rim again after the failure = a re-breakout, not a failed cup
+    return not bool((closes[closes.index > failed.index[-1]] > rim).any())
 
 
 def _detect_cup_structure_and_status(
@@ -556,6 +560,22 @@ def _detect_cup_structure_and_status(
         if close > breakout_level:
             breakout_idx = cup_low_idx + 1 + offset
             break
+    # 2026-12-14 (owner, MAHABANK): a breakout that failed (a later month closed more than failed_breakout_pullback_pct
+    # below the rim) and was then CLOSED above the rim again is a fresh breakout - the months in between were the
+    # handle. The breakout counts from the latest re-break (Jun-2026 close 91.44 above 86.83, Jul 79.33, Nov 98.90).
+    if breakout_idx is not None:
+        failed_below = breakout_level * (1 - config.failed_breakout_pullback_pct / 100.0)
+        closes_all = monthly["close"]
+        j = breakout_idx + 1
+        while j <= b_idx:
+            if float(closes_all.iloc[j]) < failed_below:
+                k = next((x for x in range(j + 1, b_idx + 1) if float(closes_all.iloc[x]) > breakout_level), None)
+                if k is None:
+                    break  # failed and never re-broken: detect_cup reports it as a failed breakout
+                breakout_idx = k
+                j = k + 1
+                continue
+            j += 1
 
     # Today's still-forming month, used both by the stale-breakout "live
     # relapse" guard just below and by the BREAKOUT_FORMING check further
