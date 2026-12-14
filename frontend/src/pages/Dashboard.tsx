@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isStale } from "../context/WeeklyReportContext";
 import { Link } from "react-router-dom";
 import { STRATEGY_NAMES, strategyDisplayName, type StockResult, type StrategyName, type StrategySignal } from "../services/api";
@@ -215,23 +215,12 @@ export function Dashboard() {
 
   useEffect(() => setPage(1), [activeStrategy, timeframeFilter, symbolSearch]);
 
-  // 2026-12-01 (user: Setup Scanner must be live Angel One data): a saved result made before the last close, or over
-  // an hour old while the market is open, is re-run fresh from Angel One on its own - checked now and every 5 minutes.
+  // 2026-12-14 (owner: "yah tabh update ho jab user run scan kare"): no automatic scan - only the Run button. A result
+  // older than the last close still makes that button fetch fresh Angel One data.
   // the backend writes UTC times without a zone ("2026-12-01T06:09:00"); read them as UTC, not local time
   const raw = latest?.finished_at;
   const madeAt = raw && !/(Z|[+-]\d\d:?\d\d)$/.test(raw) ? `${raw}Z` : raw;
-  const lastAuto = useRef(0);
-  const live = useRef({ madeAt, scanning, runFreshScan });
-  live.current = { madeAt, scanning, runFreshScan };
   const stale = isStale(madeAt);
-  useEffect(() => {
-    const check = () => { const c = live.current; if (c.scanning || !isStale(c.madeAt) || Date.now() - lastAuto.current < 30 * 60_000) return;
-      lastAuto.current = Date.now();
-      void c.runFreshScan(); };
-    const first = setTimeout(check, 2500);
-    const every = setInterval(check, 5 * 60_000);
-    return () => { clearTimeout(first); clearInterval(every); };
-  }, []);
 
   // A/B columns: PRD's confirmed/forming tabs, and NRD Forming (NRD's confirmed tab keeps its simpler
   // RSI-leg/bars-ago columns). The tab itself says PRD/NRD and confirmed/forming, so no column repeats it.

@@ -27,9 +27,10 @@ describe("weekly report staleness", () => {
     const ranMorning = new Date("2026-12-08T05:00:00Z").getTime(); // 10:30 IST, before today's close
     expect(autoRunDue(ranMorning, at1610)).toBe(true);
   });
-  it("in market hours at most one automatic run every 45 minutes", () => {
-    const ran = new Date("2026-12-08T05:00:00Z").getTime();
-    expect(autoRunDue(ran, new Date("2026-12-08T05:30:00Z"))).toBe(false);
-    expect(autoRunDue(ran, new Date("2026-12-08T05:50:00Z"))).toBe(true);
+  it("in market hours no second automatic run after one since the last close", () => {
+    const ran = new Date("2026-12-08T05:00:00Z").getTime(); // 10:30 IST, after the previous close
+    expect(autoRunDue(ran, new Date("2026-12-08T05:50:00Z"))).toBe(false);
+    expect(autoRunDue(ran, new Date("2026-12-08T09:50:00Z"))).toBe(false);
+    expect(autoRunDue(ran, new Date("2026-12-08T10:40:00Z"))).toBe(true); // after today's close
   });
 });

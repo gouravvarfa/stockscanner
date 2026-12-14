@@ -58,7 +58,9 @@ export function marketOpen(now = new Date()): boolean {
  *  market hours at most one every 45 minutes. Reopening the app no longer starts another run. */
 export function autoRunDue(prevAuto: number, now = new Date()): boolean {
   if (now.getTime() - prevAuto < AUTO_GAP_MS) return false;
-  if (!marketOpen(now) && prevAuto >= lastClose(now).getTime()) return false;
+  // 2026-12-14 (owner: "bus ek bar update ho bar bar na ho"): one automatic run per close, in market hours too - the
+  // Refresh button still runs it any time.
+  if (prevAuto >= lastClose(now).getTime()) return false;
   return true;
 }
 function readAuto(): number {

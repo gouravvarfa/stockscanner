@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useChart } from "../chart/ChartContext";
 import { InstrumentBadge } from "../components/InstrumentBadge";
@@ -67,24 +67,10 @@ export function TopBottomScannerPage() {
   const [q, setQ] = useState("");
   useEffect(() => localStorage.setItem(BAND_STORE, String(band)), [band]);
 
-  // the same live-data rule as the Setup Scanner: a result made before the last close is re-run fresh by itself
+  // 2026-12-14 (owner): like the Setup Scanner, scans run only from the button; a stale result makes it fetch fresh
   const raw = latest?.finished_at;
   const madeAt = raw && !/(Z|[+-]\d\d:?\d\d)$/.test(raw) ? `${raw}Z` : raw;
   const stale = isStale(madeAt);
-  const lastAuto = useRef(0);
-  const live = useRef({ madeAt, scanning, runFreshScan });
-  live.current = { madeAt, scanning, runFreshScan };
-  useEffect(() => {
-    const check = () => {
-      const c = live.current;
-      if (c.scanning || !isStale(c.madeAt) || Date.now() - lastAuto.current < 30 * 60_000) return;
-      lastAuto.current = Date.now();
-      void c.runFreshScan();
-    };
-    const first = setTimeout(check, 2500);
-    const every = setInterval(check, 5 * 60_000);
-    return () => { clearTimeout(first); clearInterval(every); };
-  }, []);
 
   const strong = useMemo(() => [...(latest?.strong_sectors ?? [])].sort((a, b) => avgRsi(b) - avgRsi(a)), [latest]);
   const weak = useMemo(() => [...(latest?.weak_sectors ?? [])].sort((a, b) => avgRsi(a) - avgRsi(b)), [latest]);
