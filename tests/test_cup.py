@@ -1209,3 +1209,22 @@ def test_old_breakout_that_ran_up_fell_back_and_retook_the_rim_is_not_a_cup():
     df = _monthly_frame(specs)
     result = detect_cup(df, DEFAULT_CONFIG, now=dt.datetime(y, m, 10))
     assert result["status"] not in ("BREAKOUT_CONFIRMED", "RECENT_BREAKOUT")
+
+
+def test_recent_breakout_needs_price_still_above_the_level():
+    """2026-12-14 (owner): RECENT_BREAKOUT only while price is still above the breakout level; a break that has
+    fallen back below it is not shown as a recent breakout."""
+    specs, (y, m) = _cup_specs(left_rim=1000.0, cup_low=600.0, recovery_close=950.0)
+
+    def add(o, h, lo, c):
+        nonlocal y, m
+        specs.append((y, m, o, h, lo, c, 2000.0))
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+
+    add(950.0, 1060.0, 940.0, 1050.0)   # breakout
+    add(1050.0, 1055.0, 960.0, 980.0)   # back below the level (not a failed break: < 8% below)
+    df = _monthly_frame(specs)
+    result = detect_cup(df, DEFAULT_CONFIG, now=dt.datetime(y, m, 10))
+    assert result["status"] != "RECENT_BREAKOUT"

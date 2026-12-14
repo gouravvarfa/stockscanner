@@ -618,48 +618,53 @@ def _detect_cup_structure_and_status(
         if months_since == 0:
             result["status"] = STATUS_BREAKOUT_CONFIRMED
             return result
+        # 2026-12-14 (owner): RECENT_BREAKOUT only while price is still ABOVE the level - the last completed month
+        # and today's price. Fallen back below = a re-test, judged by the NEAR_BREAKOUT/EARLY_CUP checks below.
         if 0 < months_since <= config.recent_breakout_months:
-            result["status"] = STATUS_RECENT_BREAKOUT
-            return result
-        # A stale (>recent_breakout_months old) breakout. If price is still
-        # ABOVE that old level, this setup already played out long ago —
-        # the old rim is no longer meaningful resistance, so it must NOT be
-        # reported as EARLY_CUP/NEAR_BREAKOUT against it (real bug, found
-        # live on ACE 2026-09-23: a breakout from ~4 years ago with price
-        # since running 4x past it was showing "EARLY_CUP" with a nonsense
-        # -308% distance/965% recovery, because the code kept evaluating
-        # everything below against the original, long-since-irrelevant
-        # left rim). Only a genuine PULLBACK — price back at/below the old
-        # level, actually re-testing it — is still actionable, so THAT case
-        # alone is allowed to fall through to the NEAR_BREAKOUT/EARLY_CUP
-        # checks below.
-        # A stale breakout that ran far above the level afterwards (DMART, 2026-11-22: broke its Mar-2021 rim of
-        # 3330 in Jun 2021, ran to 5900, then spent five years falling back) is a finished move, not a re-test -
-        # whatever price does near that old level now is a downtrend, never "cup forming".
-        post_breakout_high = float(monthly["high"].iloc[breakout_idx : b_idx + 1].max())
-        if post_breakout_high > breakout_level * (1 + config.stale_breakout_max_run_pct / 100.0):
-            result["status"] = STATUS_NO_SIGNAL
-            result["invalidation_reason"] = "stale_breakout_already_ran_far_above"
-            result["rejection_reason"] = result["invalidation_reason"]
-            return result
-        if latest_close > breakout_level:
-            result["status"] = STATUS_NO_SIGNAL
-            result["invalidation_reason"] = "stale_breakout_price_already_moved_away"
-            result["rejection_reason"] = result["invalidation_reason"]
-            return result
+            if latest_close > breakout_level and live_price > breakout_level:
+                result["status"] = STATUS_RECENT_BREAKOUT
+                return result
+        # A recent break that is back below the level falls through to the re-test checks below.
+        if months_since > config.recent_breakout_months:
+            # A stale (>recent_breakout_months old) breakout. If price is still
+            # ABOVE that old level, this setup already played out long ago —
+            # the old rim is no longer meaningful resistance, so it must NOT be
+            # reported as EARLY_CUP/NEAR_BREAKOUT against it (real bug, found
+            # live on ACE 2026-09-23: a breakout from ~4 years ago with price
+            # since running 4x past it was showing "EARLY_CUP" with a nonsense
+            # -308% distance/965% recovery, because the code kept evaluating
+            # everything below against the original, long-since-irrelevant
+            # left rim). Only a genuine PULLBACK — price back at/below the old
+            # level, actually re-testing it — is still actionable, so THAT case
+            # alone is allowed to fall through to the NEAR_BREAKOUT/EARLY_CUP
+            # checks below.
+            # A stale breakout that ran far above the level afterwards (DMART, 2026-11-22: broke its Mar-2021 rim of
+            # 3330 in Jun 2021, ran to 5900, then spent five years falling back) is a finished move, not a re-test -
+            # whatever price does near that old level now is a downtrend, never "cup forming".
+            post_breakout_high = float(monthly["high"].iloc[breakout_idx : b_idx + 1].max())
+            if post_breakout_high > breakout_level * (1 + config.stale_breakout_max_run_pct / 100.0):
+                result["status"] = STATUS_NO_SIGNAL
+                result["invalidation_reason"] = "stale_breakout_already_ran_far_above"
+                result["rejection_reason"] = result["invalidation_reason"]
+                return result
+            if latest_close > breakout_level:
+                result["status"] = STATUS_NO_SIGNAL
+                result["invalidation_reason"] = "stale_breakout_price_already_moved_away"
+                result["rejection_reason"] = result["invalidation_reason"]
+                return result
 
-        # The completed-month pullback above is genuine, but a stale breakout
-        # whose LIVE (still-forming) price has already surged back out well
-        # beyond the old level isn't a fresh re-test either — it's the same
-        # already-played-out move noisily resurfacing. Reuses near_breakout_pct
-        # (no new config threshold) as "how far past the level still counts
-        # as a tight, legitimate re-test".
-        live_relapse_pct = (live_price - breakout_level) / breakout_level * 100.0
-        if live_relapse_pct > config.near_breakout_pct:
-            result["status"] = STATUS_NO_SIGNAL
-            result["invalidation_reason"] = "stale_breakout_price_already_moved_away"
-            result["rejection_reason"] = result["invalidation_reason"]
-            return result
+            # The completed-month pullback above is genuine, but a stale breakout
+            # whose LIVE (still-forming) price has already surged back out well
+            # beyond the old level isn't a fresh re-test either — it's the same
+            # already-played-out move noisily resurfacing. Reuses near_breakout_pct
+            # (no new config threshold) as "how far past the level still counts
+            # as a tight, legitimate re-test".
+            live_relapse_pct = (live_price - breakout_level) / breakout_level * 100.0
+            if live_relapse_pct > config.near_breakout_pct:
+                result["status"] = STATUS_NO_SIGNAL
+                result["invalidation_reason"] = "stale_breakout_price_already_moved_away"
+                result["rejection_reason"] = result["invalidation_reason"]
+                return result
 
     # BREAKOUT_FORMING: today's still-forming month is already testing/above
     # the level, but no COMPLETED month has confirmed it yet. Informational
