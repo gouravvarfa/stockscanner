@@ -1186,3 +1186,26 @@ def test_failed_breakout_never_recovered_is_still_rejected():
     df = _monthly_frame(specs)
     result = detect_cup(df, DEFAULT_CONFIG, now=dt.datetime(y, m, 10))
     assert result["status"] not in ("BREAKOUT_CONFIRMED", "RECENT_BREAKOUT")
+
+
+def test_old_breakout_that_ran_up_fell_back_and_retook_the_rim_is_not_a_cup():
+    """2026-12-14 (owner, ICICIBANK "yah cup hai hi nhi"): the rim was broken long ago, price ran well above it, fell
+    back below and closed above it again - an uptrend, not a fresh cup breakout."""
+    specs, (y, m) = _cup_specs(left_rim=1000.0, cup_low=600.0, recovery_close=950.0)
+
+    def add(o, h, lo, c):
+        nonlocal y, m
+        specs.append((y, m, o, h, lo, c, 2000.0))
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+
+    add(950.0, 1060.0, 940.0, 1050.0)      # first breakout, long ago
+    for _ in range(6):
+        add(1050.0, 1200.0, 1040.0, 1150.0)  # ran up
+    add(1150.0, 1160.0, 880.0, 900.0)       # fell back >8% below the rim
+    add(900.0, 960.0, 880.0, 940.0)
+    add(940.0, 1120.0, 930.0, 1100.0)       # closed above the rim again
+    df = _monthly_frame(specs)
+    result = detect_cup(df, DEFAULT_CONFIG, now=dt.datetime(y, m, 10))
+    assert result["status"] not in ("BREAKOUT_CONFIRMED", "RECENT_BREAKOUT")
