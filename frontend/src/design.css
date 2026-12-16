@@ -2983,3 +2983,81 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .nm-modal-body .nm-about p { margin: 0 !important; }
 :root[data-theme="dark"] .nm-modal-body .nm-about { background: rgba(217, 119, 6, 0.12); }
 .nm-modal-body .nm-about { padding: 12px 14px !important; margin: 10px 0 12px; border-radius: 10px; }
+
+/* ---- Numerology PDF report (print only) ------------------------------------------------------------------------- */
+.nm-export { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.nr-root { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 13mm; }
+  body.nr-printing > *:not(.nr-root) { display: none !important; }
+  body.nr-printing { background: #fff !important; }
+  body.nr-printing .nr-root { display: block; }
+}
+.nr-doc { color: #1d2733; background: #fff; font: 10.5pt/1.5 Inter, "Segoe UI", system-ui, sans-serif; color-scheme: light;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.nr-doc h1, .nr-doc h2, .nr-doc h3, .nr-doc h4 { font-weight: 600; color: #15202c; margin: 0; }
+.nr-doc h2 { font-size: 15pt; display: flex; align-items: center; gap: 10px; padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1.5px solid #cfdbe6; }
+.nr-doc h2 span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1f6f8b; color: #fff; font-size: 10.5pt; }
+.nr-doc h3 { font-size: 12pt; }
+.nr-doc h4 { font-size: 10.5pt; margin: 14px 0 6px; color: #1f6f8b; }
+.nr-doc p { margin: 0 0 8px; }
+.nr-doc ul, .nr-doc ol { margin: 0 0 8px; padding-left: 18px; }
+.nr-doc li { margin-bottom: 3px; }
+.nr-muted { color: #5b6878; font-size: 9.5pt; }
+.nr-break { break-before: page; }
+.nr-sec { margin-top: 22px; }
+.nr-cover { padding-top: 10mm; }
+.nr-eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 9pt; color: #1f6f8b; font-weight: 600; }
+.nr-cover h1 { font-size: 26pt; margin: 4px 0 4px; }
+.nr-sub { color: #5b6878; margin-bottom: 18px !important; }
+.nr-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0 18px; }
+.nr-keys-6 { grid-template-columns: repeat(3, 1fr); }
+.nr-keys > div { border: 1px solid #d5e0ea; border-radius: 10px; padding: 9px 10px; background: #f4f8fb; display: flex; flex-direction: column; gap: 1px; break-inside: avoid; }
+.nr-keys span { font-size: 8.5pt; color: #5b6878; }
+.nr-keys b { font-size: 20pt; line-height: 1.15; color: #1f6f8b; font-weight: 600; }
+.nr-keys small { font-size: 8.5pt; color: #34414f; }
+.nr-box { border: 1px solid #d5e0ea; border-left: 3px solid #1f6f8b; border-radius: 8px; padding: 10px 14px; background: #f7fafc; margin: 12px 0; break-inside: avoid; }
+.nr-box h4 { margin-top: 0; }
+.nr-toc { columns: 2; color: #34414f; margin-top: 16px !important; }
+.nr-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; }
+.nr-table th { text-align: left; font-weight: 600; background: #eef3f7; color: #34414f; padding: 6px 7px; border-bottom: 1px solid #cfdbe6; }
+.nr-table td { padding: 5px 7px; border-bottom: 1px solid #e4ebf1; vertical-align: top; }
+.nr-table tr { break-inside: avoid; }
+.nr-compact td, .nr-compact th { padding: 4px 6px; }
+.nr-c { text-align: center !important; }
+.nr-n { font-weight: 600; color: #1f6f8b; font-size: 11pt; }
+.nr-work { font-family: ui-monospace, Consolas, monospace; font-size: 8.5pt; color: #5b6878; }
+.nr-now { font-weight: 600; color: #1f6f8b; }
+.nr-kv { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 9.5pt; }
+.nr-kv th { width: 30%; text-align: left; font-weight: 600; color: #34414f; padding: 5px 8px 5px 0; vertical-align: top; border-bottom: 1px solid #e4ebf1; }
+.nr-kv td { padding: 5px 0; border-bottom: 1px solid #e4ebf1; }
+.nr-letters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.nr-letters span { display: inline-flex; flex-direction: column; align-items: center; min-width: 22px; padding: 2px 3px; border: 1px solid #d5e0ea; border-radius: 5px; font-size: 8.5pt; color: #5b6878; }
+.nr-letters b { font-size: 10pt; color: #15202c; }
+.nr-letters .nr-vowel { background: #e6f1f5; }
+.nr-profile { border: 1px solid #d5e0ea; border-radius: 10px; padding: 12px 14px; margin: 10px 0 12px; break-inside: avoid; }
+.nr-profile-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.nr-big { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #1f6f8b; color: #fff; font-size: 18pt; font-weight: 600; flex: none; }
+.nr-profile-head p { margin: 0; }
+.nr-about { background: #f4f8fb; border-radius: 8px; padding: 9px 12px; color: #26313d; }
+.nr-cycle { margin: 10px 0; break-inside: avoid; }
+.nr-cycle h3 { margin-bottom: 6px; }
+.nr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.nr-plan { border: 1px solid #d5e0ea; border-radius: 10px; padding: 12px 14px; margin: 10px 0; break-inside: avoid; }
+.nr-plan h3 { margin-bottom: 6px; }
+.nr-loshu-wrap { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; margin: 8px 0 10px; break-inside: avoid; }
+.nr-loshu { display: grid; grid-template-columns: repeat(3, 48px); gap: 3px; }
+.nr-loshu > div { height: 48px; border: 1px solid #b9cad8; border-radius: 6px; position: relative; display: grid; place-items: center; background: #f4f8fb; }
+.nr-loshu small { position: absolute; top: 2px; left: 5px; font-size: 7pt; color: #7a8796; }
+.nr-loshu b { font-size: 12pt; color: #1f6f8b; font-weight: 600; }
+.nr-loshu .nr-empty { background: #fff; }
+.nr-loshu .nr-empty b { color: #a8b4c0; }
+.nr-foot { margin-top: 18px !important; font-size: 8.5pt; color: #7a8796; border-top: 1px solid #e4ebf1; padding-top: 8px; }
+.nr-doc, .nr-doc * { box-sizing: border-box; }
+.nr-doc { width: 100%; max-width: 100%; letter-spacing: 0; }
+.nr-doc h4 { text-transform: none; letter-spacing: 0; }
+.nr-doc table { table-layout: auto; max-width: 100%; }
+.nr-doc th, .nr-doc td { overflow-wrap: break-word; white-space: normal; }
+.nr-doc th, .nr-table td:first-child, .nr-c { white-space: nowrap; }
+.nr-doc thead th { position: static; text-transform: none; letter-spacing: 0; font-size: 9pt; color: #34414f; background: #eef3f7; }
+.nr-work { overflow-wrap: anywhere; }

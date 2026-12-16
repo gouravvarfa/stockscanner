@@ -152,14 +152,14 @@ export function ageOn(d: Dob, on: Date): number {
 // ---- Lo Shu grid -----------------------------------------------------------------------------------------------------
 export const LOSHU_LAYOUT = [[4, 9, 2], [3, 5, 7], [8, 1, 6]];
 export const LOSHU_PLANES: { name: string; nums: number[]; meaning: string }[] = [
-  { name: "Soch (upar ki line)", nums: [4, 9, 2], meaning: "sochna, yaad rakhna, planning" },
-  { name: "Bhavna (beech ki line)", nums: [3, 5, 7], meaning: "feelings, balance, andar ki aawaz" },
-  { name: "Practical (neeche ki line)", nums: [8, 1, 6], meaning: "paisa, kaam, cheezein poori karna" },
-  { name: "Idea (baayin line)", nums: [4, 3, 8], meaning: "naye idea aur unhe saja kar rakhna" },
-  { name: "Iccha shakti (beech khadi line)", nums: [9, 5, 1], meaning: "pakka iraada aur aage badhne ki chaah" },
-  { name: "Action (daayin line)", nums: [2, 7, 6], meaning: "plan ko kaam me badalna" },
-  { name: "Golden Yog (tirchhi)", nums: [4, 5, 6], meaning: "tarakki aur safalta (paramparik)" },
-  { name: "Silver Yog (tirchhi)", nums: [2, 5, 8], meaning: "property, sthirta, kismat (paramparik)" },
+  { name: "Thinking (top row)", nums: [4, 9, 2], meaning: "thinking, memory, planning" },
+  { name: "Feeling (middle row)", nums: [3, 5, 7], meaning: "feelings, balance, inner voice" },
+  { name: "Practical (bottom row)", nums: [8, 1, 6], meaning: "money, work, finishing things" },
+  { name: "Ideas (left column)", nums: [4, 3, 8], meaning: "new ideas and keeping them organised" },
+  { name: "Willpower (middle column)", nums: [9, 5, 1], meaning: "strong will and the drive to move ahead" },
+  { name: "Action (right column)", nums: [2, 7, 6], meaning: "turning plans into action" },
+  { name: "Golden line (diagonal)", nums: [4, 5, 6], meaning: "growth and success (traditional)" },
+  { name: "Silver line (diagonal)", nums: [2, 5, 8], meaning: "property, stability, luck (traditional)" },
 ];
 /** Counts of 1-9 in the date of birth digits plus the Mulank (driver) and Bhagyank (conductor), as Indian charts do. */
 export function loShu(d: Dob): number[] {

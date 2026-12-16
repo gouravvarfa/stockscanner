@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHero } from "../components/PageHero";
 import { MarketTab } from "./numerology/MarketTab";
+import { CHALLENGE_TEXT, NumerologyPrint } from "./numerology/Report";
 import { CYCLE_HI, GUIDE, GuideProvider, KARMIC_HI, MATCH_HI, NUMBER_HI, Help, PlanBlock, StartGuide, TAB_INTRO, useGuide, type GuideOpen } from "./numerology/guide";
 import {
   LOSHU_LAYOUT, LOSHU_PLANES, LUCKY, PLANET,
@@ -59,17 +60,7 @@ function tap(open: (g: GuideOpen) => void, g: GuideOpen) {
 }
 
 const numHi = (n: number) => NUMBER_HI[n] ?? NUMBER_HI[single(n)];
-const CHALLENGE_HI: Record<number, string> = {
-  0: "no single big lesson — a little of everything to learn",
-  1: "standing up for yourself, depending less on others",
-  2: "zyada bhavuk na hona, chhoti baaton ko dil par na lena",
-  3: "speaking your mind, keeping your energy in one place",
-  4: "working with patience and rules, avoiding shortcuts",
-  5: "balancing freedom and responsibility, not rushing",
-  6: "not taking on everyone's duties, learning to say no",
-  7: "learning to trust, avoiding loneliness and suspicion",
-  8: "using money and power well, avoiding greed",
-};
+const CHALLENGE_HI = CHALLENGE_TEXT;
 
 function NumTile({ label, n, sub, note, help, work }: { label: string; n: number | null; sub?: string; note?: string; help?: keyof typeof GUIDE; work?: string }) {
   const m = n != null ? numHi(n) : null;
@@ -121,7 +112,7 @@ function CoreTab({ d, name, sys }: { d: Dob; name: string; sys: LetterSystem }) 
           </div>
         </div>
         <div className="nm-tiles">
-          <NumTile help="destiny" work={nn ? letterWork(nn.letters) : undefined} label="Destiny / Expression" n={nn?.destiny ?? null} sub={nn ? `saare letters ka total: ${nn.total}` : undefined} />
+          <NumTile help="destiny" work={nn ? letterWork(nn.letters) : undefined} label="Destiny / Expression" n={nn?.destiny ?? null} sub={nn ? `total of all letters: ${nn.total}` : undefined} />
           <NumTile help="soulUrge" work={nn ? `Vowels: ${letterWork(nn.letters.filter((l) => l.vowel))}` : undefined} label="Soul Urge" n={nn?.soulUrge ?? null} sub="what you really want (from the vowels)" />
           <NumTile help="personality" work={nn ? `Consonants: ${letterWork(nn.letters.filter((l) => !l.vowel))}` : undefined} label="Personality" n={nn?.personality ?? null} sub="how others see you" />
           <NumTile help="maturity" work={nn ? `Life Path ${c.lifePath} + Destiny ${nn.destiny} = ${reduceSteps(c.lifePath + nn.destiny)}` : undefined} label="Maturity" n={maturity} sub="who you become after 40" />
@@ -135,7 +126,7 @@ function CoreTab({ d, name, sys }: { d: Dob; name: string; sys: LetterSystem }) 
         )}
         {nn && (
           <div className="nm-facts">
-            <div><span className="muted small">Sabse zyada aaya number <Help id="hiddenPassion" /></span><b>{nn.hiddenPassion.join(", ")}</b></div>
+            <div><span className="muted small">Most common number <Help id="hiddenPassion" /></span><b>{nn.hiddenPassion.join(", ")}</b></div>
             <div><span className="muted small">Missing from your name (lessons) <Help id="karmicLessons" /></span><b>{nn.karmicLessons.length ? nn.karmicLessons.join(", ") : "none"}</b></div>
           </div>
         )}
@@ -281,7 +272,7 @@ function StagesTab({ d }: { d: Dob }) {
         <div className="dash-card-head"><div><h2>The 4 stages of life <Help id="pinnacles" /></h2><p className="muted small">Four life stages: the pinnacle is the opportunity of the stage, the challenge its lesson. You are {age}.</p></div></div>
         <div className="table-wrap">
           <table className="dash-signal-table nm-table">
-            <thead><tr><th>Daur</th><th>Umar</th><th className="num-cell">Mauka no.</th><th>Mauka (pinnacle)</th><th className="num-cell">Sabak no.</th><th>Sabak (challenge)</th></tr></thead>
+            <thead><tr><th>Stage</th><th>Years</th><th className="num-cell">Chance no.</th><th>Opportunity (pinnacle)</th><th className="num-cell">Lesson no.</th><th>Challenge</th></tr></thead>
             <tbody>
               {pins.map((p, i) => (
                 <tr key={i} className={isNow(p.fromAge, p.toAge) ? "nm-row-now" : ""}>
@@ -456,7 +447,7 @@ function MatchTab({ d, name, sys, name2, dob2, setName2, setDob2 }: {
       {!b ? <p className="muted dash-empty">Enter the other person's date of birth.</p> : (
         <div className="table-wrap">
           <table className="dash-signal-table nm-table">
-            <thead><tr><th>Number</th><th className="num-cell">Aap</th><th className="num-cell">Wo</th><th>Mel</th></tr></thead>
+            <thead><tr><th>Number</th><th className="num-cell">You</th><th className="num-cell">Them</th><th>Match</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const m = pairMatch(r.x, r.y);
@@ -481,6 +472,8 @@ export function NumerologyPage() {
   const set = <K extends keyof Saved>(k: K, v: Saved[K]) => setS((cur) => ({ ...cur, [k]: v }));
   const d = parseDob(s.dob);
   const core = d ? coreNumbers(d) : null;
+  const [printing, setPrinting] = useState(false);
+  const donePrinting = useCallback(() => setPrinting(false), []);
   return (
     <GuideProvider>
     <div className="page numero-page">
@@ -502,7 +495,14 @@ export function NumerologyPage() {
           <label className="nm-field"><span>Your full name</span><input value={s.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Ravi Kumar Sharma" autoComplete="off" /></label>
           <label className="nm-field"><span>Date of birth</span><input type="date" value={s.dob} onChange={(e) => set("dob", e.target.value)} /></label>
         </div>
+        {d && (
+          <div className="nm-export">
+            <button type="button" className="primary-button" onClick={() => setPrinting(true)} disabled={printing}>Download PDF report</button>
+            <span className="muted small">A full report of all your numbers on A4 pages. In the print window choose <b>Save as PDF</b>.</span>
+          </div>
+        )}
       </section>
+      {printing && d && <NumerologyPrint d={d} name={s.name} onDone={donePrinting} />}
 
       {!d ? (
         <section className="card"><p className="muted dash-empty">Enter your date of birth and your numbers will appear.</p></section>
