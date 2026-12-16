@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChart } from "../../chart/ChartContext";
 import { eodBust, eodFetch, useEodTick } from "../../hooks/useEodTick";
+import { CYCLE_HI, Help, MATCH_HI, NUMBER_HI } from "./guide";
+import { LUCKY } from "./numerology";
 import {
-  NUMBER_MEANING, YEAR_MEANING, coreNumbers, nameNumbers, pairMatch, parseDob, personalDay, personalMonth,
+  coreNumbers, nameNumbers, pairMatch, parseDob, personalDay, personalMonth,
   personalYear, reduce, single, universalDay, universalMonth, universalYear, type Dob,
 } from "./numerology";
 
@@ -26,12 +28,36 @@ const INDEX_BIRTH: { key: "nifty" | "banknifty"; label: string; birth: Dob }[] =
 const TESTS: { id: string; block: keyof NumData; group: string; title: string; unit: string; note: string }[] = [
   { id: "nifty-ud", block: "nifty", group: "by_universal_day", title: "Nifty · Universal Day", unit: "day", note: "Nifty's daily return (NIFTYBEES) grouped by the day's universal number." },
   { id: "bank-ud", block: "banknifty", group: "by_universal_day", title: "Bank Nifty · Universal Day", unit: "day", note: "Bank Nifty's daily return (BANKBEES) by the universal day." },
-  { id: "mkt-ud", block: "market", group: "by_universal_day", title: "All stocks · Universal Day", unit: "day", note: "The average return of every NSE stock that day (equal weight), by the universal day." },
-  { id: "mkt-um", block: "market", group: "by_universal_month", title: "All stocks · Universal Month", unit: "month", note: "Monthly equal-weight market return by the universal month." },
+  { id: "mkt-ud", block: "market", group: "by_universal_day", title: "Saare stocks · Universal Day", unit: "day", note: "Us din NSE ke saare stocks ka average return, universal day ke hisaab se." },
+  { id: "mkt-um", block: "market", group: "by_universal_month", title: "Saare stocks · Universal Month", unit: "month", note: "Har mahine market ka average return, universal month ke hisaab se." },
   { id: "nifty-pm", block: "nifty", group: "by_personal_month", title: "Nifty · its Personal Month", unit: "month", note: "Nifty's monthly return by its own personal month (birth: base date 3 Nov 1995)." },
-  { id: "stk-pd", block: "stocks", group: "by_personal_day", title: "Stocks · their Personal Day", unit: "day", note: "Each stock's daily return MINUS the market that day, by the stock's own personal day (birth: NSE listing date)." },
-  { id: "stk-py", block: "stocks", group: "by_personal_year", title: "Stocks · their Personal Year", unit: "day", note: "Each stock's daily return minus the market, by the stock's own personal year." },
+  { id: "stk-pd", block: "stocks", group: "by_personal_day", title: "Har stock ka apna Personal Day", unit: "day", note: "Har stock ka roz ka return, market se kitna alag — stock ke apne personal day ke hisaab se (janam = NSE listing date)." },
+  { id: "stk-py", block: "stocks", group: "by_personal_year", title: "Har stock ka apna Personal Year", unit: "day", note: "Har stock ka return, market se kitna alag — stock ke apne personal year ke hisaab se." },
 ];
+
+type Me = { lifePath: number; mulank: number; bhagyank: number };
+export type Match = { score: number; level: "best" | "good" | "ok" | "weak"; reasons: string[] };
+export const MATCH_LABEL: Record<Match["level"], string> = { best: "Bahut achha", good: "Achha", ok: "Theek", weak: "Kamzor" };
+/** 2026-12-16 (owner: "hamari numerology ke according kaise match hoga"): a stock (its Life Path from the NSE listing
+ *  date, and today's personal day) against the user's Life Path, Mulank and Bhagyank. Same number = strongest,
+ *  a friendly number = good, a clashing number = weak. */
+export function stockMatch(stockLp: number, stockPd: number | null, me: Me, myPd: number | null): Match {
+  const s = single(stockLp);
+  let score = 0;
+  const reasons: string[] = [];
+  if (s === single(me.lifePath)) { score += 3; reasons.push(`Stock ka number ${s} = aapka Life Path`); }
+  if (s === me.bhagyank) { score += 3; reasons.push(`Stock ka number ${s} = aapka Bhagyank`); }
+  else if (s === me.mulank) { score += 2; reasons.push(`Stock ka number ${s} = aapka Mulank`); }
+  for (const [who, n] of [["Bhagyank", me.bhagyank], ["Mulank", me.mulank]] as const) {
+    if (s === n) continue;
+    const m = pairMatch(s, n);
+    if (m === "friendly") { score += 1; reasons.push(`${s} aapke ${who} ${n} ka mitra`); }
+    if (m === "challenging") { score -= 2; reasons.push(`${s} ka aapke ${who} ${n} se takraav`); }
+  }
+  if (stockPd != null && myPd != null && stockPd === myPd) { score += 1; reasons.push(`Aaj stock ka din aur aapka din ek (${myPd})`); }
+  const level = score >= 4 ? "best" : score >= 2 ? "good" : score >= 0 ? "ok" : "weak";
+  return { score, level, reasons: reasons.length ? reasons : ["Na khaas mel, na takraav"] };
+}
 
 const sgn = (v: number | undefined, d = 2) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(d)}%`);
 const tone = (v: number | undefined) => (v == null || Math.abs(v) < 1e-9 ? "" : v > 0 ? "wk-up" : "wk-down");
@@ -56,15 +82,15 @@ function TestTable({ rows, unit, highlight }: { rows: Row[]; unit: string; highl
       <table className="dash-signal-table nm-table">
         <thead>
           <tr>
-            <th>Number</th><th className="num-cell">{unit === "month" ? "Months" : "Days"}</th><th className="num-cell">Average</th>
-            <th className="num-cell">Up</th><th className="num-cell">Avg move</th><th className="num-cell">Big moves</th>
-            <th className="num-cell" title="Distance from the overall average in standard errors">z</th><th>Verdict</th>
+            <th>Number</th><th className="num-cell">{unit === "month" ? "Mahine" : "Din"}</th><th className="num-cell">Average</th>
+            <th className="num-cell">Upar band</th><th className="num-cell">Avg chaal</th><th className="num-cell">Badi chaal</th>
+            <th className="num-cell" title="Overall average se kitna door (standard errors me)">z</th><th>Nateeja</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.n} className={r.n === highlight ? "nm-row-now" : ""}>
-              <td><b>{r.n}</b> <span className="muted small">{YEAR_MEANING[r.n]?.theme}</span>{r.n === highlight && <span className="nm-tag">today</span>}</td>
+              <td><b>{r.n}</b> <span className="muted small">{CYCLE_HI[r.n]?.naam}</span>{r.n === highlight && <span className="nm-tag">aaj</span>}</td>
               <td className="num-cell">{r.days.toLocaleString("en-IN")}</td>
               <td className={`num-cell ${tone(r.avg)}`}>{sgn(r.avg, unit === "month" ? 2 : 3)}</td>
               <td className="num-cell">{r.up != null ? `${r.up}%` : "—"}</td>
@@ -132,9 +158,10 @@ export function MarketTab({ d }: { d: Dob }) {
   }, [data, today.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // today's numbers for the Cup and Value Buy stocks
-  const [filter, setFilter] = useState<"all" | "match" | "py1" | "py8" | "friend">("all");
+  const [filter, setFilter] = useState<"best" | "all" | "match" | "py1" | "py8">("best");
+  const myPd = personalDay(d, today);
   const scan = useMemo(() => {
-    const rows: { sym: string; name: string; list: string; listed: string; py: number; pm: number; pd: number; lp: number }[] = [];
+    const rows: { sym: string; name: string; list: string; listed: string; py: number; pm: number; pd: number; lp: number; m: Match }[] = [];
     const add = (sym: string, what: string) => {
       const l = bySym.get(sym);
       const b = l ? parseDob(l[2]) : null;
@@ -142,14 +169,19 @@ export function MarketTab({ d }: { d: Dob }) {
       const prev = rows.find((r) => r.sym === sym);
       if (prev) { prev.list += ` · ${what}`; return; }
       rows.push({ sym, name: l[1], list: what, listed: l[2], py: personalYear(b, today.getFullYear()),
-        pm: personalMonth(b, today.getFullYear(), today.getMonth() + 1), pd: personalDay(b, today), lp: coreNumbers(b).lifePath });
+        pm: personalMonth(b, today.getFullYear(), today.getMonth() + 1), pd: personalDay(b, today), lp: coreNumbers(b).lifePath, m: { score: 0, level: "ok", reasons: [] } });
     };
     for (const c of cup?.results ?? []) add(c.symbol, `Cup ${c.status.replace(/_/g, " ").toLowerCase()}`);
     for (const v of vb?.strategies?.["Value Buy"] ?? []) add(v.symbol, "Value Buy");
-    return rows;
-  }, [cup, vb, bySym, today.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = scan.filter((r) => filter === "all" ? true : filter === "match" ? r.pd === ud : filter === "py1" ? r.py === 1
-    : filter === "py8" ? r.py === 8 : pairMatch(r.lp, me.bhagyank) === "friendly");
+    for (const r of rows) r.m = stockMatch(r.lp, r.pd, me, myPd);
+    return rows.sort((a, b) => b.m.score - a.m.score || a.sym.localeCompare(b.sym));
+  }, [cup, vb, bySym, today.getTime(), me.lifePath, me.mulank, me.bhagyank]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = scan.filter((r) => filter === "all" ? true : filter === "best" ? r.m.level === "best" || r.m.level === "good"
+    : filter === "match" ? r.pd === ud : filter === "py1" ? r.py === 1 : r.py === 8);
+  const bestNums = [...new Set([single(me.lifePath), me.bhagyank, me.mulank, ...LUCKY[me.mulank].friends.filter((n) => LUCKY[me.bhagyank].friends.includes(n))])];
+  const avoidNums = [...new Set([...LUCKY[me.mulank].avoid, ...LUCKY[me.bhagyank].avoid])].filter((n) => !bestNums.includes(n));
+  const dayFit = pairMatch(me.bhagyank, ud);
+  const top = scan.filter((r) => r.m.level === "best").slice(0, 6);
 
   // single stock lookup
   const [q, setQ] = useState("");
@@ -164,23 +196,53 @@ export function MarketTab({ d }: { d: Dob }) {
 
   return (
     <>
+      <section className="card nm-foryou">
+        <div className="dash-card-head">
+          <div><h2>Aapke liye — numerology se market <Help id="forYou" /></h2>
+            <p className="muted small">Aapke Life Path {me.lifePath}, Mulank {me.mulank} aur Bhagyank {me.bhagyank} ke hisaab se</p></div>
+        </div>
+        <div className="nm-foryou-grid">
+          <div className="nm-fy"><span>Aapke best numbers</span><b>{bestNums.join(", ")}</b><small>Jin stocks ka number inme se ho, wo aapse mel khaate hain</small></div>
+          <div className="nm-fy"><span>Kam mel wale numbers</span><b>{avoidNums.length ? avoidNums.join(", ") : "koi nahi"}</b><small>Inse takraav maana jaata hai</small></div>
+          <div className="nm-fy"><span>Aapke lucky din</span><b>{LUCKY[me.mulank].days}</b><small>Mulank {me.mulank} ke hisaab se</small></div>
+          <div className={`nm-fy nm-fy-${dayFit}`}>
+            <span>Aaj ka din aapke liye</span>
+            <b>{dayFit === "friendly" ? "Achha" : dayFit === "challenging" ? "Sambhal kar" : "Saamaanya"}</b>
+            <small>Aaj ka number {ud}, aapka Bhagyank {me.bhagyank} — {dayFit === "friendly" ? "mel khaata hai; planned trade ke liye theek din" : dayFit === "challenging" ? "takraav hai; naye bade trade se pehle dobara sochiye, risk kam rakhiye" : "na khaas achha na bura"}</small>
+          </div>
+        </div>
+        <h4 className="nm-plan-title">Aaj ke scanner stocks me aapse sabse zyada match</h4>
+        {!list || !cup ? <p className="muted small">Loading…</p> : top.length === 0 ? <p className="muted small">Aaj koi scanner stock "Bahut achha" match nahi hai — neeche poori list dekhein.</p> : (
+          <div className="nm-top">
+            {top.map((r) => (
+              <button key={r.sym} type="button" className="nm-top-card" onClick={() => openChart(r.sym)}>
+                <span className="nm-top-head"><b>{r.sym}</b><span className="nm-match nm-match-friendly">{MATCH_LABEL[r.m.level]}</span></span>
+                <small className="muted">{r.list}</small>
+                <span className="nm-top-why">{r.m.reasons.slice(0, 2).join(" · ")}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="muted small nm-honest-line">Ye sirf numerology ka milan hai — trade hamesha chart aur scanner ke signal se kijiye. 20 saal ke test me numbers ne market ki disha nahi batayi (neeche "Advanced" dekhein).</p>
+      </section>
+
       <section className="card">
         <div className="dash-card-head">
-          <div><h2>Market numbers today · {today.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</h2>
-            <p className="muted small">Universal numbers come from the date alone; an index's personal numbers use its base date as its birthday</p></div>
+          <div><h2>Aaj market ke numbers · {today.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} <Help id="marketToday" /></h2>
+            <p className="muted small">Universal numbers sirf aaj ki date se nikalte hain. Nifty / Bank Nifty ke personal numbers unki shuruaat ki date ko "janamdin" maan kar nikalte hain.</p></div>
         </div>
         <div className="nm-cycle-grid">
-          <div className="nm-cycle nm-cycle-main"><span>Universal Day</span><b>{ud}</b><small>{YEAR_MEANING[ud].theme}</small></div>
-          <div className="nm-cycle"><span>Universal Month</span><b>{um}</b><small>{YEAR_MEANING[um].theme}</small></div>
-          <div className="nm-cycle"><span>Universal Year</span><b>{uy}</b><small>{YEAR_MEANING[uy].theme}</small></div>
+          <div className="nm-cycle nm-cycle-main"><span>Universal Day</span><b>{ud}</b><small>{CYCLE_HI[ud].naam}</small></div>
+          <div className="nm-cycle"><span>Universal Month</span><b>{um}</b><small>{CYCLE_HI[um].naam}</small></div>
+          <div className="nm-cycle"><span>Universal Year</span><b>{uy}</b><small>{CYCLE_HI[uy].naam}</small></div>
           {INDEX_BIRTH.map((ix) => (
             <div key={ix.key} className="nm-cycle">
               <span>{ix.label} · year / month</span>
               <b>{personalYear(ix.birth, today.getFullYear())} / {personalMonth(ix.birth, today.getFullYear(), today.getMonth() + 1)}</b>
-              <small>{YEAR_MEANING[personalYear(ix.birth, today.getFullYear())].theme}</small>
+              <small>{CYCLE_HI[personalYear(ix.birth, today.getFullYear())].naam}</small>
             </div>
           ))}
-          <div className="nm-cycle"><span>You today</span><b>{personalDay(d, today)}</b><small>your Bhagyank {me.bhagyank} with day {ud}: {pairMatch(me.bhagyank, ud)}</small></div>
+          <div className="nm-cycle"><span>Aapka aaj</span><b>{personalDay(d, today)}</b><small>Aapka Bhagyank {me.bhagyank} aur aaj ka {ud}: {MATCH_HI[pairMatch(me.bhagyank, ud)]}</small></div>
         </div>
         {niftyUd && data?.nifty && (
           <p className="nm-year-text">
@@ -191,7 +253,7 @@ export function MarketTab({ d }: { d: Dob }) {
       </section>
 
       <section className="card">
-        <div className="dash-card-head"><div><h2>Coming 20 trading days</h2><p className="muted small">Each weekday's universal number and how often Nifty rose on that number (holidays not removed)</p></div></div>
+        <div className="dash-card-head"><div><h2>Aane wale 20 trading din <Help id="coming" /></h2><p className="muted small">Har din ka universal number, aur us number wale din Nifty kitni baar upar band hua (chhuttiyan hatayi nahi gayi)</p></div></div>
         <div className="nm-coming">
           {coming.map((c) => (
             <div key={c.date.toISOString()} className={c.date.getTime() === today.getTime() ? "nm-cday nm-now" : "nm-cday"}>
@@ -205,10 +267,11 @@ export function MarketTab({ d }: { d: Dob }) {
         </div>
       </section>
 
-      <section className="card">
+      <details className="card nm-adv">
+        <summary>Advanced: 20 saal ka test — kya numbers se market chalta hai?</summary>
         <div className="dash-card-head">
           <div>
-            <h2>Tested on {data?.nifty ? `${data.nifty.from.slice(0, 4)}–${(data.nifty.to ?? "").slice(0, 4)}` : "NSE data"}</h2>
+            <h2>Tested on {data?.nifty ? `${data.nifty.from.slice(0, 4)}–${(data.nifty.to ?? "").slice(0, 4)}` : "NSE data"} <Help id="tests" /></h2>
             <p className="muted small">{test.note}</p>
           </div>
         </div>
@@ -217,7 +280,7 @@ export function MarketTab({ d }: { d: Dob }) {
             <button key={t.id} type="button" role="tab" aria-selected={t.id === testId} className={t.id === testId ? "active" : ""} onClick={() => setTestId(t.id)}>{t.title}</button>
           ))}
         </div>
-        {!data ? <p className="muted dash-empty">Loading the test results…</p> : rows.length === 0 ? <p className="muted dash-empty">No data for this test yet.</p> : (
+        {!data ? <p className="muted dash-empty">Test results aa rahe hain…</p> : rows.length === 0 ? <p className="muted dash-empty">Is test ka data abhi nahi hai.</p> : (
           <>
             {block?.all && (
               <p className="muted small nm-pair">All {test.unit === "month" ? "days" : "days"}: average {sgn(block.all.avg, 3)}, up {block.all.up}%, average move {block.all.move}% ·{" "}
@@ -227,28 +290,28 @@ export function MarketTab({ d }: { d: Dob }) {
           </>
         )}
         <div className={anyStands ? "nm-verdict nm-verdict-yes" : "nm-verdict"}>
-          <b>{anyStands ? "Something stands out" : "No number stands out"}</b>
+          <b>{anyStands ? "Ek number alag dikh raha hai" : "Koi number khaas nahi nikla"}</b>
           <span>
             {anyStands
-              ? "At least one number is 3+ standard errors from the average. With 50+ groups tested, one such result can still be luck — check it again next year before trusting it."
-              : "Every number's record is within ordinary chance (|z| under 3) of the overall average. On 20 years of NSE data, numerology numbers do not predict the market's direction — read them as context, never as a signal."}
+              ? "Kam se kam ek number average se kaafi alag hai. Lekin 50+ groups test hue hain, isliye ek aisa result kismat bhi ho sakta hai — bharosa karne se pehle agle saal dobara dekhein."
+              : "Har number ka record normal chance jaisa hi hai. 20 saal ke NSE data me numerology numbers market ki disha nahi batate — inhe sirf jaankari ki tarah padhein, buy/sell signal ki tarah kabhi nahi."}
           </span>
         </div>
-      </section>
+      </details>
 
       <section className="card">
         <div className="dash-card-head">
-          <div><h2>Today's numbers of scanner stocks</h2><p className="muted small">Cup Breakout and Value Buy stocks with their personal numbers (birth: NSE listing date) · {shown.length} of {scan.length}</p></div>
+          <div><h2>Scanner stocks ke aaj ke numbers <Help id="scannerStocks" /></h2><p className="muted small">Cup Breakout and Value Buy stocks with their personal numbers (birth: NSE listing date) · {shown.length} of {scan.length}</p></div>
         </div>
         <div className="aw-seg nm-tests" role="tablist" aria-label="Filter">
-          {([["all", "All"], ["match", `Personal day = ${ud} (today)`], ["py1", "Personal year 1"], ["py8", "Personal year 8"], ["friend", `Friendly to your ${me.bhagyank}`]] as const).map(([id, label]) => (
+          {([["best", "Aapse best match"], ["all", "Sab"], ["match", `Aaj ka din = ${ud}`], ["py1", "Personal year 1"], ["py8", "Personal year 8"]] as const).map(([id, label]) => (
             <button key={id} type="button" className={filter === id ? "active" : ""} onClick={() => setFilter(id)}>{label}</button>
           ))}
         </div>
-        {!list || !cup ? <p className="muted dash-empty">Loading…</p> : shown.length === 0 ? <p className="muted dash-empty">No stock matches this filter today.</p> : (
+        {!list || !cup ? <p className="muted dash-empty">Loading…</p> : shown.length === 0 ? <p className="muted dash-empty">Aaj is filter me koi stock nahi.</p> : (
           <div className="table-wrap nm-scroll">
             <table className="dash-signal-table nm-table">
-              <thead><tr><th>Stock</th><th>In</th><th>Listed</th><th className="num-cell">Life Path</th><th className="num-cell">Year</th><th className="num-cell">Month</th><th className="num-cell">Day</th><th>With you</th></tr></thead>
+              <thead><tr><th>Stock</th><th>Kis list me</th><th>Listing date</th><th className="num-cell">Life Path</th><th className="num-cell">Saal</th><th className="num-cell">Mahina</th><th className="num-cell">Din</th><th>Aapse match</th></tr></thead>
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.sym}>
@@ -256,10 +319,10 @@ export function MarketTab({ d }: { d: Dob }) {
                     <td className="small">{r.list}</td>
                     <td className="small">{r.listed}</td>
                     <td className="num-cell"><b>{r.lp}</b></td>
-                    <td className="num-cell" title={YEAR_MEANING[r.py].theme}>{r.py}</td>
-                    <td className="num-cell" title={YEAR_MEANING[r.pm].theme}>{r.pm}</td>
+                    <td className="num-cell" title={CYCLE_HI[r.py].naam}>{r.py}</td>
+                    <td className="num-cell" title={CYCLE_HI[r.pm].naam}>{r.pm}</td>
                     <td className="num-cell">{r.pd === ud ? <span className="nm-tag">{r.pd}</span> : r.pd}</td>
-                    <td><span className={`nm-match nm-match-${pairMatch(r.lp, me.bhagyank)}`}>{pairMatch(r.lp, me.bhagyank)}</span></td>
+                    <td><span className={`nm-match nm-lvl-${r.m.level}`} title={r.m.reasons.join(" · ")}>{MATCH_LABEL[r.m.level]}</span><div className="muted small nm-why">{r.m.reasons[0]}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -269,11 +332,11 @@ export function MarketTab({ d }: { d: Dob }) {
       </section>
 
       <section className="card">
-        <div className="dash-card-head"><div><h2>Stock lookup</h2><p className="muted small">A stock's numbers from its NSE listing date and company name, and its price number levels. Old companies show the NSE listing date (often 1994–96), not the date they were founded.</p></div></div>
+        <div className="dash-card-head"><div><h2>Koi bhi stock dekhein <Help id="lookup" /></h2><p className="muted small">A stock's numbers from its NSE listing date and company name, and its price number levels. Old companies show the NSE listing date (often 1994–96), not the date they were founded.</p></div></div>
         <div className="nm-inputs">
           <label className="nm-field nm-search">
             <span>Stock</span>
-            <input value={q} onChange={(e) => { setQ(e.target.value); setPick(null); }} placeholder="Symbol or company, e.g. RELIANCE" />
+            <input value={q} onChange={(e) => { setQ(e.target.value); setPick(null); }} placeholder="Symbol ya company, jaise RELIANCE" />
             {hits.length > 0 && !pick && (
               <ul className="nm-hits">
                 {hits.map((h) => (
@@ -282,19 +345,19 @@ export function MarketTab({ d }: { d: Dob }) {
               </ul>
             )}
           </label>
-          <label className="nm-field"><span>Price (optional)</span><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} placeholder="e.g. 1450" /></label>
+          <label className="nm-field"><span>Price (zaroori nahi)</span><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} placeholder="jaise 1450" /></label>
         </div>
-        {pick && <StockNumbers pick={pick} price={Number(price) || null} me={me.bhagyank} ud={ud} today={today} />}
-        {!pick && <p className="muted dash-empty">{list ? "Search a stock to see its numbers." : "Loading the NSE list…"}</p>}
+        {pick && <StockNumbers pick={pick} price={Number(price) || null} me={me} myPd={myPd} ud={ud} today={today} />}
+        {!pick && <p className="muted dash-empty">{list ? "Stock search karein, uske numbers dikh jayenge." : "NSE list aa rahi hai…"}</p>}
       </section>
     </>
   );
 }
 
-function StockNumbers({ pick, price, me, ud, today }: { pick: Listing; price: number | null; me: number; ud: number; today: Date }) {
+function StockNumbers({ pick, price, me, myPd, ud, today }: { pick: Listing; price: number | null; me: Me; myPd: number; ud: number; today: Date }) {
   const ld = parseDob(pick[2])!;
   const sc = coreNumbers(ld);
-  const sn = nameNumbers(pick[1].replace(/\b(LIMITED|LTD)\b\.?/gi, ""), "chaldean");
+  const sn = nameNumbers(pick[1].replace(/\b(LIMITED|LTD)\b\.?/gi, ""), "pythagorean");
   const spy = personalYear(ld, today.getFullYear());
   const spm = personalMonth(ld, today.getFullYear(), today.getMonth() + 1);
   const spd = personalDay(ld, today);
@@ -308,25 +371,31 @@ function StockNumbers({ pick, price, me, ud, today }: { pick: Listing; price: nu
         <b>{pick[0]}</b><span className="muted">{pick[1]} · listed on NSE {new Date(`${pick[2]}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span>
       </div>
       <div className="nm-cycle-grid">
-        <div className="nm-cycle nm-cycle-main"><span>Listing Life Path</span><b>{sc.lifePath}</b><small>{NUMBER_MEANING[sc.lifePath].word}</small></div>
-        <div className="nm-cycle nm-cycle-main"><span>Name number (Chaldean)</span><b>{sn?.destiny ?? "—"}</b><small>{sn ? `total ${sn.total}` : ""}</small></div>
-        <div className="nm-cycle"><span>Stock's year {today.getFullYear()}</span><b>{spy}</b><small>{YEAR_MEANING[spy].theme}</small></div>
-        <div className="nm-cycle"><span>Stock's month</span><b>{spm}</b><small>{YEAR_MEANING[spm].theme}</small></div>
-        <div className="nm-cycle"><span>Stock's day today</span><b>{spd}</b><small>{spd === ud ? "same as the universal day" : YEAR_MEANING[spd].theme}</small></div>
-        {pnum != null && <div className="nm-cycle"><span>Price number</span><b>{pnum}</b><small>{pnum === single(sc.lifePath) ? "matches its Life Path" : `₹${price} reduced`}</small></div>}
+        <div className="nm-cycle nm-cycle-main"><span>Stock ka Life Path</span><b>{sc.lifePath}</b><small>{(NUMBER_HI[sc.lifePath] ?? NUMBER_HI[single(sc.lifePath)]).naam}</small></div>
+        <div className="nm-cycle nm-cycle-main"><span>Naam ka number</span><b>{sn?.destiny ?? "—"}</b><small>{sn ? `total ${sn.total}` : ""}</small></div>
+        <div className="nm-cycle"><span>Stock ka saal {today.getFullYear()}</span><b>{spy}</b><small>{CYCLE_HI[spy].naam}</small></div>
+        <div className="nm-cycle"><span>Stock ka mahina</span><b>{spm}</b><small>{CYCLE_HI[spm].naam}</small></div>
+        <div className="nm-cycle"><span>Stock ka aaj ka din</span><b>{spd}</b><small>{spd === ud ? "aaj ke universal day jaisa" : CYCLE_HI[spd].naam}</small></div>
+        {pnum != null && <div className="nm-cycle"><span>Price ka number</span><b>{pnum}</b><small>{pnum === single(sc.lifePath) ? "Life Path se mel khaata hai" : `₹${price} reduced`}</small></div>}
       </div>
       <p className="muted small nm-pair">
-        Life Path {single(sc.lifePath)} with your Bhagyank {me}: <b>{pairMatch(sc.lifePath, me)}</b> · with today's universal day {ud}: <b>{pairMatch(sc.lifePath, ud)}</b>
+        Stock ka Life Path {single(sc.lifePath)} · aaj ke universal day {ud} se: <b>{pairMatch(sc.lifePath, ud)}</b>
       </p>
+      {(() => { const m = stockMatch(sc.lifePath, spd, me, myPd); return (
+        <div className={`nm-verdict nm-mv-${m.level}`}>
+          <b>Aapse match: {MATCH_LABEL[m.level]}</b>
+          <span>{m.reasons.join(" · ")}</span>
+        </div>
+      ); })()}
       <div className="nm-years nm-years-sm">
         {years.map((y) => { const n = personalYear(ld, y); return (
-          <div key={y} className={y === today.getFullYear() ? "nm-yr nm-now" : "nm-yr"}><span>{y}</span><b>{n}</b><small>{YEAR_MEANING[n].theme}</small></div>
+          <div key={y} className={y === today.getFullYear() ? "nm-yr nm-now" : "nm-yr"}><span>{y}</span><b>{n}</b><small>{CYCLE_HI[n].naam}</small></div>
         ); })}
       </div>
       {lv && (
         <div className="nm-levels">
-          <b>Number levels for {single(sc.lifePath)}</b>
-          <span className="muted small">Prices (step ₹{lv.step}) that reduce to the stock's Life Path — Gann-style vibration levels, untested.</span>
+          <b>{single(sc.lifePath)} wale price levels <Help id="levels" inline /></b>
+          <span className="muted small">Wo prices (₹{lv.step} ke gap par) jinka number stock ke Life Path ke barabar hai — Gann jaisa tareeka, test nahi kiya hua.</span>
           <div className="nm-level-row">
             {lv.below.slice().reverse().map((v) => <span key={`b${v}`} className="nm-level nm-level-dn">₹{v.toLocaleString("en-IN")}</span>)}
             <span className="nm-level nm-level-now">₹{price!.toLocaleString("en-IN")}</span>
@@ -334,7 +403,7 @@ function StockNumbers({ pick, price, me, ud, today }: { pick: Listing; price: nu
           </div>
         </div>
       )}
-      <p className="muted small aw-honest">For interest only: numbers have no tested link to price moves (see the test above). Never a reason to buy or sell.</p>
+      <p className="muted small aw-honest">Sirf jaankari ke liye: numbers aur price ki chaal ka koi tested rishta nahi mila (upar test dekhein). Inke basis par kabhi buy ya sell na karein.</p>
     </>
   );
 }

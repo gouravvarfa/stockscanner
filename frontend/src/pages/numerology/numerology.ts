@@ -152,14 +152,14 @@ export function ageOn(d: Dob, on: Date): number {
 // ---- Lo Shu grid -----------------------------------------------------------------------------------------------------
 export const LOSHU_LAYOUT = [[4, 9, 2], [3, 5, 7], [8, 1, 6]];
 export const LOSHU_PLANES: { name: string; nums: number[]; meaning: string }[] = [
-  { name: "Mental plane", nums: [4, 9, 2], meaning: "thinking, memory, planning" },
-  { name: "Emotional plane", nums: [3, 5, 7], meaning: "feelings, balance, intuition" },
-  { name: "Practical plane", nums: [8, 1, 6], meaning: "money, work, getting things done" },
-  { name: "Thought plane", nums: [4, 3, 8], meaning: "ideas and how they are organised" },
-  { name: "Will plane", nums: [9, 5, 1], meaning: "determination and drive" },
-  { name: "Action plane", nums: [2, 7, 6], meaning: "turning plans into action" },
-  { name: "Golden Yog", nums: [4, 5, 6], meaning: "prosperity and success (traditional)" },
-  { name: "Silver Yog", nums: [2, 5, 8], meaning: "property, stability, luck (traditional)" },
+  { name: "Soch (upar ki line)", nums: [4, 9, 2], meaning: "sochna, yaad rakhna, planning" },
+  { name: "Bhavna (beech ki line)", nums: [3, 5, 7], meaning: "feelings, balance, andar ki aawaz" },
+  { name: "Practical (neeche ki line)", nums: [8, 1, 6], meaning: "paisa, kaam, cheezein poori karna" },
+  { name: "Idea (baayin line)", nums: [4, 3, 8], meaning: "naye idea aur unhe saja kar rakhna" },
+  { name: "Iccha shakti (beech khadi line)", nums: [9, 5, 1], meaning: "pakka iraada aur aage badhne ki chaah" },
+  { name: "Action (daayin line)", nums: [2, 7, 6], meaning: "plan ko kaam me badalna" },
+  { name: "Golden Yog (tirchhi)", nums: [4, 5, 6], meaning: "tarakki aur safalta (paramparik)" },
+  { name: "Silver Yog (tirchhi)", nums: [2, 5, 8], meaning: "property, sthirta, kismat (paramparik)" },
 ];
 /** Counts of 1-9 in the date of birth digits plus the Mulank (driver) and Bhagyank (conductor), as Indian charts do. */
 export function loShu(d: Dob): number[] {
@@ -239,3 +239,15 @@ export const KARMIC_DEBT_MEANING: Record<number, string> = {
   16: "16/7 — ego and sudden change; rebuild on humility",
   19: "19/1 — independence while still accepting help",
 };
+
+/** The reduction written out, e.g. 66 -> "66 → 6+6 = 12 → 1+2 = 3" (master numbers stop it when keepMaster). */
+export function reduceSteps(n: number, keepMaster = true): string {
+  const parts = [String(n)];
+  let v = Math.abs(n);
+  while (v > 9 && !(keepMaster && MASTERS.includes(v))) {
+    const digits = String(v).split("");
+    v = digits.reduce((s, d) => s + Number(d), 0);
+    parts.push(`${digits.join("+")} = ${v}`);
+  }
+  return parts.join(" → ");
+}
