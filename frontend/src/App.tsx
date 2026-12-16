@@ -12,7 +12,7 @@ const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
   "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/gann-time": "gann",
   "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
-  "/settings": "settings",
+  "/settings": "settings", "/numerology": "astro",
 };
 import { BottomNav } from "./components/BottomNav";
 import { Header } from "./components/Header";
@@ -22,6 +22,7 @@ import { GFSUniversePage } from "./pages/GFSUniversePage";
 import { GannTimePage } from "./pages/GannTimePage";
 import { GannAnglesPage } from "./pages/GannAnglesPage";
 import { AnniversaryPage } from "./pages/AnniversaryPage";
+import { NumerologyPage } from "./pages/NumerologyPage";
 import { EventDaysPage } from "./pages/EventDaysPage";
 import { TopBottomScannerPage } from "./pages/TopBottomScannerPage";
 import { SectorRotationPage } from "./pages/SectorRotationPage";
@@ -120,6 +121,7 @@ export default function App() {
             <Route path="/value-buy" element={<ValueBuyPage />} />
             <Route path="/heatmap" element={<HeatmapPage />} />
             <Route path="/astro-watch" element={<AstroWatchPage />} />
+            <Route path="/numerology" element={<NumerologyPage />} />
             <Route path="/history" element={<ScanHistoryPage />} />
             <Route
               path="/top-bottom"

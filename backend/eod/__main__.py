@@ -50,6 +50,11 @@ def main() -> None:
             rotation.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("sector rotation failed")
+        try:  # Numerology tested on the market (2026-12-16)
+            from backend.eod import numerology
+            numerology.write(out, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("numerology stats failed")
         print(f"daily: {got} new day files; data to {cup['data_as_of']}; {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     elif cmd == "scan":
@@ -76,6 +81,11 @@ def main() -> None:
             rotation.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("sector rotation failed")
+        try:  # Numerology tested on the market (2026-12-16)
+            from backend.eod import numerology
+            numerology.write(out, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("numerology stats failed")
         print(f"scan: {cup['stocks_scanned']} stocks, {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     else:

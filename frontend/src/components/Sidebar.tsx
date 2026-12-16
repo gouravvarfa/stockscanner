@@ -44,6 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/stocks", label: "Stock Scanner", icon: ListIcon, tone: "#16a34a" },
   { to: "/history", label: "Scan History", icon: HistoryIcon, tone: "#059669" },
   { to: "/settings", label: "Settings", icon: SettingsIcon, tone: "#475b8a" },
+  { to: "/numerology", label: "Numerology", icon: StarIcon, tone: "#b45309" }, // 2026-12-16 owner: "sabse last me"
 ];
 
 const SUB_PAGES: Record<string, string> = {
