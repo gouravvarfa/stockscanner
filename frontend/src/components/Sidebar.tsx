@@ -38,13 +38,13 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/breakout-15", label: "15-Min Breakout", icon: TrendIcon, tone: "#0284c7" },
   { to: "/gann-time", label: "Gann Square", icon: CalendarIcon, tone: "#0f5e9c" },
   { to: "/gann-angles", label: "Angle Projection", icon: AngleIcon, tone: "#4f46e5" },
+  { to: "/numerology", label: "Numerology", icon: StarIcon, tone: "#b45309" }, // 2026-12-16 owner: "angel projection ke niche rakho"
   { to: "/anniversary-dates", label: "Anniversary Dates", icon: HistoryIcon, tone: "#b45309" },
   { to: "/event-days", label: "Event Days", icon: HistoryIcon, tone: "#0369a1" },
   { to: "/astro-watch", label: "Astro Watch", icon: StarIcon, tone: "#d97706" },
   { to: "/stocks", label: "Stock Scanner", icon: ListIcon, tone: "#16a34a" },
   { to: "/history", label: "Scan History", icon: HistoryIcon, tone: "#059669" },
   { to: "/settings", label: "Settings", icon: SettingsIcon, tone: "#475b8a" },
-  { to: "/numerology", label: "Numerology", icon: StarIcon, tone: "#b45309" }, // 2026-12-16 owner: "sabse last me"
 ];
 
 const SUB_PAGES: Record<string, string> = {
