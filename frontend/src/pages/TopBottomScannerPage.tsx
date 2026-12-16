@@ -7,7 +7,7 @@ import { SectorLogo } from "../components/SectorIcon";
 import { StockLogo } from "../components/StockLogo";
 import { isStale } from "../context/WeeklyReportContext";
 import { useScan } from "../context/ScanContext";
-import { eodBust, useEodTick } from "../hooks/useEodTick";
+import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
 import type { StrategySignal, StrongSector } from "../services/api";
 
 /**
@@ -102,7 +102,7 @@ export function TopBottomScannerPage() {
   const [rot, setRot] = useState<RotSector[] | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/rotation.json?${eodBust()}`, { cache: "no-cache" })
+    eodFetch(`rotation.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (alive && j?.sectors) setRot(j.sectors as RotSector[]); })
       .catch(() => undefined);

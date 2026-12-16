@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { eodBust, useEodTick } from "../hooks/useEodTick";
+import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
 import {
   getWeeklyJob,
   loadLastReport,
@@ -177,7 +177,7 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
   const eodTick = useEodTick();
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/weekly.json?${eodBust()}`, { cache: "no-cache" })
+    eodFetch(`weekly.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((eod: WeeklyReport | null) => {
         if (!alive || !eod?.generated_at) return;

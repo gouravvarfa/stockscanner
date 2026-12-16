@@ -1,5 +1,6 @@
 import { api } from "../services/api";
 import type { OHLCBar, Timeframe } from "./chartTypes";
+import { eodFetch } from "../hooks/useEodTick";
 
 /**
  * symbol+timeframe -> bars, so switching back to an already-viewed
@@ -109,7 +110,7 @@ function weekly(daily: OHLCBar[]): OHLCBar[] {
 function eodFile(symbol: string): Promise<EodFile> {
   const hit = eodFiles.get(symbol);
   if (hit && Date.now() - hit.at < EOD_FILE_TTL_MS) return hit.file;
-  const file: Promise<EodFile> = fetch(`/eod/candles/${encodeURIComponent(symbol)}.json?t=${Date.now()}`, { cache: "no-cache" })
+  const file: Promise<EodFile> = eodFetch(`candles/${encodeURIComponent(symbol)}.json?t=${Date.now()}`, { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
   eodFiles.set(symbol, { file, at: Date.now() });

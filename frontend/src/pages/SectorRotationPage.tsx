@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { eodBust, useEodTick } from "../hooks/useEodTick";
+import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
 import { useChart } from "../chart/ChartContext";
 import { PageHero } from "../components/PageHero";
 import { SectorLogo } from "../components/SectorIcon";
@@ -69,7 +69,7 @@ export function SectorRotationPage() {
 
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/rotation.json?${eodBust()}`, { cache: "no-cache" })
+    eodFetch(`rotation.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (!alive) return; if (j?.sectors) setData(j as Rotation); else if (!tick) setFailed(true); })
       .catch(() => { if (alive && !tick) setFailed(true); });

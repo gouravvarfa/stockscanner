@@ -34,3 +34,17 @@ export function useEodTick(): number {
 
 /** Cache-busting query for an end-of-day file: a new value on every read, so no cache layer can serve an old copy. */
 export const eodBust = () => `t=${Date.now()}`;
+
+/** 2026-12-16 (owner: "internet system par na ho toh bhi update ho"): the evening job runs in GitHub Actions and commits
+ *  /eod/*.json to main; they are read straight from GitHub (public repo, CORS open, ~5 min CDN cache), so a new day
+ *  shows without a site deploy. The copy shipped with the site (/eod/...) is the fallback. */
+const EOD_RAW = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/";
+export async function eodFetch(path: string, init?: RequestInit): Promise<Response> {
+  try {
+    const r = await fetch(EOD_RAW + path, init);
+    if (r.ok) return r;
+  } catch {
+    /* GitHub unreachable: use the site's copy */
+  }
+  return fetch(`/eod/${path}`, init);
+}

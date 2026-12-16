@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { eodBust, useEodTick } from "../hooks/useEodTick";
+import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
 import { useChart } from "../chart/ChartContext";
 
 /**
@@ -159,7 +159,7 @@ export function EventDays() {
   const tick = useEodTick();
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/events.json?${eodBust()}`, { cache: "no-cache" })
+    eodFetch(`events.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (!alive) return; if (j?.companies) setData(j as Events); else if (!tick) setFailed(true); })
       .catch(() => { if (alive && !tick) setFailed(true); });

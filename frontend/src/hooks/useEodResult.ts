@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { eodBust, useEodTick } from "./useEodTick";
+import { eodBust, eodFetch, useEodTick } from "./useEodTick";
 
 /**
  * End-of-day results built from NSE's daily bhavcopy (2026-11-23): Cup Breakout and Value Buy over every NSE stock,
@@ -14,7 +14,7 @@ export function useEodResult<T>(name: "cup" | "value_buy" | "setup"): (T & EodMe
   const tick = useEodTick();
   useEffect(() => {
     let alive = true;
-    fetch(`/eod/${name}.json?${eodBust()}`, { cache: "no-cache" })
+    eodFetch(`${name}.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (alive) setData((cur) => (j && j.data_as_of ? (j as T & EodMeta) : tick ? cur : null)); })
       .catch(() => { if (alive) setData((cur) => (tick ? cur : null)); });

@@ -1,0 +1,100 @@
+# NSE end-of-day job in the cloud (2026-12-16, owner: "internet system par na ho toh bhi update ho").
+# Same job as the laptop's evening task (python -m backend.eod daily): today's NSE bhavcopy, Cup / Value Buy / Setup /
+# Weekly / Rotation / Ratios / Events over every NSE stock, results committed to main as frontend/public/eod/*.json.
+# The site reads those files straight from GitHub, so no deploy is needed.
+# The day files (~400 MB) live in the Actions cache; when the cache is gone they are restored from the eod-data branch
+# (a compressed seed) and the missing days are downloaded again.
+name: NSE EOD
+
+on:
+  schedule:
+    - cron: "45 13 * * 1-5"   # 19:15 IST
+    - cron: "45 15 * * 1-5"   # 21:15 IST - only if the first run did not finish the day
+  workflow_dispatch:
+  push:                        # a change to this file runs it once (first run / test)
+    branches: [main]
+    paths: [".github/workflows/eod.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nse-eod
+  cancel-in-progress: false
+
+jobs:
+  eod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SCANNER_EOD_DIR: ${{ github.workspace }}/eoddata
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Already done today?
+        id: done
+        run: |
+          # done = the results on main already hold today's NSE close
+          if grep -q "\"data_as_of\": *\"$(date +%F)\"" frontend/public/eod/cup.json; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "today's results are already on main"
+          fi
+
+      - name: Restore day files (cache)
+        if: steps.done.outputs.skip != '1'
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: eoddata
+          key: eod-raw-${{ github.run_id }}
+          restore-keys: eod-raw-
+
+      - name: Restore day files (seed branch)
+        if: steps.done.outputs.skip != '1' && steps.cache.outputs.cache-matched-key == ''
+        run: |
+          git fetch --depth 1 origin eod-data
+          mkdir -p eoddata
+          git show origin/eod-data:parts.txt | while read -r p; do git show "origin/eod-data:$p"; done | xz -d | tar -x -C eoddata
+          ls eoddata
+
+      - uses: actions/setup-python@v5
+        if: steps.done.outputs.skip != '1'
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        if: steps.done.outputs.skip != '1'
+        run: pip install -q -r requirements.txt
+
+      - name: Run the evening scan
+        if: steps.done.outputs.skip != '1'
+        run: |
+          for try in 1 2; do
+            python -m backend.eod daily frontend/public/eod && exit 0
+            echo "scan failed (try $try)"; sleep 120
+          done
+          exit 1
+
+      - name: Save day files (cache)
+        if: always() && steps.done.outputs.skip != '1'
+        uses: actions/cache/save@v4
+        with:
+          path: eoddata
+          key: eod-raw-${{ github.run_id }}
+
+      - name: Commit results
+        if: steps.done.outputs.skip != '1'
+        run: |
+          git config user.name "NSE EOD bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/eod
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -q -m "NSE end-of-day scan results $(date +%F)"
+          for try in 1 2 3; do
+            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
+            sleep 30
+          done
+          exit 1

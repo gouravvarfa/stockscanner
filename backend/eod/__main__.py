@@ -20,8 +20,12 @@ def main() -> None:
         got = cache.fetch_range(today - dt.timedelta(days=int(years * 365.25) + 10), today)
     elif cmd == "daily":
         # the evening job: today's file, then the scan, results into the site's public folder
-        got = cache.fetch_range(today - dt.timedelta(days=10), today)
-        cache.fetch_index_range(today - dt.timedelta(days=10), today)
+        # 2026-12-16 (cloud job): from the last day already stored, so a gap of any length (data restored from an older
+        # copy, missed evenings) is filled - never less than the last 10 days
+        have = cache.days()
+        start = min(today - dt.timedelta(days=10), have[-1] if have else today - dt.timedelta(days=10))
+        got = cache.fetch_range(start, today)
+        cache.fetch_index_range(start, today)
         cache.refresh_symbol_changes(ROOT)
         from backend.eod import scan, store
         hist = store.build(ROOT)

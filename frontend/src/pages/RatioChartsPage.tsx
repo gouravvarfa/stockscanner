@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { eodBust, useEodTick } from "../hooks/useEodTick";
+import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
 import { PageHero } from "../components/PageHero";
 import { RatioChart } from "./ratio/RatioChart";
 import { analyse, fromMonthPacked, ratioOf, type Pt, type RatioAnalysis } from "./ratio/ratioMath";
@@ -127,7 +127,7 @@ export function RatioChartsPage() {
 
   const tick = useEodTick();
   useEffect(() => {
-    fetch(`/eod/ratios.json?${eodBust()}`, { cache: "no-cache" })
+    eodFetch(`ratios.json?${eodBust()}`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.presets) { setPresets(j.presets); setAsOf(j.data_as_of ?? ""); } else if (!tick) setPresets(null); })
       .catch(() => { if (!tick) setPresets(null); });
@@ -142,7 +142,7 @@ export function RatioChartsPage() {
     if (closes) return Promise.resolve(closes);
     if (!closesReq.current) {
       setLoadingCloses(true);
-      closesReq.current = fetch(`/eod/ratio_closes.json?d=${new Date().toISOString().slice(0, 10)}`, { cache: "no-cache" })
+      closesReq.current = eodFetch(`ratio_closes.json?d=${new Date().toISOString().slice(0, 10)}`, { cache: "no-cache" })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => (j?.symbols ?? {}) as Record<string, number[]>)
         .catch(() => ({}) as Record<string, number[]>)
