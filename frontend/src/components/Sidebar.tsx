@@ -36,6 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/ratio-charts", label: "Ratio Charts", icon: AngleIcon, tone: "#155e75" },
   { to: "/top-bottom", label: "Top Bottom Backtesting", icon: TrendIcon, tone: "#ea580c" },
   { to: "/breakout-15", label: "15-Min Breakout", icon: TrendIcon, tone: "#0284c7" },
+  { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" }, // 2026-12-17 owner: One Red backtest, every timeframe
   { to: "/gann-time", label: "Gann Square", icon: CalendarIcon, tone: "#0f5e9c" },
   { to: "/gann-angles", label: "Angle Projection", icon: AngleIcon, tone: "#4f46e5" },
   { to: "/numerology", label: "Numerology", icon: StarIcon, tone: "#b45309" }, // 2026-12-16 owner: "angel projection ke niche rakho"

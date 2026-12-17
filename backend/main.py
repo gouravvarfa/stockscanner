@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.api import angelone as angelone_api
 from backend.providers import angelone_client
 from backend.api import breakout15 as breakout15_api
+from backend.api import one_red as one_red_api
 from backend.api import chart as chart_api
 from backend.api import config as config_api
 from backend.api import history as history_api
@@ -101,6 +102,7 @@ app.include_router(gann_time_api.router)
 app.include_router(live_api.router)
 
 app.include_router(breakout15_api.router)
+app.include_router(one_red_api.router)
 app.include_router(range_analysis_api.router)
 app.include_router(sector_strength_api.router)
 

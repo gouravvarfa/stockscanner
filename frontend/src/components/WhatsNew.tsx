@@ -16,6 +16,16 @@ export type Release = { id: string; date: string; title: string; features: Featu
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-17b",
+    date: "17 Dec 2026",
+    title: "One Red backtest",
+    features: [
+      { tag: "New", title: "One Red backtest", text: "Two or more green candles, then one red: buy above the red high, stop at its low, target 1:2. Test it on Nifty or Bank Nifty for any dates.", to: "/one-red" },
+      { tag: "New", title: "Every timeframe", text: "1, 3, 5, 10, 15, 30 minute, 1 hour, daily and weekly. Minute timeframes are built from real 1-minute candles, so the order of entry, stop and target is exact.", to: "/one-red" },
+      { tag: "New", title: "Results in rupees", text: "Win %, points, rupees after costs at 1% risk on ₹1 crore, max drawdown, a year-by-year table, all intraday timeframes side by side and the full trade list (CSV).", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-17",
     date: "17 Dec 2026",
     title: "Numerology is here",
