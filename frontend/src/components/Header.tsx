@@ -5,6 +5,7 @@ import { MenuIcon, MoonIcon, SunIcon } from "./icons";
 import { ensureAngelOneConnected, getConnectionState, onConnectionChange } from "../services/angeloneAutoConnect";
 import { navTrail } from "./Sidebar";
 import { OPEN_QTY_CALC } from "./PositionCalc";
+import { OPEN_WHATS_NEW, useHasUnseen } from "./WhatsNew";
 
 function useConnectionState() {
   const [s, setS] = useState(getConnectionState());
@@ -55,6 +56,7 @@ export function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const [ist, setIst] = useState(getIstNow());
   const { theme, toggle } = useTheme();
   const { scanning } = useScan();
+  const unseen = useHasUnseen();
 
   useEffect(() => {
     const id = setInterval(() => setIst(getIstNow()), 30_000);
@@ -119,6 +121,18 @@ export function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
             <rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h4" />
           </svg>
           <span>Qty calc</span>
+        </button>
+        <button
+          type="button"
+          className="icon-button wn-btn"
+          onClick={() => window.dispatchEvent(new Event(OPEN_WHATS_NEW))}
+          title="What's new"
+          aria-label={unseen ? "What's new (new updates)" : "What's new"}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+          </svg>
+          {unseen && <span className="wn-dot" />}
         </button>
         <button
           className="icon-button header-desktop-only"

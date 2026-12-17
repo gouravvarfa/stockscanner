@@ -5,6 +5,7 @@ import { ChartDrawer } from "./chart/ChartDrawer";
 import { useChart } from "./chart/ChartContext";
 import { ActiveScansPanel } from "./components/ActiveScansPanel";
 import { PositionCalc } from "./components/PositionCalc";
+import { WhatsNew } from "./components/WhatsNew";
 import { NAV_ITEMS } from "./components/Sidebar";
 
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
@@ -90,6 +91,7 @@ export default function App() {
   return (
     <div className="app-shell">
       {updating && <div className="update-toast" role="status">Updating to the new version…</div>}
+      <WhatsNew hold={updating} />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="app-main">
         <Header
