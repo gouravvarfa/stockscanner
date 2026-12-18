@@ -64,6 +64,9 @@ SECTORS: list[dict[str, Any]] = [
     {"key": "consumer_durables", "tv": "NSE:NIFTY_CONSR_DURBL", "label": "Consumer Durables", "index": None, "file": NSE_ARCHIVES + "ind_niftyconsumerdurableslist.csv"},
     {"key": "defence", "tv": "NSE:NIFTY_IND_DEFENCE", "label": "Defence", "index": None, "file": NSE_ARCHIVES + "ind_niftyindiadefence_list.csv"},
     {"key": "chemicals", "tv": "NSE:NIFTY_CHEMICALS", "label": "Chemicals", "index": None, "file": NIFTY_INDICES + "ind_niftychemicals_list.csv"},
+    # 2026-12-18 (owner: "power sector nhi aaraha hai"): NSE's Nifty Power index only started in June 2026, so Power is
+    # the equal-weight line of every NSE "Power" industry stock (NTPC, POWERGRID, TATAPOWER...); no constituent file.
+    {"key": "power", "label": "Power", "index": None, "file": None},
 ]
 BENCHMARK_INDEX = "NIFTY"
 INDEX_HISTORY_DAYS = 1900   # ~5 years: enough for a monthly RSI(14), one Angel One request
@@ -122,6 +125,9 @@ async def load_constituents() -> tuple[dict[str, list[dict[str, str]]], str]:
     live = 0
     async with httpx.AsyncClient(timeout=12.0, headers={"User-Agent": _UA, "Accept": "text/csv,*/*"}) as client:
         for s in SECTORS:
+            if not s.get("file"):  # an industry-only sector: its stocks all come from the NSE industry tags
+                data[s["key"]] = snapshot["sectors"].get(s["key"], [])
+                continue
             try:
                 r = await client.get(s["file"])
                 r.raise_for_status()
@@ -131,8 +137,9 @@ async def load_constituents() -> tuple[dict[str, list[dict[str, str]]], str]:
                 logger.info("NSE constituents for %s not reachable (%s); using the snapshot", s["key"], exc)
                 data[s["key"]] = snapshot["sectors"].get(s["key"], [])
     data = add_industry_members(data)
-    source = f"NSE {today.isoformat()}" if live == len(SECTORS) else (
-        f"snapshot {snapshot['snapshot_date']}" if live == 0 else f"NSE {today.isoformat()} ({len(SECTORS) - live} from snapshot {snapshot['snapshot_date']})")
+    files = sum(1 for s in SECTORS if s.get("file"))
+    source = f"NSE {today.isoformat()}" if live == files else (
+        f"snapshot {snapshot['snapshot_date']}" if live == 0 else f"NSE {today.isoformat()} ({files - live} from snapshot {snapshot['snapshot_date']})")
     _constituents_cache.update({"date": today, "data": data, "source": source})
     return data, source
 

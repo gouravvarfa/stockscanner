@@ -12,13 +12,26 @@ import { useNavigate } from "react-router-dom";
  * icon per feature.
  */
 
-export type Icon = "book" | "pdf" | "lotus" | "chart" | "cloud" | "scan" | "cup" | "bell" | "grid" | "spark";
+export type Icon = "book" | "pdf" | "lotus" | "chart" | "cloud" | "scan" | "cup" | "bell" | "grid" | "spark" | "bolt" | "rotate";
 export type Feature = { title: string; text: string; to?: string; tag?: "New" | "Improved" | "Fixed"; icon?: Icon };
-export type Theme = "wine" | "ocean" | "forest" | "slate";
-export type Art = "numerology" | "chart" | "cloud" | "spark";
+export type Theme = "wine" | "ocean" | "forest" | "slate" | "amber";
+export type Art = "numerology" | "chart" | "cloud" | "spark" | "power";
 export type Release = { id: string; date: string; title: string; subtitle?: string; theme?: Theme; art?: Art; features: Feature[] };
 
 export const RELEASES: Release[] = [
+  {
+    id: "2026-12-18",
+    date: "18 Dec 2026",
+    title: "Power is now a sector",
+    subtitle: "NTPC, Power Grid, Tata Power, Adani Power, JSW Energy, NHPC and more — tracked as their own sector.",
+    theme: "amber",
+    art: "power",
+    features: [
+      { tag: "New", icon: "bolt", title: "Power sector", text: "All 23 NSE power-industry stocks as one sector. NSE's own Nifty Power index is only six months old, so the sector line is the equal-weight average of its stocks.", to: "/weekly-sectors" },
+      { tag: "New", icon: "rotate", title: "In Sector Rotation", text: "See whether Power is leading now, its year-by-year record and its steady leaders.", to: "/sector-rotation" },
+      { tag: "Improved", icon: "scan", title: "Strong-sector checks", text: "The evening scans now judge Power on its daily, weekly and monthly RSI like every other sector.", to: "/" },
+    ],
+  },
   {
     id: "2026-12-17.2",
     date: "17 Dec 2026",
@@ -65,6 +78,7 @@ const THEMES: Record<Theme, Record<string, string>> = {
   wine: { "--wn-a": "#6a2434", "--wn-b": "#3b1019", "--wn-hi": "#e9c27b", "--wn-btn": "#6a2434", "--wn-tile": "#f6e7e4", "--wn-ink": "#6a2434", "--wn-cream": "#fbf6ef" },
   ocean: { "--wn-a": "#0f4c6e", "--wn-b": "#0a2b40", "--wn-hi": "#8fd8c8", "--wn-btn": "#0f4c6e", "--wn-tile": "#e3f0f6", "--wn-ink": "#0f4c6e", "--wn-cream": "#f3f8fa" },
   forest: { "--wn-a": "#1d5a47", "--wn-b": "#0e3126", "--wn-hi": "#cfe6a8", "--wn-btn": "#1d5a47", "--wn-tile": "#e4f1ea", "--wn-ink": "#1d5a47", "--wn-cream": "#f4f8f4" },
+  amber: { "--wn-a": "#7a4a0c", "--wn-b": "#3a2205", "--wn-hi": "#f4c66a", "--wn-btn": "#7a4a0c", "--wn-tile": "#f8ecd6", "--wn-ink": "#7a4a0c", "--wn-cream": "#fcf7ee" },
   slate: { "--wn-a": "#1e3a5f", "--wn-b": "#0f1f35", "--wn-hi": "#9cc3f0", "--wn-btn": "#1e3a5f", "--wn-tile": "#e6edf6", "--wn-ink": "#1e3a5f", "--wn-cream": "#f5f7fa" },
 };
 
@@ -100,6 +114,8 @@ const ICONS: Record<Icon, ReactNode> = {
   cup: svg(<><path d="M3 7c1 7 4 10 9 10s8-3 9-10" /><path d="M17 9l3-3 1 4" /></>),
   bell: svg(<><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
   grid: svg(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" /></>),
+  bolt: svg(<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z" />),
+  rotate: svg(<><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4.5h-4.5" /><path d="M12 8v4l3 2" /></>),
   spark: svg(<><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>),
 };
 
@@ -120,6 +136,20 @@ function HeaderArt({ art }: { art: Art }) {
           return <ellipse key={i} cx={cx} cy={cy} rx="22" ry="8" transform={`rotate(${deg} ${cx} ${cy})`} className="wn-art-line wn-art-faint" />;
         })}
         <text x="80" y="97" textAnchor="middle" className="wn-art-big">9</text>
+      </svg>
+    );
+  }
+  if (art === "power") {
+    return (
+      <svg className="wn-art" viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="80" r="70" className="wn-art-line wn-art-faint" />
+        <circle cx="80" cy="80" r="52" className="wn-art-line wn-art-faint" />
+        <path d="M88 26L48 88h28l-6 46 42-64H82z" className="wn-art-fill" />
+        <path d="M88 26L48 88h28l-6 46 42-64H82z" className="wn-art-line" />
+        {[0, 60, 120, 180, 240, 300].map((d) => {
+          const a = (d * Math.PI) / 180;
+          return <line key={d} x1={80 + Math.cos(a) * 60} y1={80 + Math.sin(a) * 60} x2={80 + Math.cos(a) * 68} y2={80 + Math.sin(a) * 68} className="wn-art-line" />;
+        })}
       </svg>
     );
   }

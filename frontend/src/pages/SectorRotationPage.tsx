@@ -32,7 +32,7 @@ type Rotation = {
 const COLOR: Record<string, string> = {
   psu_bank: "#65a30d", bank: "#4d7c0f", fin_service: "#0f766e", realty: "#0891b2", infra: "#475569", pharma: "#2563eb",
   media: "#c2410c", capital_markets: "#0369a1", it: "#7c6fd6", auto: "#ca8a04", fmcg: "#1d4ed8", metal: "#334155",
-  energy: "#dc2626", pse: "#ea580c", oil_gas: "#78716c", consumer_durables: "#b45309", defence: "#166534", chemicals: "#db2777",
+  energy: "#dc2626", pse: "#ea580c", oil_gas: "#78716c", consumer_durables: "#b45309", defence: "#166534", chemicals: "#db2777", power: "#d97706",
 };
 // short names so every tile shows the whole name
 const SHORT: Record<string, string> = {

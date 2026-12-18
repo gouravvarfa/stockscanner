@@ -30,7 +30,7 @@ def main() -> None:
         from backend.eod import scan, store
         hist = store.build(ROOT)
         from backend.eod import sectors
-        info = sectors.classify(ROOT)
+        info = sectors.classify(ROOT, hist)
         cup, vb = scan.run(hist, sector_info=info)
         setup = scan.run_setup(hist, info)
         out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("frontend/public/eod")
@@ -61,7 +61,7 @@ def main() -> None:
         from backend.eod import scan, store
         hist = store.load(ROOT) if (ROOT / "history.pkl").exists() and "--rebuild" not in sys.argv else store.build(ROOT)
         from backend.eod import sectors
-        info = sectors.classify(ROOT)
+        info = sectors.classify(ROOT, hist)
         cup, vb = scan.run(hist, sector_info=info)
         setup = scan.run_setup(hist, info)
         out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "out"

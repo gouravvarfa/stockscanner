@@ -30,7 +30,7 @@ INDUSTRY_FILE = Path(__file__).resolve().parent.parent / "data" / "nse_industry.
 INDUSTRY_TO_SECTORS = {
     "Healthcare": ["pharma", "healthcare"], "Information Technology": ["it"], "Automobile and Auto Components": ["auto"],
     "Fast Moving Consumer Goods": ["fmcg"], "Metals & Mining": ["metal"], "Oil Gas & Consumable Fuels": ["oil_gas", "energy"],
-    "Power": ["energy"], "Realty": ["realty"], "Media Entertainment & Publication": ["media"], "Chemicals": ["chemicals"],
+    "Power": ["energy", "power"], "Realty": ["realty"], "Media Entertainment & Publication": ["media"], "Chemicals": ["chemicals"],
     "Consumer Durables": ["consumer_durables"], "Construction": ["infra"], "Construction Materials": ["infra"], "Capital Goods": ["infra"],
 }
 PSU_BANKS = {"SBIN", "PNB", "BANKBARODA", "CANBK", "UNIONBANK", "BANKINDIA", "INDIANB", "IOB", "UCOBANK", "CENTRALBK", "MAHABANK", "PSB"}
@@ -85,8 +85,28 @@ def load_index_closes(root: Path) -> dict[str, pd.Series]:
     return {k: pd.Series(v).sort_index() for k, v in rows.items() if v}
 
 
-def classify(root: Path) -> dict:
-    """{'sectors': [{key,label,rsi:{d,w,m},status}], 'members': {symbol: [{'key','label','status'}]}}"""
+def equal_weight_closes(symbols: set[str], store: dict[str, pd.DataFrame], years: int = 6) -> pd.Series | None:
+    """An index-like daily series (start 100) from the average daily return of `symbols` - for a sector that has no
+    NSE index with enough history (Power, 2026-12-18). A day counts once at least 3 of its stocks traded."""
+    rets = []
+    for sym in symbols:
+        df = store.get(sym)
+        if df is None or df.empty:
+            continue
+        c = df["close"].dropna()
+        c = c[c.index >= c.index[-1] - pd.Timedelta(days=int(years * 365.25))]
+        rets.append(c.pct_change().rename(sym))
+    if len(rets) < 3:
+        return None
+    r = pd.concat(rets, axis=1)
+    r = r[r.notna().sum(axis=1) >= 3].mean(axis=1).dropna()
+    return (1 + r).cumprod() * 100 if len(r) else None
+
+
+def classify(root: Path, store: dict[str, pd.DataFrame] | None = None) -> dict:
+    """{'sectors': [{key,label,rsi:{d,w,m},status}], 'members': {symbol: [{'key','label','status'}]}}
+    With `store` (the adjusted stock history), a sector without an NSE index series is judged on the equal-weight
+    line of its stocks."""
     from backend.services.sector_strength_service import SECTORS
 
     labels = {s["key"]: s["label"] for s in SECTORS}
@@ -94,6 +114,12 @@ def classify(root: Path) -> dict:
     closes = load_index_closes(root)
     snap = json.loads(CONSTITUENTS.read_text(encoding="utf-8")).get("sectors", {})
     extra = industry_members()
+    if store is not None:
+        for s in SECTORS:
+            if s["key"] not in closes:
+                ew = equal_weight_closes({m["symbol"] for m in snap.get(s["key"], [])} | set(extra.get(s["key"], [])), store)
+                if ew is not None:
+                    closes[s["key"]] = ew
     sectors, members = [], {}
     for key, ser in closes.items():
         monthly = ser.resample("ME").last()
