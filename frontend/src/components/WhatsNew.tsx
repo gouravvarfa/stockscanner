@@ -1,46 +1,57 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 /**
  * "What's new" announcement (2026-12-17, owner: "kuch new function add kare na ek proffesional pop aana chahiye ki yah
- * add hua hai screen par").
+ * add hua hai screen par"; 2026-12-18 restyled after the owner's reference: a themed header with an illustration, a
+ * subtitle, feature cards with icon tiles and arrow buttons, a soft wave and a "Got it" button with a tick).
  * When a release is added to the top of RELEASES, every device shows it once in a centred dialog (a bottom sheet on a
  * phone). The header's "What's new" button reopens it any time and carries a dot until the newest release is seen.
- * To announce a new feature: add an entry at the TOP of RELEASES with a new id (the date, plus a letter for a second
- * release on the same day).
+ * To announce a new feature: add an entry at the TOP of RELEASES with a new id, a theme that suits the feature and an
+ * icon per feature.
  */
 
-export type Feature = { title: string; text: string; to?: string; tag?: "New" | "Improved" | "Fixed" };
-export type Release = { id: string; date: string; title: string; features: Feature[] };
+export type Icon = "book" | "pdf" | "lotus" | "chart" | "cloud" | "scan" | "cup" | "bell" | "grid" | "spark";
+export type Feature = { title: string; text: string; to?: string; tag?: "New" | "Improved" | "Fixed"; icon?: Icon };
+export type Theme = "wine" | "ocean" | "forest" | "slate";
+export type Art = "numerology" | "chart" | "cloud" | "spark";
+export type Release = { id: string; date: string; title: string; subtitle?: string; theme?: Theme; art?: Art; features: Feature[] };
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-17",
+    id: "2026-12-17.2",
     date: "17 Dec 2026",
     title: "Numerology is here",
+    subtitle: "Your Life Path, core numbers, personal year and more — all from your date of birth and name.",
+    theme: "wine",
+    art: "numerology",
     features: [
-      { tag: "New", title: "Numerology page", text: "Your Life Path, Mulank, Bhagyank, name numbers, personal year, month and day, life stages and the Lo Shu grid — all from your date of birth and name.", to: "/numerology" },
-      { tag: "New", title: "Download a PDF report", text: "One button makes a full A4 report of all your numbers, profiles, cycles, Lo Shu grid and action plan. Choose \"Save as PDF\" in the print window.", to: "/numerology" },
-      { tag: "New", title: "A guide on every number", text: "Tap any number to read what it means in simple English — your personality, strengths, what to watch, affirmations and a daily plan.", to: "/numerology" },
-      { tag: "New", title: "Numerology and the market", text: "See which stocks' numbers match yours and which days suit you, with a 20-year test of whether numbers really move the market.", to: "/numerology" },
+      { tag: "New", icon: "book", title: "Numerology page", text: "Your Life Path, Mulank, Bhagyank, name numbers, personal year, month and day, life stages and the Lo Shu grid.", to: "/numerology" },
+      { tag: "New", icon: "pdf", title: "Download a PDF report", text: "One button makes a full A4 report of all your numbers, profiles, cycles, Lo Shu grid and action plan.", to: "/numerology" },
+      { tag: "New", icon: "lotus", title: "A guide on every number", text: "Tap any number to read what it means in simple English — personality, strengths, what to watch and a daily plan.", to: "/numerology" },
+      { tag: "New", icon: "chart", title: "Numerology and the market", text: "Which stocks' numbers match yours and which days suit you, with a 20-year test of whether numbers move the market.", to: "/numerology" },
     ],
   },
   {
     id: "2026-12-16",
     date: "16 Dec 2026",
     title: "Data that updates by itself",
+    theme: "ocean",
+    art: "cloud",
     features: [
-      { tag: "Improved", title: "Evening data from the cloud", text: "The end-of-day NSE data now updates every evening on its own, even when your computer is off." },
+      { tag: "Improved", icon: "cloud", title: "Evening data from the cloud", text: "The end-of-day NSE data now updates every evening on its own, even when your computer is off." },
     ],
   },
   {
     id: "2026-12-14",
     date: "14 Dec 2026",
     title: "Scans and Cup Breakout",
+    theme: "forest",
+    art: "chart",
     features: [
-      { tag: "Improved", title: "Scans run when you click", text: "A scan starts only from its button, and the weekly report updates once per weekly close — not again and again." },
-      { tag: "Fixed", title: "Cup Breakout: recent breakouts", text: "A stock shows as a Recent Breakout only while the price is still above the breakout level.", to: "/cup-breakout" },
+      { tag: "Improved", icon: "scan", title: "Scans run when you click", text: "A scan starts only from its button, and the weekly report updates once per weekly close — not again and again." },
+      { tag: "Fixed", icon: "cup", title: "Cup Breakout: recent breakouts", text: "A stock shows as a Recent Breakout only while the price is still above the breakout level.", to: "/cup-breakout" },
     ],
   },
 ];
@@ -48,6 +59,14 @@ export const RELEASES: Release[] = [
 export const OPEN_WHATS_NEW = "scanner:open-whats-new";
 const SEEN_KEY = "scanner.whatsNew.seen";
 const latest = RELEASES[0];
+
+/** Header colours per theme: deep → deeper background, a warm highlight, the button colour and a soft icon tile. */
+const THEMES: Record<Theme, Record<string, string>> = {
+  wine: { "--wn-a": "#6a2434", "--wn-b": "#3b1019", "--wn-hi": "#e9c27b", "--wn-btn": "#6a2434", "--wn-tile": "#f6e7e4", "--wn-ink": "#6a2434", "--wn-cream": "#fbf6ef" },
+  ocean: { "--wn-a": "#0f4c6e", "--wn-b": "#0a2b40", "--wn-hi": "#8fd8c8", "--wn-btn": "#0f4c6e", "--wn-tile": "#e3f0f6", "--wn-ink": "#0f4c6e", "--wn-cream": "#f3f8fa" },
+  forest: { "--wn-a": "#1d5a47", "--wn-b": "#0e3126", "--wn-hi": "#cfe6a8", "--wn-btn": "#1d5a47", "--wn-tile": "#e4f1ea", "--wn-ink": "#1d5a47", "--wn-cream": "#f4f8f4" },
+  slate: { "--wn-a": "#1e3a5f", "--wn-b": "#0f1f35", "--wn-hi": "#9cc3f0", "--wn-btn": "#1e3a5f", "--wn-tile": "#e6edf6", "--wn-ink": "#1e3a5f", "--wn-cream": "#f5f7fa" },
+};
 
 function readSeen(): string | null {
   try { return localStorage.getItem(SEEN_KEY); } catch { return null; }
@@ -68,10 +87,74 @@ export function useHasUnseen() {
   return unseen;
 }
 
-function Spark() {
+const svg = (children: ReactNode, size = 26) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+const ICONS: Record<Icon, ReactNode> = {
+  book: svg(<><path d="M3 5.5c2.8-1.2 5.8-1.2 9 .8 3.2-2 6.2-2 9-.8V19c-2.8-1.2-5.8-1.2-9 .8-3.2-2-6.2-2-9-.8z" /><path d="M12 6.3v13.5" /></>),
+  pdf: svg(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M8 12.5h5M8 15.5h3" /><rect x="11.5" y="15" width="8" height="5" rx="1.2" fill="currentColor" stroke="none" /><text x="15.5" y="18.9" textAnchor="middle" fontSize="3.6" fontWeight="700" fill="#fff" stroke="none">PDF</text></>),
+  lotus: svg(<><path d="M12 19c-3-2-4.5-5-4.5-8.5C9.5 11.5 11 13 12 15c1-2 2.5-3.5 4.5-4.5C16.5 14 15 17 12 19z" /><path d="M12 15c0-3.5.8-6.5 0-10-.8 3.5 0 6.5 0 10z" /><path d="M7.5 10.5C5 10.5 3.5 12 3 14c2.5 2.5 6 3.8 9 5M16.5 10.5c2.5 0 4 1.5 4.5 3.5-2.5 2.5-6 3.8-9 5" /></>),
+  chart: svg(<><path d="M4 19h16" /><path d="M6 15l4-4 3 3 5-6" /><path d="M15 8h3v3" /></>),
+  cloud: svg(<><path d="M7 18a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9H7z" /><path d="M12 11v5M9.8 13.8L12 16l2.2-2.2" /></>),
+  scan: svg(<><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><path d="M8 13l2.5 2.5L16 10" /></>),
+  cup: svg(<><path d="M3 7c1 7 4 10 9 10s8-3 9-10" /><path d="M17 9l3-3 1 4" /></>),
+  bell: svg(<><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
+  grid: svg(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" /></>),
+  spark: svg(<><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>),
+};
+
+/** The header illustration, drawn in the theme's highlight colour. */
+function HeaderArt({ art }: { art: Art }) {
+  if (art === "numerology") {
+    const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    return (
+      <svg className="wn-art" viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="80" r="72" className="wn-art-line" />
+        <circle cx="80" cy="80" r="52" className="wn-art-line wn-art-faint" />
+        {digits.map((d, i) => {
+          const a = (i / 9) * Math.PI * 2 - Math.PI / 2;
+          return <text key={d} x={80 + Math.cos(a) * 62} y={80 + Math.sin(a) * 62 + 3.5} textAnchor="middle" className="wn-art-digit">{d}</text>;
+        })}
+        {Array.from({ length: 8 }, (_, i) => {
+          const deg = (i / 8) * 360, a = (deg * Math.PI) / 180, cx = 80 + Math.cos(a) * 24, cy = 80 + Math.sin(a) * 24;
+          return <ellipse key={i} cx={cx} cy={cy} rx="22" ry="8" transform={`rotate(${deg} ${cx} ${cy})`} className="wn-art-line wn-art-faint" />;
+        })}
+        <text x="80" y="97" textAnchor="middle" className="wn-art-big">9</text>
+      </svg>
+    );
+  }
+  if (art === "chart") {
+    return (
+      <svg className="wn-art" viewBox="0 0 160 160" aria-hidden="true">
+        {[[30, 98, 120, 88, 126], [52, 92, 78, 70, 98], [74, 80, 94, 74, 104], [96, 90, 62, 54, 96], [118, 62, 44, 36, 70]].map(([x, o, c, h, l]) => (
+          <g key={x}><line x1={x} y1={h} x2={x} y2={l} className="wn-art-line" /><rect x={x - 7} y={Math.min(o, c)} width="14" height={Math.abs(o - c)} rx="2" className="wn-art-fill" /></g>
+        ))}
+        <path d="M22 128 C60 120 90 90 140 40" className="wn-art-line wn-art-faint" />
+      </svg>
+    );
+  }
+  if (art === "cloud") {
+    return (
+      <svg className="wn-art" viewBox="0 0 160 160" aria-hidden="true">
+        <path d="M48 104a22 22 0 0 1-3-43.8A30 30 0 0 1 103 50a25 25 0 0 1 5 54z" className="wn-art-line" />
+        <path d="M80 70v34M68 92l12 12 12-12" className="wn-art-line" />
+        <path d="M30 128h100" className="wn-art-line wn-art-faint" />
+      </svg>
+    );
+  }
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+    <svg className="wn-art" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" className="wn-art-line" />
+    </svg>
+  );
+}
+
+function Sparkles() {
+  return (
+    <svg className="wn-sparkles" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+      {[[20, 24, 5], [250, 18, 6], [210, 96, 4], [276, 70, 3.5], [140, 14, 3]].map(([x, y, r], i) => (
+        <path key={i} d={`M${x} ${y - r}L${x + r * 0.3} ${y - r * 0.3}L${x + r} ${y}L${x + r * 0.3} ${y + r * 0.3}L${x} ${y + r}L${x - r * 0.3} ${y + r * 0.3}L${x - r} ${y}L${x - r * 0.3} ${y - r * 0.3}Z`} />
+      ))}
     </svg>
   );
 }
@@ -102,30 +185,53 @@ export function WhatsNew({ hold = false }: { hold?: boolean }) {
   if (!open) return null;
   function close() { markSeen(); setOpen(false); }
   const go = (to: string) => { close(); navigate(to); };
+  const style = THEMES[latest.theme ?? "slate"] as CSSProperties;
 
   return createPortal(
     <div className="wn-overlay" onClick={close}>
-      <div className="wn-dialog" role="dialog" aria-modal="true" aria-labelledby="wn-title" onClick={(e) => e.stopPropagation()}>
+      <div className="wn-dialog" style={style} role="dialog" aria-modal="true" aria-labelledby="wn-title" onClick={(e) => e.stopPropagation()}>
         <div className="wn-head">
-          <span className="wn-icon"><Spark /></span>
-          <div>
-            <p className="wn-eyebrow">What's new · {latest.date}</p>
-            <h2 id="wn-title">{latest.title}</h2>
-          </div>
-          <button type="button" className="wn-x" onClick={close} aria-label="Close">×</button>
+          <Sparkles />
+          <HeaderArt art={latest.art ?? "spark"} />
+          <span className="wn-pill">{ICONS.spark} What's new — {latest.date}</span>
+          <h2 id="wn-title">{latest.title}</h2>
+          {latest.subtitle && <p className="wn-sub">{latest.subtitle}</p>}
+          <button type="button" className="wn-x" onClick={close} aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <svg className="wn-wave" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 26 C150 6 300 44 450 22 C520 12 570 14 600 18 L600 40 L0 40 Z" className="wn-wave-fill" />
+            <path d="M0 26 C150 6 300 44 450 22 C520 12 570 14 600 18" className="wn-wave-line" />
+          </svg>
         </div>
         <div className="wn-body">
           <ul className="wn-list">
-            {latest.features.map((f) => (
-              <li key={f.title}>
-                <div className="wn-item-top">
-                  {f.tag && <span className={`wn-tag wn-tag-${f.tag.toLowerCase()}`}>{f.tag}</span>}
-                  <b>{f.title}</b>
-                </div>
-                <p>{f.text}</p>
-                {f.to && <button type="button" className="wn-link" onClick={() => go(f.to!)}>Open →</button>}
-              </li>
-            ))}
+            {latest.features.map((f) => {
+              const inner = (
+                <>
+                  <span className="wn-tile">{ICONS[f.icon ?? "spark"]}</span>
+                  <span className="wn-card-text">
+                    <span className="wn-item-top">
+                      {f.tag && <span className={`wn-tag wn-tag-${f.tag.toLowerCase()}`}>{f.tag}</span>}
+                      <b>{f.title}</b>
+                    </span>
+                    <span className="wn-card-desc">{f.text}</span>
+                  </span>
+                  {f.to && (
+                    <span className="wn-go" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                    </span>
+                  )}
+                </>
+              );
+              return (
+                <li key={f.title}>
+                  {f.to
+                    ? <button type="button" className="wn-card wn-card-link" onClick={() => go(f.to!)}>{inner}</button>
+                    : <div className="wn-card">{inner}</div>}
+                </li>
+              );
+            })}
           </ul>
           {RELEASES.length > 1 && (
             <div className="wn-old">
@@ -142,8 +248,14 @@ export function WhatsNew({ hold = false }: { hold?: boolean }) {
           )}
         </div>
         <div className="wn-foot">
-          <span className="muted small">You can open this again from "What's new" at the top.</span>
-          <button type="button" className="primary-button" onClick={close}>Got it</button>
+          <span className="wn-foot-note">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+            You can open this again from "What's new" at the top.
+          </span>
+          <button type="button" className="wn-ok" onClick={close}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            Got it
+          </button>
         </div>
       </div>
     </div>,
