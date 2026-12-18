@@ -177,7 +177,7 @@ def test_api_run_status_and_downloads(monkeypatch):
     assert p.status_code == 200 and p.headers["content-type"] == "application/pdf" and p.content[:5] == b"%PDF-"
     x = c.post("/api/weekly-sectors/export", json=r)
     assert x.status_code == 200 and "weekly_sectors_" in x.headers["content-disposition"]
-    assert len(c.get("/api/weekly-sectors/sectors").json()) == 21
+    assert len(c.get("/api/weekly-sectors/sectors").json()) == 22  # + Power, 2026-12-18
 
 
 # ---- last week, rotation and breadth (2026-11-22) ----
