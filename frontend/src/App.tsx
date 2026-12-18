@@ -12,7 +12,7 @@ import { NAV_ITEMS } from "./components/Sidebar";
 const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
   "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/gann-time": "gann",
-  "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
+  "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/usd-inr": "rotation", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
   "/settings": "settings", "/numerology": "astro",
 };
 import { BottomNav } from "./components/BottomNav";
@@ -27,6 +27,7 @@ import { NumerologyPage } from "./pages/NumerologyPage";
 import { EventDaysPage } from "./pages/EventDaysPage";
 import { TopBottomScannerPage } from "./pages/TopBottomScannerPage";
 import { SectorRotationPage } from "./pages/SectorRotationPage";
+import { UsdInrPage } from "./pages/UsdInrPage";
 import { StockScanner } from "./pages/StockScanner";
 import { Strategies } from "./pages/Strategies";
 import { SystemOneBacktestPage } from "./pages/SystemOneBacktestPage";
@@ -65,7 +66,7 @@ export default function App() {
     const symbol = params.get("chart")?.trim();
     if (!symbol) return;
     openChart(symbol.toUpperCase(), {
-      strategy: "Weekly Sectors",
+      strategy: symbol.toUpperCase() === "USDINR" ? "USD/INR" : "Weekly Sectors",
       daily_rsi: null,
       weekly_rsi: null,
       monthly_rsi: null,
@@ -115,6 +116,7 @@ export default function App() {
             <Route path="/event-days" element={<EventDaysPage />} />
             <Route path="/top-bottom-scanner" element={<TopBottomScannerPage />} />
             <Route path="/sector-rotation" element={<SectorRotationPage />} />
+            <Route path="/usd-inr" element={<UsdInrPage />} />
             <Route path="/stocks" element={<StockScanner />} />
             <Route path="/breakout-15" element={<Breakout15Page />} />
             <Route path="/range-analysis" element={<RangeAnalysisPage />} />

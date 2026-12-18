@@ -17,6 +17,15 @@ import {
   ValueTagIcon,
 } from "./icons";
 
+/** USD/INR menu icon: two arrows, one each way (an exchange rate). */
+function CurrencyIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" />
+    </svg>
+  );
+}
+
 type NavItem = { to: string; label: string; end?: boolean; icon: typeof DashboardIcon; tone: string };
 
 // The menu (one flat list). Order set by the user (2026-11-23): Dashboard, Strategies, Cup Breakout, Value Buy, Weekly
@@ -31,6 +40,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/value-buy", label: "Value Buy", icon: ValueTagIcon, tone: "#0d9488" },
   { to: "/weekly-sectors", label: "Weekly Sectors", icon: TrendIcon, tone: "#16a34a" },
   { to: "/sector-rotation", label: "Sector Rotation", icon: HeatmapIcon, tone: "#0e7490" },
+  { to: "/usd-inr", label: "USD/INR", icon: CurrencyIcon, tone: "#2563eb" }, // 2026-12-18 owner: "side bar me alag se add karna"
   { to: "/heatmap", label: "Heatmap", icon: HeatmapIcon, tone: "#65a30d" },
   { to: "/range-analysis", label: "Range Analysis", icon: ChartBarIcon, tone: "#0891b2" },
   { to: "/ratio-charts", label: "Ratio Charts", icon: AngleIcon, tone: "#155e75" },

@@ -91,8 +91,12 @@ async def get_candles(angelone: AngelOneProvider, symbol: str, timeframe: str, l
         # resample_ohlcv's docstring).
         return resample_ohlcv(base_bars, rule, include_partial=True).dropna(subset=["open", "high", "low", "close"])
 
-    match = await angelone.resolve_equity(symbol)
-    if match is None:
+    if symbol.upper() in ("USDINR", "USD/INR", "USDINR FUT"):
+        # USD/INR chart (2026-12-18): the front-month CDS future, the closest live USD/INR price Angel One has.
+        match = await angelone.resolve_currency_future("USDINR")
+    else:
+        match = await angelone.resolve_equity(symbol)
+    if match is None and symbol.upper() not in ("USDINR", "USD/INR", "USDINR FUT"):
         # Not a stock: a sector index chart (Weekly Sectors opens e.g. "NIFTY PSU BANK"), by Angel One's exact
         # index name. Index candles have no volume.
         match = await angelone.resolve_index(symbol)

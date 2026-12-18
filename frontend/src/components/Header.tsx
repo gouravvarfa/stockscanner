@@ -6,6 +6,30 @@ import { ensureAngelOneConnected, getConnectionState, onConnectionChange } from 
 import { navTrail } from "./Sidebar";
 import { OPEN_QTY_CALC } from "./PositionCalc";
 import { OPEN_WHATS_NEW, useHasUnseen } from "./WhatsNew";
+import { useChart } from "../chart/ChartContext";
+
+// USD/INR chart (2026-12-18): one click opens the front-month USD/INR future in the chart drawer. When USD/INR rises
+// the Nifty has mostly fallen, and the other way round, so it sits in the header beside the market status.
+function UsdInrButton() {
+  const { openChart } = useChart();
+  return (
+    <button
+      type="button"
+      className="market-status qty-button header-desktop-only"
+      onClick={() => openChart("USDINR", {
+        strategy: "USD/INR", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null,
+        indicators: { rsi: true, volume: false, bollinger: false },
+      })}
+      title="USD/INR chart (front-month NSE currency future)"
+      aria-label="Open the USD/INR chart"
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" />
+      </svg>
+      <span>USD/INR</span>
+    </button>
+  );
+}
 
 function useConnectionState() {
   const [s, setS] = useState(getConnectionState());
@@ -110,6 +134,7 @@ export function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           <span>{open ? "Market Open" : "Market Closed"}</span>
           <span className="time">{timeLabel} (IST)</span>
         </div>
+        <UsdInrButton />
         <button
           type="button"
           className="market-status qty-button"

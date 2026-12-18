@@ -172,6 +172,9 @@ class AngelOneProvider:
     async def resolve_index(self, name: str) -> scrip_master.ScripMatch | None:
         return await scrip_master.resolve_index(name)
 
+    async def resolve_currency_future(self, name: str) -> scrip_master.ScripMatch | None:
+        return await scrip_master.resolve_currency_future(name)
+
     async def resolve_equity(self, symbol: str) -> scrip_master.ScripMatch | None:
         return await scrip_master.resolve_equity(symbol)
 

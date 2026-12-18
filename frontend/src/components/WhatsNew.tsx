@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-18.2",
+    date: "18 Dec 2026",
+    title: "USD/INR chart",
+    subtitle: "When USD/INR goes up the Nifty usually falls, and when it goes down the Nifty usually rises. Now you can watch both.",
+    theme: "slate",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "rotate", title: "USD/INR page in the menu", text: "USD/INR and the Nifty on one chart, how often they moved the opposite way, and every week side by side.", to: "/usd-inr" },
+      { tag: "New", icon: "chart", title: "Full USD/INR chart", text: "Daily, weekly and intraday candles with RSI, from the front-month NSE USD/INR future. Also one click away in the top bar.", to: "/?chart=USDINR" },
+    ],
+  },
+  {
     id: "2026-12-18",
     date: "18 Dec 2026",
     title: "Power is now a sector",

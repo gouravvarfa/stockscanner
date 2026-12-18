@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from dataclasses import dataclass
 
 import httpx
@@ -15,7 +16,7 @@ import httpx
 from backend.core.cache import cache
 
 SCRIP_MASTER_URL = "https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json"
-CACHE_KEY = "angelone:scrip_master:v6"  # v6: + MCX crude/natural gas/base metals for Gann (v5: BSE SENSEX futures)
+CACHE_KEY = "angelone:scrip_master:v7"  # v7: + CDS USD/INR futures for the USD/INR chart; v6: + MCX crude/natural gas/base metals for Gann (v5: BSE SENSEX futures)
 CACHE_TTL_SECONDS = 24 * 3600
 
 # NSE: equities ("") + indices ("AMXIDX"). NFO: stock futures ("FUTSTK") and
@@ -69,7 +70,40 @@ def _is_relevant(row: dict) -> bool:
         or _is_bse_index_future(row)
         or (row.get("exch_seg") == "MCX" and row.get("instrumenttype") in RELEVANT_MCX_TYPES
             and (row.get("name") in COMMODITY_POINT_VALUE or row.get("name") in GANN_MCX_COMMODITIES))
+        or _is_currency_future(row)
     )
+
+
+# USD/INR chart (2026-12-18): the monthly USD/INR futures on NSE's currency segment (CDS), e.g. "USDINR26DECFUT".
+# Weekly contracts ("USDINR26D24FUT") and options are left out; only a couple of dozen rows are kept.
+CURRENCY_FUTURES = {"USDINR"}
+_MONTHLY_CURRENCY_FUTURE = re.compile(r"[A-Z]{6}\d{2}[A-Z]{3}FUT")
+
+
+def _is_currency_future(row: dict) -> bool:
+    return (
+        row.get("exch_seg") == "CDS"
+        and row.get("name") in CURRENCY_FUTURES
+        and bool(_MONTHLY_CURRENCY_FUTURE.fullmatch(str(row.get("symbol", ""))))
+    )
+
+
+async def resolve_currency_future(name: str, today: "dt.date | None" = None) -> ScripMatch | None:
+    """name e.g. 'USDINR' -> the front-month CDS future (the one with the most trading), rolled to the next
+    month in the last 3 days before expiry. Angel One keeps no expired contracts, so this is the only series."""
+    import datetime as dt
+
+    today = today or dt.date.today()
+    rows = await _fetch_scrip_master()
+    live = sorted(
+        (row for row in rows if _is_currency_future(row) and row.get("name") == name
+         and _parse_expiry(row.get("expiry", "")).date() >= today),
+        key=lambda row: _parse_expiry(row.get("expiry", "")),
+    )
+    if not live:
+        return None
+    pick = live[1] if len(live) > 1 and (_parse_expiry(live[0]["expiry"]).date() - today).days < 3 else live[0]
+    return ScripMatch(token=pick["token"], trading_symbol=pick["symbol"], exch_seg="CDS")
 
 
 def _keep_relevant(obj: dict) -> dict | None:
