@@ -69,3 +69,32 @@ def test_scan_marks_strong_sector_and_writes_file(tmp_path):
     assert (tmp_path / "one_red.json").exists()
     assert p["signals"][0]["symbol"] == "X" and p["signals"][0]["strong_sector"] and p["signals"][0]["sector"] == "Pharma"
     assert p["strong_sectors"][0]["label"] == "Pharma"
+
+
+def test_leading_sector_from_weekly_report(tmp_path):
+    import json
+    up, px = rally()
+    df = frame(FLAT + up + [(px, px + 1, px - 3, px - 2)])
+    (tmp_path / "weekly.json").write_text(json.dumps({"sectors": [
+        {"key": "fmcg", "label": "FMCG", "quadrant": "Leading", "stocks": [{"symbol": "X"}]},
+        {"key": "it", "label": "IT", "quadrant": "Weakening", "stocks": [{"symbol": "X"}]}]}), encoding="utf-8")
+    p = s.write(tmp_path, {"X": df}, None)
+    r = p["signals"][0]
+    assert r["leading_sector"] and not r["strong_sector"] and r["sector"] == "FMCG"
+    assert p["leading_sectors"] == [{"key": "fmcg", "label": "FMCG"}]
+
+
+def test_weekly_one_red_after_a_big_weekly_rally():
+    # 60 quiet weeks, then 4 strong green weeks (+5 a week), then a red week
+    days, px = [], 100.0
+    for w in range(60):
+        days += [(100, 101, 99, 100.5), (100.5, 101, 99, 100)] * 2 + [(100, 101, 99, 100.2 if w % 2 else 99.8)]
+    for _ in range(4):
+        for _ in range(5):
+            days.append((px, px + 1.2, px - 0.2, px + 1))
+            px += 1
+    days += [(px, px + 0.5, px - 1, px - 0.8)] * 5
+    df = frame(days)
+    rows = s.scan_higher("X", df, df.index[-1])
+    wk = [r for r in rows if r["tf"] == "1w"]
+    assert wk and wk[0]["status"] == "new" and wk[0]["greens"] >= 3 and wk[0]["rally_pct"] >= 12

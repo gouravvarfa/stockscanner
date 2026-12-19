@@ -34,6 +34,7 @@ type NavItem = { to: string; label: string; end?: boolean; icon: typeof Dashboar
 // own colour for its icon tile and its active tint (see design.css).
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Setup Scanner", end: true, icon: DashboardIcon, tone: "#2563eb" },
+  { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" }, // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks 2nd in the menu (owner, 19 Dec 2026: "one red ko dusre number par lao")
   { to: "/top-bottom-scanner", label: "Top Bottom Scanner", icon: TrendIcon, tone: "#ea580c" },
   { to: "/strategies", label: "Backtesting", icon: TargetIcon, tone: "#0f766e" },
   { to: "/cup-breakout", label: "Cup Breakout", icon: SectorIcon, tone: "#ca8a04" },
@@ -46,7 +47,6 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/ratio-charts", label: "Ratio Charts", icon: AngleIcon, tone: "#155e75" },
   { to: "/top-bottom", label: "Top Bottom Backtesting", icon: TrendIcon, tone: "#ea580c" },
   { to: "/breakout-15", label: "15-Min Breakout", icon: TrendIcon, tone: "#0284c7" },
-  { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" }, // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks
   { to: "/gann-time", label: "Gann Square", icon: CalendarIcon, tone: "#0f5e9c" },
   { to: "/gann-angles", label: "Angle Projection", icon: AngleIcon, tone: "#4f46e5" },
   { to: "/numerology", label: "Numerology", icon: StarIcon, tone: "#b45309" }, // 2026-12-16 owner: "angel projection ke niche rakho"

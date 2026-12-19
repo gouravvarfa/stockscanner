@@ -10,59 +10,68 @@ import { useEodResult } from "../../hooks/useEodResult";
 type Base = {
   symbol: string; close: number; change_pct: number; rsi: number | null; above_sma20: boolean; rise_20d_pct: number;
   turnover_cr: number; greens: number; rally_from: string; rally_pct: number; a_group: boolean; strong_sector: boolean;
-  sector: string | null; fno?: boolean;
+  sector: string | null; fno?: boolean; leading_sector?: boolean;
 };
 type Signal = Base & {
   status: "new" | "waiting" | "triggered"; red_date: string; sessions_ago: number; red: [number, number, number, number];
-  entry: number; stop: number; risk_pct: number; rsi_at_red: number | null; triggered_on: string | null;
+  entry: number; stop: number; risk_pct: number; rsi_at_red: number | null; triggered_on: string | null; tf?: Tf;
 };
+type Tf = "1d" | "1w" | "1M";
 type Watch = Base & { day_high: number; day_low: number };
 type Payload = {
-  rules: { min_greens: number; min_move_pct: number; min_turnover_cr: number; min_price: number; lookback_sessions: number };
+  rules: { min_greens: number; min_move_pct: number; min_turnover_cr: number; min_price: number; lookback_sessions: number;
+    higher?: Record<"1w" | "1M", { min_move_pct: number; lookback: number }> };
   strong_sectors?: { key: string; label: string; rsi: { d: number | null; w: number | null; m: number | null } }[];
+  leading_sectors?: { key: string; label: string }[];
   signals: Signal[]; watch: Watch[];
 };
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (s: string) => `${Number(s.slice(8, 10))} ${MON[Number(s.slice(5, 7)) - 1]}`;
 const price = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const SECTOR_LABEL = { both: "Strong + Leading", strong: "Strong", leading: "Leading", any: "Any sector" } as const;
+const TF_LABEL = { all: "All", "1d": "Daily", "1w": "Weekly", "1M": "Monthly" } as const;
+const UNIT = { "1d": "session", "1w": "week", "1M": "month" } as const;
+const redLabel = (r: Signal) => r.tf === "1M" ? `${MON[Number(r.red_date.slice(5, 7)) - 1]} ${r.red_date.slice(0, 4)}` : r.tf === "1w" ? `Week to ${day(r.red_date)}` : day(r.red_date);
 const STATUS: Record<Signal["status"], { label: string; hint: string }> = {
   new: { label: "New red", hint: "The red candle came on the last session" },
   waiting: { label: "Waiting", hint: "Red came earlier; price has not gone above its high yet, and no second red closed" },
-  triggered: { label: "Entry today", hint: "Price went above the red high on the last session" },
+  triggered: { label: "Breakout", hint: "Price went above the red high on the last candle" },
 };
 
 export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => void }) {
   const data = useEodResult<Payload>("one_red");
-  const [strongOnly, setStrongOnly] = useState(true);
+  // owner, 19 Dec 2026: "strong sector", then "leading sector ke bhi lao"
+  const [sectors, setSectors] = useState<"both" | "strong" | "leading" | "any">("both");
   const [aGroup, setAGroup] = useState(false);
-  const [minRally, setMinRally] = useState(6);
+  // "badi rally me hi jaise glenmark": a big rally (10%+) by default
+  const [minRally, setMinRally] = useState(10);
+  // "one red weekly or monthly me bhi aye toh usse show karna"
+  const [tfPick, setTfPick] = useState<"all" | Tf>("all");
   const [minGreens, setMinGreens] = useState(3);
-  const [status, setStatus] = useState<"all" | Signal["status"]>("all");
   // owner, 19 Dec 2026: "f&o alag dikhenge or equity alag alag dikhe tab me"
-  const [market, setMarket] = useState<"fno" | "equity">("fno");
+  // "neuland wale bhi do": All (F&O and cash-only together) opens first
+  const [market, setMarket] = useState<"all" | "fno" | "equity">("all");
 
-  const inMarket = (r: Base) => (market === "fno") === !!r.fno;
-  const pass = (r: Base) => (!strongOnly || r.strong_sector) && (!aGroup || r.a_group) && r.rally_pct >= minRally && r.greens >= minGreens;
+  const inMarket = (r: Base) => market === "all" || (market === "fno") === !!r.fno;
+  const inSector = (r: Base) => sectors === "any" || (sectors === "strong" ? r.strong_sector
+    : sectors === "leading" ? !!r.leading_sector : r.strong_sector || !!r.leading_sector);
+  const pass = (r: Base) => inSector(r) && (!aGroup || r.a_group) && r.rally_pct >= minRally && r.greens >= minGreens;
   const keep = (r: Base) => inMarket(r) && pass(r);
   const marketCount = useMemo(() => {
-    const c = { fno: 0, equity: 0 };
-    for (const r of [...(data?.signals ?? []), ...(data?.watch ?? [])]) if (pass(r)) c[r.fno ? "fno" : "equity"]++;
+    const c = { all: 0, fno: 0, equity: 0 };
+    for (const r of [...(data?.signals ?? []), ...(data?.watch ?? [])]) if (pass(r)) { c.all++; c[r.fno ? "fno" : "equity"]++; }
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, strongOnly, aGroup, minRally, minGreens, market]);
-  const signals = useMemo(() => (data?.signals ?? []).filter((r) => keep(r) && (status === "all" || r.status === status)),
+  }, [data, sectors, aGroup, minRally, minGreens, market]);
+  const signals = useMemo(() => (data?.signals ?? []).filter((r) => keep(r) && (tfPick === "all" || (r.tf ?? "1d") === tfPick)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, strongOnly, aGroup, minRally, minGreens, status, market]);
+    [data, sectors, aGroup, minRally, minGreens, market, tfPick]);
+  const fresh = signals.filter((r) => r.status !== "triggered");
+  const broke = signals.filter((r) => r.status === "triggered");
   const watch = useMemo(() => (data?.watch ?? []).filter(keep),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, strongOnly, aGroup, minRally, minGreens, market]);
-  const counts = useMemo(() => {
-    const c = { all: 0, new: 0, waiting: 0, triggered: 0 };
-    for (const r of data?.signals ?? []) if (keep(r)) { c.all++; c[r.status]++; }
-    return c;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, strongOnly, aGroup, minRally, minGreens, market]);
+    [data, sectors, aGroup, minRally, minGreens, market]);
 
   if (data === undefined) return <div className="card state-block"><div className="state-title">Loading the scanner…</div></div>;
   if (data === null) {
@@ -75,116 +84,36 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   }
 
   const strong = data.strong_sectors ?? [];
+  const leading = data.leading_sectors ?? [];
   return (
     <>
       <div className="card">
         <div className="dash-card-head">
           <h2 style={{ margin: 0 }}>One Red scanner</h2>
-          <span className="muted small">Every NSE stock · daily candles to {day(data.data_as_of)} {data.data_as_of.slice(0, 4)} · updates every evening</span>
+          <span className="muted small">Every NSE stock · daily, weekly and monthly candles to {day(data.data_as_of)} {data.data_as_of.slice(0, 4)} · updates every evening</span>
         </div>
         <p className="muted small" style={{ margin: "8px 0 0" }}>
-          A rally of {data.rules.min_greens} or more green candles in a row (at least {data.rules.min_move_pct}% from its low to its high), then the
-          first red candle. Buy above the red high, stop at the red low. Stocks trading at least ₹{data.rules.min_turnover_cr} crore a day.
+          A big rally of {data.rules.min_greens} or more green candles in a row, then the first red candle. Buy above the red high, stop at the
+          red low. Stocks trading at least ₹{data.rules.min_turnover_cr} crore a day. Filters are at the bottom of the page.
         </p>
         <div className="aw-seg or-market" role="tablist" aria-label="F&O or equity">
-          <button type="button" role="tab" aria-selected={market === "fno"} className={market === "fno" ? "active" : ""} onClick={() => setMarket("fno")}>
-            F&amp;O stocks <span className="or-market-n">{marketCount.fno}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={market === "equity"} className={market === "equity" ? "active" : ""} onClick={() => setMarket("equity")}>
-            Equity (cash only) <span className="or-market-n">{marketCount.equity}</span>
-          </button>
+          {(["all", "fno", "equity"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={market === k} className={market === k ? "active" : ""} onClick={() => setMarket(k)}>
+              {k === "all" ? "All" : k === "fno" ? "F&O" : "Equity"} <span className="or-market-n">{marketCount[k]}</span>
+            </button>
+          ))}
         </div>
-        <div className="ors-filters ors-filters-run">
-          <span className="ors-filters-label">Show</span>
-          <button type="button" className={`ors-chip${strongOnly ? " on" : ""}`} aria-pressed={strongOnly} onClick={() => setStrongOnly(!strongOnly)}>
-            <span className="ors-check" aria-hidden="true">{strongOnly ? "✓" : ""}</span>Strong sectors only
-          </button>
-          <button type="button" className={`ors-chip${aGroup ? " on" : ""}`} aria-pressed={aGroup} onClick={() => setAGroup(!aGroup)}>
-            <span className="ors-check" aria-hidden="true">{aGroup ? "✓" : ""}</span>A Group only
-          </button>
-          <span className="ors-inline">Rally at least
-            <span className="aw-seg or-greens" role="radiogroup" aria-label="Rally at least">
-              {[6, 10, 15, 20].map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={minRally === v} className={minRally === v ? "active" : ""} onClick={() => setMinRally(v)}>{v}%</button>
-              ))}
-            </span>
-          </span>
-          <span className="ors-inline">Greens
-            <span className="aw-seg or-greens" role="radiogroup" aria-label="Green candles in the rally">
-              {[3, 4, 5, 6].map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={minGreens === v} className={minGreens === v ? "active" : ""} onClick={() => setMinGreens(v)}>{v}+</button>
-              ))}
-            </span>
-          </span>
-        </div>
-        {strongOnly && (
-          <p className="muted small" style={{ margin: "10px 0 0" }}>
-            {strong.length
-              ? <>Strong sectors today (daily, weekly and monthly RSI above 60): {strong.map((x) => x.label).join(", ")}.</>
-              : "No sector is strong today."}
-          </p>
-        )}
       </div>
 
-      <div className="card">
-        <div className="dash-card-head">
-          <h2 style={{ margin: 0 }}>One Red · {market === "fno" ? "F&O" : "Equity"} ({counts.all})</h2>
-          <div className="aw-seg" role="tablist" aria-label="Status" style={{ marginBottom: 0 }}>
-            {(["all", "new", "waiting", "triggered"] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={status === k} className={status === k ? "active" : ""} onClick={() => setStatus(k)}
-                title={k === "all" ? undefined : STATUS[k].hint}>
-                {k === "all" ? "All" : STATUS[k].label} {counts[k]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Stock</th><th>Status</th><th>Red candle</th><th className="num-cell">Greens</th><th className="num-cell">Rally</th>
-                <th className="num-cell">Entry above</th><th className="num-cell">Stop</th><th className="num-cell">Risk</th>
-                <th className="num-cell">RSI</th><th className="num-cell">₹ cr / day</th><th />
-              </tr>
-            </thead>
-            <tbody>
-              {signals.map((r) => (
-                <tr key={r.symbol}>
-                  <td>
-                    <b>{r.symbol}</b>{r.a_group && <span className="or-tag-a" title="A Group">A</span>}
-                    {r.sector && <div className="muted small">{r.sector}</div>}
-                  </td>
-                  <td><span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
-                    {r.status === "waiting" && <div className="muted small">{r.sessions_ago} session{r.sessions_ago > 1 ? "s" : ""} ago</div>}</td>
-                  <td>{day(r.red_date)}<div className="muted small">H {price(r.red[1])} · L {price(r.red[2])}</div></td>
-                  <td className="num-cell">{r.greens}</td>
-                  <td className="num-cell">+{r.rally_pct}%<div className="muted small">from {day(r.rally_from)}</div></td>
-                  <td className="num-cell"><b>{price(r.entry)}</b></td>
-                  <td className="num-cell">{price(r.stop)}</td>
-                  <td className="num-cell">{r.risk_pct.toFixed(1)}%</td>
-                  <td className="num-cell">{r.rsi_at_red == null ? "—" : r.rsi_at_red.toFixed(0)}</td>
-                  <td className="num-cell">{r.turnover_cr.toLocaleString("en-IN")}</td>
-                  <td><button type="button" className="ors-link" onClick={() => onBacktest(r.symbol)}>Backtest</button></td>
-                </tr>
-              ))}
-              {signals.length === 0 && <tr><td colSpan={11} className="muted">No One Red with these filters.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-        <p className="tb-config-hint" style={{ marginBottom: 0 }}>
-          A setup stays here until price goes above the red high (shown as &quot;Entry today&quot; on that day) or a second red candle closes first. End-of-day data, not advice — no orders are placed.
-        </p>
-      </div>
-
-      {/* the watch list at the bottom, in the action-list box style */}
+      {/* owner, 19 Dec 2026: "runing rally ko sabse uppar karo" - the running rallies come first, in the action-list box style */}
       <div className="card">
         <div className="act-top">
           <h2 style={{ margin: 0 }}>Rally running — waiting for the red</h2>
           <span className="muted small">These move to One Red the day a red candle comes.</span>
         </div>
         <div className="act-box act-watch">
-          <div className="act-head"><span className="act-name">Rallies to watch · {market === "fno" ? "F&O" : "Equity"}</span><span className="act-count">{watch.length}</span></div>
-          <p className="act-note">Green candles in a row up to the last session, biggest rally first.</p>
+          <div className="act-head"><span className="act-name">Rallies to watch{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"}</span><span className="act-count">{watch.length}</span></div>
+          <p className="act-note">Daily green candles in a row up to the last session, biggest rally first.</p>
           {watch.length === 0 ? <p className="act-empty">No rally with these filters.</p> : (
             <ul className="act-items or-watch-items">
               {watch.map((r) => (
@@ -198,6 +127,110 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           )}
         </div>
       </div>
+
+      {/* owner, 19 Dec 2026: "neuland jaise alag se dikhe kyoki abhi fresh hua hai or koi breakout nhi hua hai" */}
+      <div className="card">
+        <div className="dash-card-head">
+          <h2 style={{ margin: 0 }}>Fresh One Red — no breakout yet{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({fresh.length})</h2>
+          <span className="muted small">The red candle is in; price has not gone above its high yet. Buy only above the entry.</span>
+        </div>
+        <SignalTable rows={fresh} onBacktest={onBacktest} empty="No fresh One Red with these filters." />
+      </div>
+
+      <div className="card">
+        <div className="dash-card-head">
+          <h2 style={{ margin: 0 }}>Breakout{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({broke.length})</h2>
+          <span className="muted small">Price went above the red high on the last candle (today, this week or this month).</span>
+        </div>
+        <SignalTable rows={broke} onBacktest={onBacktest} empty="No breakout with these filters." />
+        <p className="tb-config-hint" style={{ marginBottom: 0 }}>
+          A fresh setup stays until price goes above the red high (it then shows under Breakout for that candle) or a second red candle closes first.
+          Weekly needs a rally of at least {data.rules.higher?.["1w"].min_move_pct ?? 12}%, monthly {data.rules.higher?.["1M"].min_move_pct ?? 20}%; this month's candle is still forming. End-of-day data, not advice — no orders are placed.
+        </p>
+      </div>
+
+      {/* owner, 19 Dec 2026: "isko proper align karke sabse niche" - the filters, one aligned row each, at the bottom */}
+      <div className="card">
+        <div className="dash-card-head"><h2 style={{ margin: 0 }}>Filters</h2></div>
+        <div className="or-filter-grid">
+            <span className="ors-row-label">Sectors</span>
+            <span className="aw-seg" role="radiogroup" aria-label="Sectors">
+              {([["both", "Strong + Leading"], ["strong", "Strong"], ["leading", "Leading"], ["any", "Any sector"]] as const).map(([v]) => v).map((v) => (
+                <button key={String(v)} type="button" role="radio" aria-checked={sectors === v} className={sectors === v ? "active" : ""} onClick={() => setSectors(v)}>{SECTOR_LABEL[v]}</button>
+              ))}
+            </span>
+            <span className="ors-row-label">Candles</span>
+            <span className="aw-seg" role="radiogroup" aria-label="Candles">
+              {(["all", "1d", "1w", "1M"] as const).map((v) => (
+                <button key={String(v)} type="button" role="radio" aria-checked={tfPick === v} className={tfPick === v ? "active" : ""} onClick={() => setTfPick(v)}>{TF_LABEL[v]}</button>
+              ))}
+            </span>
+            <span className="ors-row-label">Rally at least</span>
+            <span className="aw-seg" role="radiogroup" aria-label="Rally at least">
+              {[6, 10, 15, 20].map((v) => (
+                <button key={String(v)} type="button" role="radio" aria-checked={minRally === v} className={minRally === v ? "active" : ""} onClick={() => setMinRally(v)}>{v}%</button>
+              ))}
+            </span>
+            <span className="ors-row-label">Green candles</span>
+            <span className="aw-seg" role="radiogroup" aria-label="Green candles in the rally">
+              {[3, 4, 5, 6].map((v) => (
+                <button key={String(v)} type="button" role="radio" aria-checked={minGreens === v} className={minGreens === v ? "active" : ""} onClick={() => setMinGreens(v)}>{v}+</button>
+              ))}
+            </span>
+            <span className="ors-row-label">Group</span>
+            <span>
+              <button type="button" className={`ors-chip${aGroup ? " on" : ""}`} aria-pressed={aGroup} onClick={() => setAGroup(!aGroup)}>
+                <span className="ors-check" aria-hidden="true">{aGroup ? "✓" : ""}</span>A Group only
+              </button>
+            </span>
+        </div>
+        {sectors !== "any" && (
+          <p className="muted small" style={{ margin: "14px 0 0" }}>
+            {sectors !== "leading" && <>Strong (daily, weekly and monthly RSI above 60): {strong.length ? strong.map((x) => x.label).join(", ") : "none today"}.</>}
+            {sectors === "both" && " "}
+            {sectors !== "strong" && <>Leading this week (Weekly Sectors): {leading.length ? leading.map((x) => x.label).join(", ") : "none"}.</>}
+          </p>
+        )}
+      </div>
     </>
+  );
+}
+
+function SignalTable({ rows, onBacktest, empty }: { rows: Signal[]; onBacktest: (symbol: string) => void; empty: string }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Stock</th><th>Status</th><th>Red candle</th><th className="num-cell">Greens</th><th className="num-cell">Rally</th>
+            <th className="num-cell">Entry above</th><th className="num-cell">Stop</th><th className="num-cell">Risk</th>
+            <th className="num-cell">RSI</th><th className="num-cell">₹ cr / day</th><th />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={`${r.symbol}-${r.tf ?? "1d"}`}>
+              <td>
+                <b>{r.symbol}</b>{r.a_group && <span className="or-tag-a" title="A Group">A</span>}
+                {r.tf && r.tf !== "1d" && <span className="or-tag-tf">{TF_LABEL[r.tf]}</span>}
+                {r.sector && <div className="muted small">{r.sector}</div>}
+              </td>
+              <td><span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
+                {r.status === "waiting" && <div className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</div>}</td>
+              <td>{redLabel(r)}<div className="muted small">H {price(r.red[1])} · L {price(r.red[2])}</div></td>
+              <td className="num-cell">{r.greens}</td>
+              <td className="num-cell">+{r.rally_pct}%<div className="muted small">from {day(r.rally_from)}</div></td>
+              <td className="num-cell"><b>{price(r.entry)}</b></td>
+              <td className="num-cell">{price(r.stop)}</td>
+              <td className="num-cell">{r.risk_pct.toFixed(1)}%</td>
+              <td className="num-cell">{r.rsi_at_red == null ? "—" : r.rsi_at_red.toFixed(0)}</td>
+              <td className="num-cell">{r.turnover_cr.toLocaleString("en-IN")}</td>
+              <td><button type="button" className="ors-link" onClick={() => onBacktest(r.symbol)}>Backtest</button></td>
+            </tr>
+          ))}
+          {rows.length === 0 && <tr><td colSpan={11} className="muted">{empty}</td></tr>}
+        </tbody>
+      </table>
+    </div>
   );
 }
