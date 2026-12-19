@@ -116,14 +116,14 @@ export function OneRedPage() {
     <div className="page or-page">
       <PageHero
         tone="b15"
-        eyebrow={mode !== "index" ? "Backtest · any stock · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
+        eyebrow={mode === "backtest" ? "Backtest · any stock · 5 min to weekly" : mode === "stocks" ? "Backtest · Nifty 50 · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
         title="One Red"
         subtitle={mode !== "index"
           ? "Green candles, then one red candle. Buy above the red high, stop at its low, then trail the stop to 1.5R, 2R, 3R and on — no fixed target. ₹1 crore, 1% risk a trade."
           : "Two or more green candles, then one red candle. Buy when price goes above the red candle's high; stop at its low, target 1:2. Only another red candle closing first cancels it."}
         motif={<OneRedMotif />}
       >
-        <span className="hero-pill">{mode !== "index" ? "15 min · 1 hour · daily" : "1 min to weekly"}</span>
+        <span className="hero-pill">{mode === "backtest" ? "5 min to weekly · your own RSI" : mode === "stocks" ? "15 min · 1 hour · daily" : "1 min to weekly"}</span>
         <span className="hero-pill hero-pill-soft">Historical only — no orders placed</span>
       </PageHero>
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 
+from backend.strategies.one_red import stock_report as r
 from backend.strategies.one_red import stocks as s
 
 D = dt.datetime(2026, 3, 2, 9, 15)
@@ -96,7 +97,7 @@ def test_every_filter_combination_is_tested():
     assert keys[0] == "none" and "rsi+sma+minstop+max3+zones" in keys
 
 
-def test_stock_run_api_downloads_tests_and_returns_trades(monkeypatch):
+def test_stock_run_api_tests_every_timeframe(monkeypatch):
     import asyncio
 
     from backend.api import one_red as api
@@ -105,6 +106,7 @@ def test_stock_run_api_downloads_tests_and_returns_trades(monkeypatch):
     day = [["2026-03-02T%s:00+05:30" % t, o, h, l, c, 0] for t, o, h, l, c in [
         ("09:15", 100, 102, 99, 101), ("09:30", 101, 103, 100, 100.5), ("09:45", 100.5, 104, 100.4, 103.8),
         ("10:00", 104, 108, 103.9, 107.9), ("10:15", 107.9, 108.1, 107, 107.2)]]
+    asked = []
 
     class Prov:
         async def resolve_equity(self, s):
@@ -114,15 +116,53 @@ def test_stock_run_api_downloads_tests_and_returns_trades(monkeypatch):
             return object()
 
     async def candles(session, exch, token, interval, a, b):
-        return day
+        asked.append(interval)
+        return day if interval == "FIFTEEN_MINUTE" else []
 
     monkeypatch.setattr(api.provider_factory, "get_angelone_provider", lambda: Prov())
     monkeypatch.setattr(api.angelone_client, "get_candle_data", candles)
+    monkeypatch.setattr(api, "CHUNK_DELAY_SECONDS", 0)
     api._stock_cache.clear()
-    req = api.StockRunRequest(symbol="ABC", timeframe="15m", from_date=dt.date(2026, 3, 1), to_date=dt.date(2026, 3, 3))
+    req = api.StockRunRequest(symbol="ABC", from_date=dt.date(2026, 3, 1), to_date=dt.date(2026, 3, 3))
     api._jobs["t1"] = {"id": "t1", "state": "running"}
     asyncio.run(api._run_stock("t1", req))
     assert api._jobs["t1"]["state"] == "done", api._jobs["t1"]
-    r = api._stock_results["t1"]
+    assert set(asked) == {"FIVE_MINUTE", "FIFTEEN_MINUTE", "ONE_DAY"}
+    table = asyncio.run(api.get_stock_result("t1"))
+    assert [r["timeframe"] for r in table["runs"]] == ["5m", "15m", "30m", "1h", "1d", "1w"]
+    assert "error" in table["runs"][0] and "candles" not in table["runs"][1]
+    r = asyncio.run(api.get_stock_timeframe("t1", "15m"))
     assert r["summary"]["trades"] == 1 and r["trades"][0]["reason"] == "TRAIL"
     assert len(r["candles"]) == 5 and r["candles"][0][:5] == ["2026-03-02T09:15", 100, 102, 99, 101]
+    assert asyncio.run(api.get_stock_timeframe("t1", "30m"))["bars"] == 3
+
+    # an RSI rule that can never hold (no RSI on 5 candles) leaves no trade
+    req.rsi_rules = [api.RsiRule(timeframe="1w", low=60, high=100)]
+    api._jobs["t2"] = {"id": "t2", "state": "running"}
+    asyncio.run(api._run_stock("t2", req))
+    assert asyncio.run(api.get_stock_timeframe("t2", "15m"))["summary"]["trades"] == 0
+
+
+def test_rsi_of_another_timeframe_is_live_at_each_close():
+    # 40 weeks of daily candles rising, then the RSI of the same timeframe must equal rsi14 on its own closes
+    days = [dt.datetime(2026, 1, 5, 9, 15) + dt.timedelta(days=i) for i in range(280)]
+    daily = [(d, 100 + i * 0.5 + (i % 3), 101 + i * 0.5 + (i % 3), 99 + i * 0.5, 100.5 + i * 0.5 + (i % 4) - 1.5) for i, d in enumerate(days)]
+    same = r.rsi_at(daily, "1d", daily, "1d")
+    own = s.rsi14([b[4] for b in daily])
+    assert all(a is None or abs(a - b) < 1e-9 for a, b in zip(same, own)) and same[20] is not None
+    weekly = r.group_days(daily, "1w")
+    w = r.rsi_at(daily, "1d", weekly, "1w")
+    # on the last day of each week the live weekly RSI is that weekly candle's own RSI; before that it moves with price
+    wr = s.rsi14([b[4] for b in weekly])
+    ends = [i for i in range(len(daily)) if i == len(daily) - 1 or daily[i][0].isocalendar()[1] != daily[i + 1][0].isocalendar()[1]]
+    assert len(ends) == len(weekly)
+    for k in range(16, len(weekly)):
+        assert abs(w[ends[k]] - wr[k]) < 1e-9
+    assert w[ends[16] + 1] != w[ends[16] + 2]
+    assert len(r.group_days(daily, "1M")) == 10
+
+
+def test_30_minute_candles_are_anchored_at_0915():
+    b15 = [(dt.datetime(2026, 3, 2, 9, 15) + dt.timedelta(minutes=15 * i), 1, 2, 0.5, 1.5) for i in range(25)]
+    h = r.resample(b15, 30)
+    assert [b[0].strftime("%H:%M") for b in h][:2] == ["09:15", "09:45"] and h[-1][0].strftime("%H:%M") == "15:15"

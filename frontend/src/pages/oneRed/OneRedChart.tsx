@@ -18,7 +18,7 @@ const toTime = (iso: string, intraday: boolean): Time =>
   intraday ? (Math.floor(Date.parse(`${iso.slice(0, 16)}:00Z`) / 1000) as UTCTimestamp) : (iso.slice(0, 10) as Time);
 
 export function OneRedChart({ result, focus }: { result: StockResult; focus: StockTrade | null }) {
-  const intraday = result.timeframe !== "1d";
+  const intraday = result.timeframe !== "1d" && result.timeframe !== "1w";
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);

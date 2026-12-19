@@ -68,11 +68,15 @@ export function tradesCsv(r: OneRedResult): string {
 
 // ---- One Red on one stock (2026-12-19) ----------------------------------------------------------------------------
 
-export type StockTf = "15m" | "1h" | "1d";
+export type StockTf = "5m" | "15m" | "30m" | "1h" | "1d" | "1w";
+export type RsiTf = "same" | StockTf | "1M";
+
+/** RSI(14) of any timeframe must be between low and high at the red candle's close. */
+export interface RsiRule { timeframe: RsiTf; low: number; high: number }
 
 export interface StockRunSettings {
-  rsi: boolean; above_sma20: boolean; min_stop_pct: number; max_per_day: number | null; time_zones: boolean;
-  capital: number; risk_pct: number; slippage_pct: number;
+  rsi_rules: RsiRule[]; above_sma20: boolean; min_stop: boolean; min_stop_pcts: Partial<Record<StockTf, number>>;
+  max_per_day: number | null; time_zones: boolean; capital: number; risk_pct: number; slippage_pct: number;
 }
 
 export interface StockTrade {
@@ -88,8 +92,12 @@ export interface StockSummary {
 
 export interface StockPart { trades: number; win_rate: number | null; avg_r: number | null; net: number; max_drawdown: number }
 
+/** One timeframe's line in the comparison table. */
+export interface StockTfRow { timeframe: StockTf; from?: string; to?: string; bars?: number; summary?: StockSummary; error?: string }
+export interface StockRunTable { symbol: string; generated_at: string; params: { rsi_rules: RsiRule[] }; runs: StockTfRow[] }
+
 export interface StockResult {
-  symbol: string; timeframe: StockTf; from: string; to: string; generated_at: string; bars: number; split_date: string;
+  symbol: string; timeframe: StockTf; from: string; to: string; bars: number; split_date: string;
   skipped: { capital: number; max_per_day: number };
   summary: StockSummary; halves: (StockPart & { half: string })[]; years: (StockPart & { year: number })[]; trades: StockTrade[];
   /** [time, open, high, low, close, sma20, rsi14] per candle */
@@ -97,10 +105,12 @@ export interface StockResult {
 }
 
 export const oneRedStockApi = {
-  start: (symbol: string, timeframe: StockTf, from_date: string, to_date: string, s: StockRunSettings) =>
-    request<OneRedJob>("/api/one-red/stock-runs", { method: "POST", body: JSON.stringify({ symbol, timeframe, from_date, to_date, ...s }) }),
-  job: (id: string) => request<OneRedJob>(`/api/one-red/runs/${id}`),
-  result: (id: string) => request<StockResult>(`/api/one-red/stock-results/${id}`),
+  /** from_date null = the full history of each timeframe (3 years intraday, 15 years daily / weekly). */
+  start: (symbol: string, from_date: string | null, to_date: string, s: StockRunSettings) =>
+    request<OneRedJob>("/api/one-red/stock-runs", { method: "POST", body: JSON.stringify({ symbol, from_date, to_date, ...s }) }),
+  job: (id: string) => request<OneRedJob & { label?: string }>(`/api/one-red/runs/${id}`),
+  table: (id: string) => request<StockRunTable>(`/api/one-red/stock-results/${id}`),
+  result: (id: string, tf: StockTf) => request<StockResult>(`/api/one-red/stock-results/${id}/${tf}`),
 };
 
 export function stockTradesCsv(r: StockResult): string {

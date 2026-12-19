@@ -176,23 +176,35 @@ async def get_result(symbol: str) -> dict:
 
 from backend.strategies.one_red import stock_report, stocks  # noqa: E402
 
-STOCK_TFS = ("15m", "1h", "1d")
-STOCK_CHUNK_DAYS = {"FIFTEEN_MINUTE": 150, "ONE_DAY": 1000}
-STOCK_MAX_DAYS = {"FIFTEEN_MINUTE": 3 * 366, "ONE_DAY": 15 * 366}
+# Every timeframe in one run (owner, 19 Dec 2026: "one red me stock me bhi sare time frame ka ho"). Three downloads
+# feed them all: 5-minute candles, 15-minute candles (also 30 minute and 1 hour) and daily (also weekly / monthly).
+STOCK_TFS = ("5m", "15m", "30m", "1h", "1d", "1w")
+RSI_TFS = ("same", "5m", "15m", "30m", "1h", "1d", "1w", "1M")
+BASE_OF = {"5m": "FIVE_MINUTE", "15m": "FIFTEEN_MINUTE", "30m": "FIFTEEN_MINUTE", "1h": "FIFTEEN_MINUTE",
+           "1d": "ONE_DAY", "1w": "ONE_DAY", "1M": "ONE_DAY"}
+BASE_LABEL = {"FIVE_MINUTE": "5 minute", "FIFTEEN_MINUTE": "15 minute", "ONE_DAY": "daily"}
+STOCK_CHUNK_DAYS = {"FIVE_MINUTE": 90, "FIFTEEN_MINUTE": 180, "ONE_DAY": 1800}  # Angel One allows 100 / 200 / 2000
+STOCK_YEARS = {"FIVE_MINUTE": 3, "FIFTEEN_MINUTE": 3, "ONE_DAY": 15}  # the full history each run goes back
 _stock_results: "OrderedDict[str, dict]" = OrderedDict()
 _stock_cache: dict[tuple[str, str], tuple[dt.date, dt.date, list]] = {}
 
 
+class RsiRule(BaseModel):
+    """RSI(14) of any timeframe must be inside [low, high] at the red candle's close."""
+    timeframe: str = "same"
+    low: float = Field(0.0, ge=0, le=100)
+    high: float = Field(100.0, ge=0, le=100)
+
+
 class StockRunRequest(BaseModel):
     symbol: str
-    timeframe: str = "15m"
-    from_date: dt.date
+    from_date: dt.date | None = None  # None = the full history of each timeframe
     to_date: dt.date
-    rsi: bool = False  # (a) RSI(14) 58-65 at the red candle
-    rsi_low: float = Field(58.0, ge=0, le=100)
-    rsi_high: float = Field(65.0, ge=0, le=100)
+    timeframes: list[str] = list(STOCK_TFS)
+    rsi_rules: list[RsiRule] = Field(default_factory=list, max_length=6)
     above_sma20: bool = False  # (b)
-    min_stop_pct: float = Field(0.0, ge=0, le=20)  # (c) 0 = off
+    min_stop: bool = False  # (c), at MIN_STOP_PCT of each timeframe unless min_stop_pcts says otherwise
+    min_stop_pcts: dict[str, float] = Field(default_factory=dict)
     max_per_day: int | None = Field(None, ge=1, le=50)  # (d)
     time_zones: bool = False  # (e) intraday only
     capital: float = Field(1e7, gt=0)
@@ -200,8 +212,18 @@ class StockRunRequest(BaseModel):
     slippage_pct: float = Field(0.05, ge=0, le=2)
 
 
-def stock_interval(tf: str) -> str:
-    return "ONE_DAY" if tf == "1d" else "FIFTEEN_MINUTE"
+def base_start(base: str, req: StockRunRequest) -> dt.date:
+    """First day tested: the full history, or the chosen From date if later."""
+    full = req.to_date - dt.timedelta(days=STOCK_YEARS[base] * 365)
+    return max(full, req.from_date) if req.from_date else full
+
+
+def download_start(base: str, req: StockRunRequest) -> dt.date:
+    """A From date later than the full history still downloads earlier candles, so RSI and the 20 SMA (and a monthly
+    RSI's 15 months) are warmed up on the first day tested."""
+    full = req.to_date - dt.timedelta(days=STOCK_YEARS[base] * 365)
+    warm = dt.timedelta(days=3 * 365 if base == "ONE_DAY" else 20)
+    return max(full, base_start(base, req) - warm)
 
 
 async def _download_stock(job: dict, symbol: str, interval: str, start: dt.date, end: dt.date) -> list:
@@ -217,7 +239,7 @@ async def _download_stock(job: dict, symbol: str, interval: str, start: dt.date,
         last = min(cur + dt.timedelta(days=STOCK_CHUNK_DAYS[interval] - 1), end)
         plan.append((dt.datetime.combine(cur, dt.time(9, 15)), dt.datetime.combine(last, dt.time(15, 30))))
         cur = last + dt.timedelta(days=1)
-    job.update(phase="downloading", done=0, total=len(plan))
+    job.update(phase="downloading", label=BASE_LABEL[interval], done=0, total=len(plan))
     for n, (a, b) in enumerate(plan, 1):
         if n > 1:
             await asyncio.sleep(CHUNK_DELAY_SECONDS)
@@ -236,49 +258,80 @@ async def _download_stock(job: dict, symbol: str, interval: str, start: dt.date,
     if interval == "ONE_DAY":
         bars = [(dt.datetime.combine(b[0].date(), dt.time(9, 15)), *b[1:]) for b in bars]
     bars = stock_report.adjust_splits(bars)  # Angel One candles are not split / bonus adjusted
-    while len(_stock_cache) >= 4:
+    while len(_stock_cache) >= 6:
         _stock_cache.pop(next(iter(_stock_cache)))
     _stock_cache[(symbol, interval)] = (start, end, bars)
     return bars
 
 
+def series(tf: str, bases: dict[str, list]) -> list:
+    """Candles of one timeframe, built from its download."""
+    raw = bases.get(BASE_OF[tf]) or []
+    if tf in ("30m", "1h"):
+        return stock_report.resample(raw, stock_report.TF_MINUTES[tf])
+    if tf in ("1w", "1M"):
+        return stock_report.group_days(raw, tf)
+    return raw
+
+
+def _test_tf(req: StockRunRequest, tf: str, full: list, bases: dict[str, list]) -> dict:
+    start = base_start(BASE_OF[tf], req)
+    data = full
+    gates = []
+    for rule in req.rsi_rules:
+        other = tf if rule.timeframe == "same" else rule.timeframe
+        vals = stocks.rsi14([b[4] for b in data]) if other == tf else stock_report.rsi_at(data, tf, series(other, bases), other)
+        gates.append((vals, rule.low, rule.high))  # on `full`: run_stock below walks the same list
+    intraday = tf in stock_report.TF_MINUTES
+    p = stocks.Params(
+        intraday=intraday, capital=req.capital, risk_pct=req.risk_pct, slippage_pct=req.slippage_pct, rsi_gates=gates,
+        above_sma20=req.above_sma20,
+        min_stop_pct=req.min_stop_pcts.get(tf, stock_report.MIN_STOP_PCT[tf]) if req.min_stop else 0.0,
+        max_per_day=req.max_per_day, time_zones=req.time_zones and intraday)
+    raw = [t for t in stocks.run_stock(req.symbol, full, p) if t.setup_time.date() >= start]
+    taken, skipped = stocks.portfolio(raw, p)
+    data = [b for b in full if b[0].date() >= start]
+    mid = data[0][0] + (data[-1][0] - data[0][0]) / 2
+    halves = []
+    for name, part in (("First half", [t for t in taken if t.entry_time < mid]), ("Second half", [t for t in taken if t.entry_time >= mid])):
+        sm = stocks.summarize(part)
+        halves.append({"half": name, **{k: sm[k] for k in ("trades", "win_rate", "avg_r", "net", "max_drawdown")}})
+    years: dict[int, list] = {}
+    for t in taken:
+        years.setdefault(t.entry_time.year, []).append(t)
+    return {
+        "symbol": req.symbol, "timeframe": tf, "from": data[0][0].date().isoformat(), "to": data[-1][0].date().isoformat(),
+        "bars": len(data), "skipped": skipped, "split_date": mid.date().isoformat(),
+        "summary": stocks.summarize(taken), "halves": halves,
+        "years": [{"year": y, **{k: v for k, v in stocks.summarize(ts).items() if k in ("trades", "win_rate", "avg_r", "net", "max_drawdown")}}
+                  for y, ts in sorted(years.items())],
+        "trades": [t.as_dict() for t in taken],
+    }
+
+
 async def _run_stock(job_id: str, req: StockRunRequest) -> None:
     job = _jobs[job_id]
     try:
-        data = await _download_stock(job, req.symbol, stock_interval(req.timeframe), req.from_date, req.to_date)
-        if not data:
-            raise RuntimeError("Angel One returned no candles for this range")
-        if req.timeframe == "1h":
-            data = stock_report.hourly(data)
+        need = {BASE_OF[tf] for tf in req.timeframes}
+        need |= {BASE_OF[r.timeframe] for r in req.rsi_rules if r.timeframe != "same"}
+        bases: dict[str, list] = {}
+        for base in ("ONE_DAY", "FIFTEEN_MINUTE", "FIVE_MINUTE"):
+            if base in need:
+                bases[base] = await _download_stock(job, req.symbol, base, download_start(base, req), req.to_date)
         job.update(phase="testing")
-        p = stocks.Params(
-            intraday=req.timeframe != "1d", capital=req.capital, risk_pct=req.risk_pct, slippage_pct=req.slippage_pct,
-            rsi_band=(req.rsi_low, req.rsi_high) if req.rsi else None, above_sma20=req.above_sma20,
-            min_stop_pct=req.min_stop_pct, max_per_day=req.max_per_day,
-            time_zones=req.time_zones and req.timeframe != "1d")
-        raw = await asyncio.to_thread(stocks.run_stock, req.symbol, data, p)
-        taken, skipped = stocks.portfolio(raw, p)
-        mid = data[0][0] + (data[-1][0] - data[0][0]) / 2
-        halves = []
-        for name, part in (("First half", [t for t in taken if t.entry_time < mid]), ("Second half", [t for t in taken if t.entry_time >= mid])):
-            sm = stocks.summarize(part)
-            halves.append({"half": name, **{k: sm[k] for k in ("trades", "win_rate", "avg_r", "net", "max_drawdown")}})
-        years: dict[int, list] = {}
-        for t in taken:
-            years.setdefault(t.entry_time.year, []).append(t)
+        runs: dict[str, dict] = {}
+        for tf in req.timeframes:
+            data = series(tf, bases)
+            if sum(b[0].date() >= base_start(BASE_OF[tf], req) for b in data) < 2:
+                runs[tf] = {"timeframe": tf, "error": "No candles from Angel One for this timeframe"}
+                continue
+            runs[tf] = await asyncio.to_thread(_test_tf, req, tf, data, bases)
+            runs[tf]["_data"] = [b for b in data if b[0].date() >= base_start(BASE_OF[tf], req)]  # chart candles are built when that timeframe is opened
         _stock_results[job_id] = {
-            "symbol": req.symbol, "timeframe": req.timeframe, "from": req.from_date.isoformat(), "to": req.to_date.isoformat(),
-            "params": req.model_dump(mode="json"),
-            "generated_at": dt.datetime.now(IST).isoformat(timespec="seconds"),
-            "bars": len(data), "skipped": skipped, "split_date": mid.date().isoformat(),
-            "summary": stocks.summarize(taken), "halves": halves,
-            "years": [{"year": y, **{k: v for k, v in stocks.summarize(ts).items() if k in ("trades", "win_rate", "avg_r", "net", "max_drawdown")}}
-                      for y, ts in sorted(years.items())],
-            "trades": [t.as_dict() for t in taken],
-            # chart (owner: "chart bhi show hona chahiye"): [time, open, high, low, close, sma20, rsi14] per candle
-            "candles": _chart_rows(data),
+            "symbol": req.symbol, "params": req.model_dump(mode="json"),
+            "generated_at": dt.datetime.now(IST).isoformat(timespec="seconds"), "runs": runs,
         }
-        while len(_stock_results) > 5:
+        while len(_stock_results) > 3:
             _stock_results.popitem(last=False)
         job.update(state="done")
     except Exception as exc:  # noqa: BLE001 - shown in the UI
@@ -298,18 +351,22 @@ async def start_stock_run(req: StockRunRequest) -> dict:
     req.symbol = req.symbol.strip().upper()
     if not req.symbol:
         raise HTTPException(400, "pick a stock")
-    if req.timeframe not in STOCK_TFS:
-        raise HTTPException(400, f"timeframe must be one of {list(STOCK_TFS)}")
-    if req.from_date > req.to_date:
+    if not req.timeframes or any(tf not in STOCK_TFS for tf in req.timeframes):
+        raise HTTPException(400, f"timeframes must be from {list(STOCK_TFS)}")
+    req.timeframes = [tf for tf in STOCK_TFS if tf in req.timeframes]
+    for r in req.rsi_rules:
+        if r.timeframe not in RSI_TFS:
+            raise HTTPException(400, f"RSI timeframe must be one of {list(RSI_TFS)}")
+        if r.low > r.high:
+            raise HTTPException(400, "RSI: the lower value must not be above the upper value")
+    if req.from_date and req.from_date > req.to_date:
         raise HTTPException(400, "from must not be after to")
     if req.to_date >= dt.datetime.now(IST).date():
         raise HTTPException(400, "to must be before today (today's session is not complete)")
-    if (req.to_date - req.from_date).days > STOCK_MAX_DAYS[stock_interval(req.timeframe)]:
-        raise HTTPException(400, "range too long (max 3 years for 15 minute / 1 hour, 15 years for daily)")
     if any(j["state"] == "running" for j in _jobs.values()):
         raise HTTPException(409, "A run is already in progress")
     jid = uuid.uuid4().hex[:8]
-    _jobs[jid] = {"id": jid, "symbol": req.symbol, "state": "running", "done": 0, "total": 0, "error": None, "phase": "downloading"}
+    _jobs[jid] = {"id": jid, "symbol": req.symbol, "state": "running", "done": 0, "total": 0, "error": None, "phase": "downloading", "label": ""}
     while len(_jobs) > 10:
         _jobs.popitem(last=False)
     asyncio.create_task(_run_stock(jid, req))
@@ -318,6 +375,20 @@ async def start_stock_run(req: StockRunRequest) -> dict:
 
 @router.get("/stock-results/{job_id}")
 async def get_stock_result(job_id: str) -> dict:
+    """Every timeframe's summary (the comparison table)."""
     if job_id not in _stock_results:
         raise HTTPException(404, "no result for this run")
-    return _stock_results[job_id]
+    r = _stock_results[job_id]
+    keep = ("timeframe", "from", "to", "bars", "summary", "error")
+    return {**{k: v for k, v in r.items() if k != "runs"},
+            "runs": [{k: v for k, v in run.items() if k in keep} for run in r["runs"].values()]}
+
+
+@router.get("/stock-results/{job_id}/{timeframe}")
+async def get_stock_timeframe(job_id: str, timeframe: str) -> dict:
+    """One timeframe in full: trades, halves, years and the chart candles."""
+    run = _stock_results.get(job_id, {}).get("runs", {}).get(timeframe)
+    if not run or "error" in run:
+        raise HTTPException(404, "no result for this timeframe")
+    # chart (owner: "chart bhi show hona chahiye"): [time, open, high, low, close, sma20, rsi14] per candle
+    return {**{k: v for k, v in run.items() if k != "_data"}, "candles": _chart_rows(run["_data"])}

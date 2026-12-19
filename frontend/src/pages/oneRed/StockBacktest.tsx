@@ -2,103 +2,124 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EquitySearchBox } from "../topBottom/EquitySearchBox";
 import { OneRedChart } from "./OneRedChart";
-import { oneRedStockApi, stockTradesCsv, type StockResult, type StockTf, type StockTrade } from "../../services/oneRedApi";
+import {
+  oneRedStockApi, stockTradesCsv, type RsiRule, type RsiTf, type StockResult, type StockRunTable, type StockTf, type StockTrade,
+} from "../../services/oneRedApi";
 
 /**
  * One Red backtest on one stock (owner, 19 Dec 2026: "mujhe backtesting banana hai iska ... stock ko search karke ...
- * top bottom hai gfs hai like that"). Pick a stock, a timeframe, dates and any filters; real Angel One candles; Rs 1
- * crore at 1% risk. Historical only — nothing here places an order.
+ * top bottom hai gfs hai like that"). Pick a stock and every timeframe is tested at once ("one red me stock me bhi sare
+ * time frame ka ho"); any number of RSI rules of any timeframe ("kisi bhi time frame me manualy rsi add kar sake ...
+ * weekly 60 ke uppar ... monthly bhi"). Real Angel One candles; Rs 1 crore at 1% risk. Historical only.
  */
 
-const TFS: { id: StockTf; label: string }[] = [{ id: "15m", label: "15 minute" }, { id: "1h", label: "1 hour" }, { id: "1d", label: "Daily" }];
-const MIN_STOP: Record<StockTf, number> = { "15m": 0.4, "1h": 0.6, "1d": 2 };
+const TFS: { id: StockTf; label: string }[] = [
+  { id: "5m", label: "5 minute" }, { id: "15m", label: "15 minute" }, { id: "30m", label: "30 minute" },
+  { id: "1h", label: "1 hour" }, { id: "1d", label: "Daily" }, { id: "1w", label: "Weekly" },
+];
+const RSI_TFS: { id: RsiTf; label: string }[] = [{ id: "same", label: "Same timeframe" }, ...TFS, { id: "1M", label: "Monthly" }];
+const MIN_STOP: Record<StockTf, number> = { "5m": 0.3, "15m": 0.4, "30m": 0.5, "1h": 0.6, "1d": 2, "1w": 4 };
 const CHARGE_NAME: Record<string, string> = { stt: "STT", exchange: "Exchange", gst: "GST", stamp: "Stamp duty", brokerage: "Brokerage", sebi: "SEBI", dp: "DP (depository)" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const tfLabel = (tf: string) => RSI_TFS.find((t) => t.id === tf)?.label ?? tf;
+const daily = (tf: StockTf) => tf === "1d" || tf === "1w";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return iso(d); };
-/** The full history the backend allows: 3 years of 15-minute candles, 15 years of daily. */
-const fullFrom = (tf: StockTf) => { const d = new Date(); d.setFullYear(d.getFullYear() - (tf === "1d" ? 15 : 3)); d.setDate(d.getDate() + 1); return iso(d); };
 const rs = (v: number | null | undefined) => (v == null ? "—" : `${v < 0 ? "-" : ""}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`);
 const pnl = (v: number | null | undefined) => (v == null || v === 0 ? undefined : v > 0 ? "var(--success)" : "var(--danger)");
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(1)}%`);
 const when = (s: string | null, tf: StockTf) => {
   if (!s) return "—";
   const day = `${Number(s.slice(8, 10))} ${MON[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}`;
-  return tf === "1d" ? day : `${day} ${s.slice(11, 16)}`;
+  return daily(tf) ? day : `${day} ${s.slice(11, 16)}`;
 };
 const REASON: Record<string, string> = { STOP: "Stop", TRAIL: "Trailed stop", "15:15 EXIT": "15:15 square-off", OPEN_AT_END: "Open at end" };
+const ruleText = (r: RsiRule) => `${r.timeframe === "same" ? "RSI" : `${tfLabel(r.timeframe)} RSI`} ${r.high >= 100 ? `above ${r.low}` : r.low <= 0 ? `below ${r.high}` : `${r.low}-${r.high}`}`;
 
 /** The "Backtest a stock" tab of the One Red page (owner: "one red alag hi karo ek side bar me"). */
 export function OneRedStockBacktest() {
   const [params, setParams] = useSearchParams();
   const symbol = params.get("symbol") ?? "";
   const tf = (params.get("tf") as StockTf) || "15m";
-  const fromDate = params.get("from") ?? fullFrom(tf);
+  const fromDate = params.get("from") ?? "";  // blank = the full history of each timeframe
   const toDate = params.get("to") ?? yesterday();
-  // a new timeframe goes back to its full history (owner: "jaise hi stocks search kiya uska poora history")
-  const setParam = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); n.set(k, v); if (k === "tf") n.delete("from"); return n; }, { replace: true });
+  const setParam = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
 
-  const [rsi, setRsi] = useState(false);
+  const [rules, setRules] = useState<RsiRule[]>([]);
   const [sma, setSma] = useState(false);
   const [minStopOn, setMinStopOn] = useState(false);
-  const [minStop, setMinStop] = useState(MIN_STOP[tf]);
+  const [minStop, setMinStop] = useState<Record<StockTf, number>>(MIN_STOP);
   const [max3, setMax3] = useState(false);
   const [zones, setZones] = useState(false);
   const [slip, setSlip] = useState(0.05);
 
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [table, setTable] = useState<StockRunTable | null>(null);
   const [result, setResult] = useState<StockResult | null>(null);
+  const [loadingTf, setLoadingTf] = useState(false);
   const [show, setShow] = useState<"all" | "win" | "loss">("all");
   const [focus, setFocus] = useState<StockTrade | null>(null);
   const chartBox = useRef<HTMLDivElement>(null);
   useEffect(() => { setFocus(null); }, [result]);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
-  useEffect(() => { setMinStop(MIN_STOP[tf]); }, [tf]);
 
-  const invalidRange = fromDate > toDate;
+  const invalidRange = !!fromDate && fromDate > toDate;
+  const badRule = rules.some((r) => !(r.low <= r.high) || r.low < 0 || r.high > 100);
   const busy = progress !== null;
 
-  // Runs by itself as soon as a stock is picked, and again when the timeframe, dates or filters change (like Top
-  // Bottom). The backend keeps the last candles, so a filter change re-tests in a moment. One run at a time: a change
-  // during a run is queued and run right after.
+  // Runs only when Run Backtest is pressed (owner, 19 Dec 2026: "jab tak run nhi kare run nhi hona chahiye"). After a
+  // run, a changed stock, date, filter or RSI rule is flagged so the shown result is never mistaken for the new settings.
   const running = useRef(false);
-  const queued = useRef(false);
-  const latest = useRef<() => void>(() => {});
-  useEffect(() => {
-    if (!symbol.trim() || fromDate > toDate) return;
-    const t = setTimeout(() => latest.current(), 350);
-    return () => clearTimeout(t);
-  }, [symbol, tf, fromDate, toDate, rsi, sma, minStopOn, minStop, max3, zones, slip]);
+  const settingsKey = JSON.stringify([symbol, fromDate, toDate, rules, sma, minStopOn, minStop, max3, zones, slip]);
+  const [ranKey, setRanKey] = useState<string | null>(null);
+  const changed = table !== null && ranKey !== settingsKey;
 
   async function run() {
-    if (running.current) { queued.current = true; return; }
+    if (running.current) return;
     running.current = true;
+    const key = settingsKey;
     setError(null); setProgress(`Loading ${symbol} history…`);
     try {
-      const job = await oneRedStockApi.start(symbol, tf, fromDate, toDate, {
-        rsi, above_sma20: sma, min_stop_pct: minStopOn ? minStop : 0, max_per_day: max3 ? 3 : null, time_zones: zones && tf !== "1d",
-        capital: 1e7, risk_pct: 1, slippage_pct: slip,
+      const job = await oneRedStockApi.start(symbol, fromDate || null, toDate, {
+        rsi_rules: rules, above_sma20: sma, min_stop: minStopOn, min_stop_pcts: minStop, max_per_day: max3 ? 3 : null,
+        time_zones: zones, capital: 1e7, risk_pct: 1, slippage_pct: slip,
       });
       for (;;) {
         await new Promise((r) => setTimeout(r, 1500));
         if (!alive.current) return;
         const j = await oneRedStockApi.job(job.id);
         if (j.state === "error") throw new Error(j.error ?? "The backtest failed");
-        if (j.state === "done") { setResult(await oneRedStockApi.result(job.id)); break; }
-        setProgress(j.phase === "testing" ? "Testing…" : `Loading ${symbol} history… ${j.done} of ${j.total || "…"}`);
+        if (j.state === "done") {
+          setTable(await oneRedStockApi.table(job.id));
+          setJobId(job.id);
+          setRanKey(key);
+          break;
+        }
+        setProgress(j.phase === "testing" ? "Testing every timeframe…" : `Loading ${symbol} ${j.label ? `${j.label} candles` : "history"}… ${j.done} of ${j.total || "…"}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       running.current = false;
       if (alive.current) setProgress(null);
-      if (queued.current && alive.current) { queued.current = false; latest.current(); }
     }
   }
-  latest.current = () => { void run(); };
+
+  // the timeframe opened below the table: trades, chart, halves, years
+  useEffect(() => {
+    if (!jobId) return;
+    let stop = false;
+    setLoadingTf(true);
+    oneRedStockApi.result(jobId, tf)
+      .then((r) => { if (!stop) setResult(r); })
+      .catch(() => { if (!stop) setResult(null); })
+      .finally(() => { if (!stop) setLoadingTf(false); });
+    return () => { stop = true; };
+  }, [jobId, tf]);
 
   function downloadCsv() {
     if (!result) return;
@@ -114,13 +135,14 @@ export function OneRedStockBacktest() {
     const t = result?.trades ?? [];
     return show === "win" ? t.filter((x) => x.net > 0) : show === "loss" ? t.filter((x) => x.net <= 0) : t;
   }, [result, show]);
-  const chips: [string, boolean, (v: boolean) => void, boolean][] = [
-    ["(a) RSI(14) 58-65 at the red candle", rsi, setRsi, true],
-    ["(b) Red candle above the 20 SMA", sma, setSma, true],
-    ["(c) Minimum stop size", minStopOn, setMinStopOn, true],
-    ["(d) Max 3 trades a day", max3, setMax3, true],
-    ["(e) Entries 09:30-11:30 and 13:30-15:15", zones, setZones, tf !== "1d"],
+  const chips: [string, boolean, (v: boolean) => void][] = [
+    ["(b) Red candle above the 20 SMA", sma, setSma],
+    ["(c) Minimum stop size", minStopOn, setMinStopOn],
+    ["(d) Max 3 trades a day", max3, setMax3],
+    ["(e) Entries 09:30-11:30 and 13:30-15:15 (intraday)", zones, setZones],
   ];
+  const setRule = (i: number, patch: Partial<RsiRule>) => setRules((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  const best = table?.runs.filter((r) => r.summary && r.summary.trades > 0).sort((a, b) => b.summary!.net - a.summary!.net)[0];
 
   return (
     <>
@@ -132,9 +154,10 @@ export function OneRedStockBacktest() {
           <li><b>Cancel</b> - if a second red candle closes before the entry, the setup is dropped; a fresh green run is needed.</li>
           <li><b>Stop</b> - the red candle&apos;s low. R = entry minus stop.</li>
           <li><b>Trail</b> - at entry + 1.5R the stop moves up to 1.5R, then to 2R, 3R, 4R and on. No fixed target; the trade ends only when the stop is hit. Inside a candle the stop is taken before the high (worst case).</li>
-          <li><b>15 minute and 1 hour</b> - no new setup or entry after 15:00; an open trade is closed at 15:15. Daily trades carry over days.</li>
+          <li><b>Intraday (5 minute to 1 hour)</b> - no new setup or entry after 15:00; an open trade is closed at 15:15. Daily and weekly trades carry over.</li>
+          <li><b>RSI rules</b> - RSI(14) of the chosen timeframe at the red candle&apos;s close. A higher timeframe uses its candle as it stood at that moment (a weekly RSI on a 15 minute chart is the live weekly RSI), so nothing from the future is used.</li>
           <li><b>Size</b> - quantity = ₹1,00,000 ÷ (entry − stop), but never more than ₹1 crore of shares.</li>
-          <li><b>Costs</b> - brokerage, STT, exchange, SEBI, stamp duty and GST (intraday rates for 15 minute and 1 hour, delivery for daily), plus slippage on both sides.</li>
+          <li><b>Costs</b> - brokerage, STT, exchange, SEBI, stamp duty and GST (intraday rates up to 1 hour, delivery for daily and weekly), plus slippage on both sides.</li>
         </ul>
       </details>
 
@@ -143,43 +166,60 @@ export function OneRedStockBacktest() {
           <div className="tb-config-grid">
             <EquitySearchBox selected={symbol} onSelect={(v) => setParam("symbol", v)} />
             <div className="tb-field">
-              <label>
-                Timeframe
-                <select value={tf} onChange={(e) => setParam("tf", e.target.value)} disabled={busy}>
-                  {TFS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                </select>
-              </label>
-            </div>
-            <div className="tb-field">
-              <label>From Date<input type="date" value={fromDate} onChange={(e) => setParam("from", e.target.value)} /></label>
+              <label>From Date {!fromDate && <span className="muted">(blank = full history)</span>}<input type="date" value={fromDate} max={toDate} onChange={(e) => setParam("from", e.target.value)} /></label>
             </div>
             <div className="tb-field">
               <label>To Date<input type="date" value={toDate} max={yesterday()} onChange={(e) => setParam("to", e.target.value)} /></label>
             </div>
           </div>
           <div className="tb-actions">
-            <button type="button" className="tb-btn tb-btn-primary" onClick={run} disabled={busy || !symbol.trim() || invalidRange}>
+            <button type="button" className="tb-btn tb-btn-primary" onClick={run} disabled={busy || !symbol.trim() || invalidRange || badRule}>
               {busy && <span className="tb-spinner" aria-hidden="true" />}
-              {busy ? "Running…" : result ? "Run again" : "Run Backtest"}
+              {busy ? "Running…" : table ? "Run again" : "Run Backtest"}
             </button>
-            {result && <button type="button" className="tb-btn tb-btn-secondary" onClick={downloadCsv}>Export trades (CSV)</button>}
+            {result && <button type="button" className="tb-btn tb-btn-secondary" onClick={downloadCsv}>Export {tfLabel(result.timeframe)} trades (CSV)</button>}
             {invalidRange && <span className="tb-config-hint">From Date must not be after To Date.</span>}
+            {changed && !busy && <span className="or-changed">Settings changed — press Run again to update the result.</span>}
           </div>
         </div>
+
+        <div className="ors-filters ors-filters-run or-rsi">
+          <span className="ors-filters-label">RSI</span>
+          {rules.length === 0 && <span className="muted small">No RSI rule - every red candle counts.</span>}
+          {rules.map((r, i) => (
+            <div className="or-rsi-rule" key={i}>
+              <select value={r.timeframe} onChange={(e) => setRule(i, { timeframe: e.target.value as RsiTf })} aria-label="RSI timeframe">
+                {RSI_TFS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <span>RSI(14) from</span>
+              <input type="number" min={0} max={100} step={1} value={r.low} onChange={(e) => setRule(i, { low: Number(e.target.value) })} aria-label="RSI at least" />
+              <span>to</span>
+              <input type="number" min={0} max={100} step={1} value={r.high} onChange={(e) => setRule(i, { high: Number(e.target.value) })} aria-label="RSI at most" />
+              <button type="button" className="or-rsi-x" onClick={() => setRules((rs) => rs.filter((_, k) => k !== i))} aria-label="Remove this RSI rule" title="Remove">×</button>
+            </div>
+          ))}
+          {rules.length < 6 && (
+            <button type="button" className="tb-btn tb-btn-secondary or-rsi-add" onClick={() => setRules((rs) => [...rs, rs.length === 0 ? { timeframe: "same", low: 58, high: 65 } : { timeframe: "1w", low: 60, high: 100 }])}>
+              + Add RSI
+            </button>
+          )}
+          {badRule && <span className="tb-config-hint" style={{ margin: 0 }}>RSI: the first value must not be above the second (0 to 100).</span>}
+        </div>
+
         <div className="ors-filters ors-filters-run">
           <span className="ors-filters-label">Filters</span>
-          {chips.filter(([, , , show]) => show).map(([label, on, set]) => (
-            <button key={label} type="button" className={`ors-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => set(!on)} disabled={busy}>
+          {chips.map(([label, on, set]) => (
+            <button key={label} type="button" className={`ors-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => set(!on)}>
               <span className="ors-check" aria-hidden="true">{on ? "✓" : ""}</span>{label}
             </button>
           ))}
           {minStopOn && (
-            <label className="ors-inline">at least
-              <input type="number" min={0.05} max={20} step={0.05} value={minStop} onChange={(e) => setMinStop(Number(e.target.value))} disabled={busy} />% of price
+            <label className="ors-inline">{tfLabel(tf)} stop at least
+              <input type="number" min={0.05} max={20} step={0.05} value={minStop[tf]} onChange={(e) => setMinStop((m) => ({ ...m, [tf]: Number(e.target.value) }))} />% of price
             </label>
           )}
           <label className="ors-inline ors-slip">Slippage
-            <input type="number" min={0} max={2} step={0.01} value={slip} onChange={(e) => setSlip(Number(e.target.value))} disabled={busy} />% each side
+            <input type="number" min={0} max={2} step={0.01} value={slip} onChange={(e) => setSlip(Number(e.target.value))} />% each side
           </label>
         </div>
         {progress && <p className="or-progress"><span className="tb-spinner" aria-hidden="true" /> {progress}</p>}
@@ -192,18 +232,60 @@ export function OneRedStockBacktest() {
         </div>
       )}
 
-      {!result && !busy && !error && (
+      {!table && !busy && !error && (
         <div className="card state-block">
-          <div className="state-title">Search a stock</div>
-          <div className="state-subtitle">The backtest runs on its own over the stock&apos;s full history: 3 years of 15 minute and 1 hour candles, 15 years of daily.</div>
+          <div className="state-title">{symbol ? `Press Run Backtest for ${symbol}` : "Search a stock"}</div>
+          <div className="state-subtitle">Pick a stock, set the RSI rules and filters you want, then press Run Backtest. Every timeframe is tested over the stock&apos;s full history: 3 years of 5 minute to 1 hour candles, 15 years of daily and weekly. The first run of a stock takes about 2 minutes to load its candles; after that a change runs in seconds.</div>
         </div>
       )}
 
-      {result && s && (
+      {table && (
         <div className={busy ? "or-stale" : undefined}>
           <div className="card">
+            <div className="dash-card-head">
+              <h2 style={{ margin: 0 }}>{table.symbol} · every timeframe</h2>
+              {table.params?.rsi_rules?.length > 0 && <span className="muted small">{table.params.rsi_rules.map(ruleText).join(" · ")}</span>}
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Timeframe</th><th>Period</th><th className="num-cell">Trades</th><th className="num-cell">Win %</th><th className="num-cell">Avg R</th>
+                    <th className="num-cell">Gross</th><th className="num-cell">Costs</th><th className="num-cell">Net P&amp;L</th><th className="num-cell">Max drawdown</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.runs.map((r) => {
+                    const m = r.summary;
+                    return (
+                      <tr key={r.timeframe} className={`or-row-click${r.timeframe === tf ? " or-row-now" : ""}`} title="Open this timeframe" onClick={() => setParam("tf", r.timeframe)}>
+                        <td>{tfLabel(r.timeframe)}{best?.timeframe === r.timeframe && <span className="or-best">best</span>}</td>
+                        <td className="muted">{r.from ? `${when(r.from, "1d")} – ${when(r.to ?? null, "1d")}` : "—"}</td>
+                        {m ? (
+                          <>
+                            <td className="num-cell">{m.trades}</td><td className="num-cell">{pct(m.win_rate)}</td>
+                            <td className="num-cell">{m.avg_r == null ? "—" : m.avg_r.toFixed(2)}</td>
+                            <td className="num-cell" style={{ color: pnl(m.gross) }}>{rs(m.gross)}</td>
+                            <td className="num-cell">{rs(m.charges + m.slippage)}</td>
+                            <td className="num-cell" style={{ color: pnl(m.net) }}>{rs(m.net)}</td>
+                            <td className="num-cell">{rs(m.max_drawdown)}</td>
+                          </>
+                        ) : <td colSpan={7} className="muted">{r.error ?? "—"}</td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="tb-config-hint" style={{ marginBottom: 0 }}>Click a timeframe to see its trades and chart below.</p>
+          </div>
+
+          {loadingTf && !result && <p className="or-progress"><span className="tb-spinner" aria-hidden="true" /> Opening {tfLabel(tf)}…</p>}
+          {result && s && (
+        <div className={loadingTf ? "or-stale" : undefined}>
+          <div className="card">
             <h2 style={{ marginTop: 0 }}>
-              {result.symbol} · {TFS.find((t) => t.id === result.timeframe)?.label} · {when(result.from, "1d")} – {when(result.to, "1d")}
+              {result.symbol} · {tfLabel(result.timeframe)} · {when(result.from, "1d")} – {when(result.to, "1d")}
             </h2>
             <div className="tb-summary-grid">
               <Tile label="Total Trades" value={`${s.trades}`} sub={`${s.trail_exits} reached the 1.5R trail`} />
@@ -326,6 +408,8 @@ export function OneRedStockBacktest() {
               Real Angel One candles ({result.bars.toLocaleString("en-IN")}), adjusted for splits and bonuses. Historical backtest only — no orders are placed.
             </p>
           </div>
+        </div>
+          )}
         </div>
       )}
     </>

@@ -52,6 +52,9 @@ class Params:
     min_stop_pct: float = 0.0  # filter (c): (red high - red low) / red high, in %
     max_per_day: int | None = None  # filter (d), all stocks together
     time_zones: bool = False  # filter (e), intraday only
+    # extra RSI rules of any timeframe (owner, 19 Dec 2026: "kisi bhi time frame me manualy rsi add kar sake ... multi
+    # time frame"): (RSI value at each candle's close, low, high); all must hold at the red candle
+    rsi_gates: list = field(default_factory=list)
 
 
 @dataclass
@@ -194,6 +197,11 @@ def run_stock(symbol: str, bars: list[Bar], p: Params) -> list[Trade]:
             if ok and p.rsi_band:
                 v = rsi[i]
                 ok = v is not None and p.rsi_band[0] <= v <= p.rsi_band[1]
+            for vals, lo, hi in p.rsi_gates if ok else ():
+                v = vals[i]
+                if v is None or not lo <= v <= hi:
+                    ok = False
+                    break
             if ok and p.above_sma20:
                 ok = ma[i] is not None and c > ma[i]
             if ok and p.min_stop_pct:

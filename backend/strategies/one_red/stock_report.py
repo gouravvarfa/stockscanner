@@ -10,7 +10,7 @@ import datetime as dt
 
 from backend.strategies.one_red import stocks as s
 
-MIN_STOP_PCT = {"15m": 0.4, "1h": 0.6, "1d": 2.0}
+MIN_STOP_PCT = {"5m": 0.3, "15m": 0.4, "30m": 0.5, "1h": 0.6, "1d": 2.0, "1w": 4.0}
 
 
 FILTERS = ("rsi", "sma", "minstop", "max3", "zones")
@@ -45,17 +45,86 @@ def variants(tf: str) -> list[tuple[str, str, dict]]:
     return out
 
 
-def hourly(bars15: list[s.Bar]) -> list[s.Bar]:
-    """15-minute candles -> 1-hour candles anchored at 09:15 (09:15, 10:15 ... 14:15, 15:15)."""
+def resample(bars: list[s.Bar], minutes: int) -> list[s.Bar]:
+    """Intraday candles -> `minutes` candles anchored at 09:15 (e.g. 30: 09:15, 09:45 ... 15:15)."""
     groups: dict[tuple[dt.date, int], list[s.Bar]] = {}
-    for b in bars15:
+    for b in bars:
         mins = b[0].hour * 60 + b[0].minute - (9 * 60 + 15)
         if mins >= 0:
-            groups.setdefault((b[0].date(), mins // 60), []).append(b)
+            groups.setdefault((b[0].date(), mins // minutes), []).append(b)
     out = []
     for (d, k), g in sorted(groups.items()):
-        start = dt.datetime.combine(d, dt.time(9, 15)) + dt.timedelta(hours=k)
+        start = dt.datetime.combine(d, dt.time(9, 15)) + dt.timedelta(minutes=k * minutes)
         out.append((start, g[0][1], max(x[2] for x in g), min(x[3] for x in g), g[-1][4]))
+    return out
+
+
+def hourly(bars15: list[s.Bar]) -> list[s.Bar]:
+    """15-minute candles -> 1-hour candles anchored at 09:15 (09:15, 10:15 ... 14:15, 15:15)."""
+    return resample(bars15, 60)
+
+
+# ---- timeframes ----------------------------------------------------------------------------------------------------
+
+TF_MINUTES = {"5m": 5, "15m": 15, "30m": 30, "1h": 60}
+TF_LABEL = {"5m": "5 minute", "15m": "15 minute", "30m": "30 minute", "1h": "1 hour", "1d": "Daily", "1w": "Weekly", "1M": "Monthly"}
+
+
+def period_key(tf: str, ts: dt.datetime):
+    """Which candle of timeframe `tf` the moment `ts` falls in."""
+    if tf in TF_MINUTES:
+        return ts.date(), (ts.hour * 60 + ts.minute - (9 * 60 + 15)) // TF_MINUTES[tf]
+    if tf == "1d":
+        return ts.date()
+    if tf == "1w":
+        return tuple(ts.isocalendar())[:2]
+    return ts.year, ts.month  # 1M
+
+
+def group_days(daily: list[s.Bar], tf: str) -> list[s.Bar]:
+    """Daily candles -> weekly ('1w') or monthly ('1M') candles, stamped with their first day."""
+    groups: dict = {}
+    for b in daily:
+        groups.setdefault(period_key(tf, b[0]), []).append(b)
+    return [(g[0][0], g[0][1], max(x[2] for x in g), min(x[3] for x in g), g[-1][4]) for _, g in sorted(groups.items())]
+
+
+def last_moment(tf: str, ts: dt.datetime) -> dt.datetime:
+    """The last minute of the candle that starts at `ts` (its close is the price at that moment)."""
+    if tf in TF_MINUTES:
+        return ts + dt.timedelta(minutes=TF_MINUTES[tf] - 1)
+    return ts.replace(hour=15, minute=29)  # daily / weekly / monthly candles: the day's close
+
+
+def rsi_at(bars: list[s.Bar], tf: str, other: list[s.Bar], other_tf: str) -> list[float | None]:
+    """RSI(14) of timeframe `other_tf`, as it stood at the close of each candle of `bars` (timeframe `tf`).
+
+    The other timeframe's candle that is still forming uses this candle's close as its close, so a weekly RSI on a
+    15-minute chart is the live weekly RSI at that moment - no look-ahead. Candles of the other timeframe before the
+    current one are complete. None until 15 earlier candles exist, or where `other` has no data.
+    """
+    closes = [b[4] for b in other]
+    index = {period_key(other_tf, b[0]): i for i, b in enumerate(other)}
+    ag: list[float | None] = [None] * len(closes)
+    al: list[float | None] = [None] * len(closes)
+    if len(closes) >= 15:
+        g = sum(max(closes[i] - closes[i - 1], 0) for i in range(1, 15)) / 14
+        lo = sum(max(closes[i - 1] - closes[i], 0) for i in range(1, 15)) / 14
+        ag[14], al[14] = g, lo
+        for i in range(15, len(closes)):
+            ch = closes[i] - closes[i - 1]
+            g, lo = (g * 13 + max(ch, 0)) / 14, (lo * 13 + max(-ch, 0)) / 14
+            ag[i], al[i] = g, lo
+    out: list[float | None] = []
+    for b in bars:
+        k = index.get(period_key(other_tf, last_moment(tf, b[0])))
+        if k is None or k < 15 or ag[k - 1] is None:
+            out.append(None)
+            continue
+        ch = b[4] - closes[k - 1]
+        g = (ag[k - 1] * 13 + max(ch, 0)) / 14
+        lo = (al[k - 1] * 13 + max(-ch, 0)) / 14
+        out.append(100.0 if lo == 0 else 100 - 100 / (1 + g / lo))
     return out
 
 

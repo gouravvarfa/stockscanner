@@ -3259,3 +3259,21 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .ors-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
 .or-rules { margin: 0 0 16px; }
 .or-stale { opacity: .55; pointer-events: none; transition: opacity .2s; }
+
+/* One Red stock backtest: RSI rules of any timeframe (2026-12-19) */
+.or-rsi { gap: 10px; }
+.or-rsi-rule { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2, var(--bg)); font-size: 13px; color: var(--text-secondary); }
+.or-rsi-rule select { height: 32px; }
+.or-rsi-rule input { width: 60px; height: 32px; }
+.or-rsi-x { border: 0; background: none; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.or-rsi-x:hover { color: var(--text-primary); }
+.or-rsi-add { height: 32px; padding: 0 12px; }
+.or-best { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+.or-changed { font-size: 13px; color: var(--warning, var(--text-secondary)); }
+@media (max-width: 640px) {
+  .or-rsi-rule { flex-wrap: wrap; width: 100%; }
+  .or-rsi-rule select { flex: 1 1 100%; }
+  .or-rsi-rule input { width: 64px; }
+  .or-rsi-x { margin-left: auto; }
+  .or-rsi-add { width: 100%; }
+}

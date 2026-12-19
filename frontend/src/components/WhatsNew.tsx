@@ -20,6 +20,21 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.3",
+    date: "19 Dec 2026",
+    title: "One Red on every timeframe, with your own RSI",
+    subtitle: "Search a stock and One Red runs on 5 minute to weekly at once. Add RSI rules of any timeframe — weekly, monthly, anything.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "grid", title: "Every timeframe side by side", text: "Pick a stock and press Run: 5 minute, 15 minute, 30 minute, 1 hour, daily and weekly in one table. Click one to see its trades and chart.", to: "/one-red" },
+      { tag: "New", icon: "chart", title: "+ Add RSI, any timeframe", text: "Set your own RSI range, e.g. weekly RSI above 60, or monthly above 50. Add as many as you like; a trade needs all of them.", to: "/one-red" },
+      { tag: "New", icon: "scan", title: "Live higher-timeframe RSI", text: "A weekly RSI on a 15 minute chart is the weekly RSI as it stood at that moment — nothing from the future.", to: "/one-red" },
+      { tag: "Improved", icon: "scan", title: "Runs only when you press Run", text: "Pick the stock, set RSI and filters at ease — nothing runs until you press Run Backtest. A note shows if settings changed since the last run.", to: "/one-red" },
+      { tag: "Improved", icon: "bell", title: "Nifty 50 report opens with filter (c)", text: "The report now starts with the minimum stop size filter on. Switch it off for the plain result.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.2",
     date: "19 Dec 2026",
     title: "Backtest One Red on any stock",
