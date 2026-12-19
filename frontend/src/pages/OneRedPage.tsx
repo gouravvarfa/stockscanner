@@ -119,7 +119,7 @@ export function OneRedPage() {
         eyebrow={mode === "backtest" ? "Backtest · any stock or index · 5 min to weekly" : mode === "stocks" ? "Backtest · Nifty 50 · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
         title="One Red"
         subtitle={mode !== "index"
-          ? "Green candles, then one red candle. Buy above the red high, stop at its low, then trail the stop to 1.5R, 2R, 3R and on — no fixed target. ₹1 crore, 1% risk a trade."
+          ? "Green candles, then one red candle. Buy above the red high, stop at its low, then trail the stop to 1.5R, 2R, 3R and on — no fixed target. Your own capital and risk a trade (default ₹1 crore, 1%)."
           : "Two or more green candles, then one red candle. Buy when price goes above the red candle's high; stop at its low, target 1:2. Only another red candle closing first cancels it."}
         motif={<OneRedMotif />}
       >

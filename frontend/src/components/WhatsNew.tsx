@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.6",
+    date: "19 Dec 2026",
+    title: "One Red: your capital, cleaner RSI",
+    subtitle: "Set your own capital and risk a trade, add RSI rules in a tidier panel, and no more failed runs while another is still going.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "bell", title: "Your own capital and risk", text: "Type any capital and risk % a trade in Backtest a stock — the page shows the rupees at risk. Default stays ₹1 crore at 1%.", to: "/one-red" },
+      { tag: "Improved", icon: "chart", title: "RSI panel made clear", text: "Quick picks for RSI 58-65, 38-45, weekly above 60 and monthly above 50; each rule on its own line with timeframe, from and to, and a plain-words summary.", to: "/one-red" },
+      { tag: "Fixed", icon: "scan", title: "No more \"could not run\" while busy", text: "If a backtest is already running on the server, a new one now waits and starts by itself. If the server restarts mid-run, the page says so clearly.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.5",
     date: "19 Dec 2026",
     title: "One Red: 1 to 6 greens",

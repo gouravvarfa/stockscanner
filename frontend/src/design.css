@@ -3261,20 +3261,26 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .or-stale { opacity: .55; pointer-events: none; transition: opacity .2s; }
 
 /* One Red stock backtest: RSI rules of any timeframe (2026-12-19) */
-.or-rsi { gap: 10px; }
-.or-rsi-rule { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2, var(--bg)); font-size: 13px; color: var(--text-secondary); }
-.or-rsi-rule select { height: 32px; }
-.or-rsi-rule input { width: 60px; height: 32px; }
-.or-rsi-x { border: 0; background: none; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
-.or-rsi-x:hover { color: var(--text-primary); }
-.or-rsi-add { height: 32px; padding: 0 12px; }
+.or-rsi-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.or-rsi-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.or-rsi-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.or-rsi-list { display: grid; gap: 8px; margin-top: 12px; }
+.or-rsi-rule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); }
+.or-rsi-rule.bad { border-color: var(--warning, var(--border-strong)); }
+.or-rsi-n { align-self: center; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent-soft-text, var(--accent)); }
+.or-rsi-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.or-rsi-f select { height: 36px; min-width: 150px; border-radius: 9px; }
+.or-rsi-f input { width: 72px; height: 36px; border-radius: 9px; }
+.or-rsi-say { align-self: center; flex: 1 1 160px; font-size: 13px; color: var(--text-secondary); }
+.or-rsi-x { align-self: center; border: 0; background: none; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.or-rsi-x:hover { color: var(--text-primary); background: var(--bg-subtle, var(--border)); }
+.or-rsi-add { margin-top: 10px; height: 36px; padding: 0 14px; border: 1px dashed var(--border-strong); border-radius: 9px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.or-rsi-add:hover { border-color: var(--accent); background: var(--accent-soft); }
 .or-best { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 .or-changed { font-size: 13px; color: var(--warning, var(--text-secondary)); }
 @media (max-width: 640px) {
-  .or-rsi-rule { flex-wrap: wrap; width: 100%; }
-  .or-rsi-rule select { flex: 1 1 100%; }
-  .or-rsi-rule input { width: 64px; }
-  .or-rsi-x { margin-left: auto; }
+  .or-rsi-f select { min-width: 0; width: 100%; }
+  .or-rsi-f:first-of-type { flex: 1 1 100%; }
   .or-rsi-add { width: 100%; }
 }
 /* Nifty 50 / Bank Nifty: square like the inputs beside them, not round pills */
@@ -3283,3 +3289,4 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .or-index-pick .ors-chip.on { font-weight: 600; }
 .or-greens { margin-bottom: 0; }
 .or-greens button { min-width: 40px; padding: 4px 10px; }
+.ors-inline input.or-money { width: 130px; }

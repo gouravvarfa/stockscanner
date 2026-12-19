@@ -17,7 +17,13 @@ const TFS: { id: StockTf; label: string }[] = [
   { id: "5m", label: "5 minute" }, { id: "15m", label: "15 minute" }, { id: "30m", label: "30 minute" },
   { id: "1h", label: "1 hour" }, { id: "1d", label: "Daily" }, { id: "1w", label: "Weekly" },
 ];
-const RSI_TFS: { id: RsiTf; label: string }[] = [{ id: "same", label: "Same timeframe" }, ...TFS, { id: "1M", label: "Monthly" }];
+const RSI_TFS: { id: RsiTf; label: string }[] = [{ id: "same", label: "Chart timeframe" }, ...TFS, { id: "1M", label: "Monthly" }];
+const QUICK_RSI: { label: string; rule: RsiRule }[] = [
+  { label: "RSI 58-65", rule: { timeframe: "same", low: 58, high: 65 } },
+  { label: "RSI 38-45", rule: { timeframe: "same", low: 38, high: 45 } },
+  { label: "Weekly above 60", rule: { timeframe: "1w", low: 60, high: 100 } },
+  { label: "Monthly above 50", rule: { timeframe: "1M", low: 50, high: 100 } },
+];
 const MIN_STOP: Record<StockTf, number> = { "5m": 0.3, "15m": 0.4, "30m": 0.5, "1h": 0.6, "1d": 2, "1w": 4 };
 const INDEXES = ["NIFTY", "BANKNIFTY"];
 const CHARGE_NAME: Record<string, string> = { futures: "Futures costs (brokerage, STT, exchange, stamp, GST)",  stt: "STT", exchange: "Exchange", gst: "GST", stamp: "Stamp duty", brokerage: "Brokerage", sebi: "SEBI", dp: "DP (depository)" };
@@ -56,6 +62,10 @@ export function OneRedStockBacktest() {
   const [max3, setMax3] = useState(false);
   const [zones, setZones] = useState(false);
   const [slip, setSlip] = useState(0.05);
+  // capital and risk of your own (owner, 19 Dec 2026: "capital hmm khud dale toh"); default Rs 1 crore at 1%
+  const [capital, setCapital] = useState(1e7);
+  const [riskPct, setRiskPct] = useState(1);
+  const badMoney = !(capital >= 10000) || !(riskPct > 0 && riskPct <= 10);
   // Nifty / Bank Nifty: the index One Red rules by default (owner, 19 Dec 2026: "isme bhi one red wagera add karo same tab")
   const isIndex = INDEXES.includes(symbol);
   const [indexRules, setIndexRules] = useState(true);
@@ -85,7 +95,7 @@ export function OneRedStockBacktest() {
   // Runs only when Run Backtest is pressed (owner, 19 Dec 2026: "jab tak run nhi kare run nhi hona chahiye"). After a
   // run, a changed stock, date, filter or RSI rule is flagged so the shown result is never mistaken for the new settings.
   const running = useRef(false);
-  const settingsKey = JSON.stringify([symbol, fromDate, toDate, tfs, rulesMode, idxSlip, greens, rules, sma, minStopOn, minStop, max3, zones, slip]);
+  const settingsKey = JSON.stringify([symbol, fromDate, toDate, tfs, rulesMode, idxSlip, greens, capital, riskPct, rules, sma, minStopOn, minStop, max3, zones, slip]);
   const [ranKey, setRanKey] = useState<string | null>(null);
   const changed = table !== null && ranKey !== settingsKey;
 
@@ -95,14 +105,32 @@ export function OneRedStockBacktest() {
     const key = settingsKey;
     setError(null); setProgress(`Loading ${symbol} history…`);
     try {
-      const job = await oneRedStockApi.start(symbol, fromDate || null, toDate, {
+      const start = () => oneRedStockApi.start(symbol, fromDate || null, toDate, {
         timeframes: tfs, rsi_rules: rules, above_sma20: sma, min_stop: minStopOn, min_stop_pcts: minStop, max_per_day: max3 ? 3 : null,
-        time_zones: zones, capital: 1e7, risk_pct: 1, slippage_pct: slip, rules: rulesMode, index_slippage: idxSlip, min_greens: greens,
+        time_zones: zones, capital, risk_pct: riskPct, slippage_pct: slip, rules: rulesMode, index_slippage: idxSlip, min_greens: greens,
       });
+      // One backtest at a time on the server: if another is still running (e.g. before a page refresh), wait for it
+      // instead of failing ("backtest could not run kyu bta raha", 19 Dec 2026).
+      let job: Awaited<ReturnType<typeof start>> | null = null;
+      for (let tries = 0; !job; tries++) {
+        try {
+          job = await start();
+        } catch (e) {
+          const busyServer = e instanceof Error && e.message.includes("already in progress");
+          if (!busyServer || tries >= 120 || !alive.current) throw e;
+          setProgress("Another backtest is still running on the server — this one starts as soon as it ends…");
+          await new Promise((r) => setTimeout(r, 5000));
+        }
+      }
       for (;;) {
         await new Promise((r) => setTimeout(r, 1500));
         if (!alive.current) return;
-        const j = await oneRedStockApi.job(job.id);
+        const j = await oneRedStockApi.job(job.id).catch((e: unknown) => {
+          if (e instanceof Error && e.message.includes("unknown run")) {
+            throw new Error("The server restarted during the run (it was updated, or ran out of memory), so this run was lost. Press Run Backtest again.");
+          }
+          throw e;
+        });
         if (j.state === "error") throw new Error(j.error ?? "The backtest failed");
         if (j.state === "done") {
           const t = await oneRedStockApi.table(job.id);
@@ -170,7 +198,7 @@ export function OneRedStockBacktest() {
           <li><b>Intraday (5 minute to 1 hour)</b> - no new setup or entry after 15:00; an open trade is closed at 15:15. Daily and weekly trades carry over.</li>
           <li><b>RSI rules</b> - RSI(14) of the chosen timeframe at the red candle&apos;s close. A higher timeframe uses its candle as it stood at that moment (a weekly RSI on a 15 minute chart is the live weekly RSI), so nothing from the future is used.</li>
           <li><b>Nifty 50 / Bank Nifty</b> - &quot;Index One Red&quot; (default): 2 or more greens, then a red; stop at its low, target 2R; lots = 1% risk ÷ (risk points × lot size), capped by 12% margin; futures costs and slippage in points; intraday trades are walked on 1-minute candles, so entry, stop and target come in their real order. &quot;Stock One Red&quot; runs the rules above on the index instead.</li>
-          <li><b>Size</b> - quantity = ₹1,00,000 ÷ (entry − stop), but never more than ₹1 crore of shares.</li>
+          <li><b>Size</b> - quantity = (capital × risk %) ÷ (entry − stop), but never more than the capital in shares. Capital and risk % are yours to set (default ₹1 crore at 1%).</li>
           <li><b>Costs</b> - brokerage, STT, exchange, SEBI, stamp duty and GST (intraday rates up to 1 hour, delivery for daily and weekly), plus slippage on both sides.</li>
         </ul>
       </details>
@@ -198,7 +226,7 @@ export function OneRedStockBacktest() {
             </div>
           </div>
           <div className="tb-actions">
-            <button type="button" className="tb-btn tb-btn-primary" onClick={run} disabled={busy || !symbol.trim() || invalidRange || badRule || tfs.length === 0}>
+            <button type="button" className="tb-btn tb-btn-primary" onClick={run} disabled={busy || !symbol.trim() || invalidRange || badRule || badMoney || tfs.length === 0}>
               {busy && <span className="tb-spinner" aria-hidden="true" />}
               {busy ? "Running…" : table ? "Run again" : "Run Backtest"}
             </button>
@@ -206,6 +234,18 @@ export function OneRedStockBacktest() {
             {invalidRange && <span className="tb-config-hint">From Date must not be after To Date.</span>}
             {changed && !busy && <span className="or-changed">Settings changed — press Run again to update the result.</span>}
           </div>
+        </div>
+
+        <div className="ors-filters ors-filters-run">
+          <span className="ors-filters-label">Capital</span>
+          <label className="ors-inline">₹
+            <input className="or-money" type="number" min={10000} step={100000} value={capital} onChange={(e) => setCapital(Number(e.target.value))} aria-label="Capital in rupees" />
+            <span className="muted">{capital >= 10000 ? `₹${capital.toLocaleString("en-IN")}` : "at least ₹10,000"}</span>
+          </label>
+          <label className="ors-inline">Risk a trade
+            <input type="number" min={0.1} max={10} step={0.1} value={riskPct} onChange={(e) => setRiskPct(Number(e.target.value))} aria-label="Risk per trade in percent" />%
+            <span className="muted">{riskPct > 0 && riskPct <= 10 ? `= ₹${Math.round(capital * riskPct / 100).toLocaleString("en-IN")}` : "0.1 to 10"}</span>
+          </label>
         </div>
 
         {isIndex && (
@@ -218,7 +258,7 @@ export function OneRedStockBacktest() {
             <span className="muted small">
               {indexRules
                 ? "Green candles, then a red; stop at its low, target 2R; futures lots on 12% margin, futures costs, slippage in points; walked minute by minute."
-                : "Green candles, then a red; stop at its low, trail 1.5R, 2R, 3R…; sized like a stock (₹1 crore at most), stock costs."}
+                : "Green candles, then a red; stop at its low, trail 1.5R, 2R, 3R…; sized like a stock (never more than the capital), stock costs."}
             </span>
           </div>
         )}
@@ -240,41 +280,59 @@ export function OneRedStockBacktest() {
           {tfs.length === 0 && <span className="tb-config-hint" style={{ margin: 0 }}>Pick at least one timeframe.</span>}
         </div>
 
-        <div className="ors-filters ors-filters-run or-rsi">
-          <span className="ors-filters-label">RSI</span>
-          {rules.length === 0 && <span className="muted small">No RSI rule - every red candle counts.</span>}
-          {rules.map((r, i) => (
-            <div className="or-rsi-rule" key={i}>
-              <select value={r.timeframe} onChange={(e) => setRule(i, { timeframe: e.target.value as RsiTf })} aria-label="RSI timeframe">
-                {RSI_TFS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-              <span>RSI(14) from</span>
-              <input type="number" min={0} max={100} step={1} value={r.low} onChange={(e) => setRule(i, { low: Number(e.target.value) })} aria-label="RSI at least" />
-              <span>to</span>
-              <input type="number" min={0} max={100} step={1} value={r.high} onChange={(e) => setRule(i, { high: Number(e.target.value) })} aria-label="RSI at most" />
-              <button type="button" className="or-rsi-x" onClick={() => setRules((rs) => rs.filter((_, k) => k !== i))} aria-label="Remove this RSI rule" title="Remove">×</button>
+        {/* RSI rules (owner, 19 Dec 2026: "add rsi k frontend sahi kro"): quick picks, then one tidy line per rule */}
+        <div className="or-rsi-box">
+          <div className="or-rsi-head">
+            <span className="ors-filters-label">RSI (14)</span>
+            <span className="or-rsi-quick">
+              {QUICK_RSI.map((q) => {
+                const on = rules.some((r) => r.timeframe === q.rule.timeframe && r.low === q.rule.low && r.high === q.rule.high);
+                return (
+                  <button key={q.label} type="button" className={`ors-chip${on ? " on" : ""}`} aria-pressed={on}
+                    onClick={() => setRules((rs) => (on ? rs.filter((r) => !(r.timeframe === q.rule.timeframe && r.low === q.rule.low && r.high === q.rule.high)) : [...rs, { ...q.rule }]))}>
+                    <span className="ors-check" aria-hidden="true">{on ? "✓" : ""}</span>{q.label}
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+          {rules.length === 0 ? (
+            <p className="muted small" style={{ margin: "10px 0 0" }}>No RSI rule — every red candle counts. Pick one above or add your own.</p>
+          ) : (
+            <div className="or-rsi-list">
+              {rules.map((r, i) => {
+                const bad = !(r.low <= r.high) || r.low < 0 || r.high > 100;
+                return (
+                  <div className={`or-rsi-rule${bad ? " bad" : ""}`} key={i}>
+                    <span className="or-rsi-n">{i + 1}</span>
+                    <label className="or-rsi-f">Timeframe
+                      <select value={r.timeframe} onChange={(e) => setRule(i, { timeframe: e.target.value as RsiTf })}>
+                        {RSI_TFS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                      </select>
+                    </label>
+                    <label className="or-rsi-f">RSI from
+                      <input type="number" min={0} max={100} step={1} value={r.low} onChange={(e) => setRule(i, { low: Number(e.target.value) })} />
+                    </label>
+                    <label className="or-rsi-f">to
+                      <input type="number" min={0} max={100} step={1} value={r.high} onChange={(e) => setRule(i, { high: Number(e.target.value) })} />
+                    </label>
+                    <span className="or-rsi-say">{bad ? "From must be 0-100 and not above To" : ruleText(r)}</span>
+                    <button type="button" className="or-rsi-x" onClick={() => setRules((rs) => rs.filter((_, k) => k !== i))} aria-label={`Remove RSI rule ${i + 1}`} title="Remove">×</button>
+                  </div>
+                );
+              })}
             </div>
-          ))}
+          )}
           {rules.length < 6 && (
-            <button type="button" className="tb-btn tb-btn-secondary or-rsi-add" onClick={() => setRules((rs) => [...rs, { timeframe: "1w", low: 60, high: 100 }])}>
-              + Add RSI
+            <button type="button" className="or-rsi-add" onClick={() => setRules((rs) => [...rs, { timeframe: "1w", low: 60, high: 100 }])}>
+              + Add RSI rule
             </button>
           )}
-          {badRule && <span className="tb-config-hint" style={{ margin: 0 }}>RSI: the first value must not be above the second (0 to 100).</span>}
+          {rules.length > 1 && <p className="muted small" style={{ margin: "8px 0 0" }}>A trade needs every rule to hold at the red candle.</p>}
         </div>
 
         <div className="ors-filters ors-filters-run">
           <span className="ors-filters-label">Filters</span>
-          {/* quick RSI bands of the candle's own timeframe (owner, 19 Dec 2026: "rsi 58 65 wala or 38 45 wala") */}
-          {([[58, 65], [38, 45]] as const).map(([lo, hi]) => {
-            const on = rules.some((r) => r.timeframe === "same" && r.low === lo && r.high === hi);
-            return (
-              <button key={lo} type="button" className={`ors-chip${on ? " on" : ""}`} aria-pressed={on}
-                onClick={() => setRules((rs) => (on ? rs.filter((r) => !(r.timeframe === "same" && r.low === lo && r.high === hi)) : [...rs, { timeframe: "same", low: lo, high: hi }]))}>
-                <span className="ors-check" aria-hidden="true">{on ? "✓" : ""}</span>RSI {lo}-{hi}
-              </button>
-            );
-          })}
           <span className="ors-inline">Greens before the red
             <span className="aw-seg or-greens" role="radiogroup" aria-label="Green candles before the red">
               {([1, 2, 3, 4, 5, 6] as const).map((g) => (
