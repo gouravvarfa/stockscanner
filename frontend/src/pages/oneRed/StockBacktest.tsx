@@ -46,6 +46,8 @@ export function OneRedStockBacktest() {
   const toDate = params.get("to") ?? yesterday();
   const setParam = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
 
+  // which timeframes to test (owner, 19 Dec 2026: "stocks me time frame toh lao ki konse time frame par test karna hai")
+  const [tfs, setTfs] = useState<StockTf[]>(TFS.map((t) => t.id));
   const [rules, setRules] = useState<RsiRule[]>([]);
   const [sma, setSma] = useState(false);
   const [minStopOn, setMinStopOn] = useState(false);
@@ -74,7 +76,7 @@ export function OneRedStockBacktest() {
   // Runs only when Run Backtest is pressed (owner, 19 Dec 2026: "jab tak run nhi kare run nhi hona chahiye"). After a
   // run, a changed stock, date, filter or RSI rule is flagged so the shown result is never mistaken for the new settings.
   const running = useRef(false);
-  const settingsKey = JSON.stringify([symbol, fromDate, toDate, rules, sma, minStopOn, minStop, max3, zones, slip]);
+  const settingsKey = JSON.stringify([symbol, fromDate, toDate, tfs, rules, sma, minStopOn, minStop, max3, zones, slip]);
   const [ranKey, setRanKey] = useState<string | null>(null);
   const changed = table !== null && ranKey !== settingsKey;
 
@@ -85,7 +87,7 @@ export function OneRedStockBacktest() {
     setError(null); setProgress(`Loading ${symbol} history…`);
     try {
       const job = await oneRedStockApi.start(symbol, fromDate || null, toDate, {
-        rsi_rules: rules, above_sma20: sma, min_stop: minStopOn, min_stop_pcts: minStop, max_per_day: max3 ? 3 : null,
+        timeframes: tfs, rsi_rules: rules, above_sma20: sma, min_stop: minStopOn, min_stop_pcts: minStop, max_per_day: max3 ? 3 : null,
         time_zones: zones, capital: 1e7, risk_pct: 1, slippage_pct: slip,
       });
       for (;;) {
@@ -94,8 +96,10 @@ export function OneRedStockBacktest() {
         const j = await oneRedStockApi.job(job.id);
         if (j.state === "error") throw new Error(j.error ?? "The backtest failed");
         if (j.state === "done") {
-          setTable(await oneRedStockApi.table(job.id));
+          const t = await oneRedStockApi.table(job.id);
+          setTable(t);
           setJobId(job.id);
+          if (!t.runs.some((r) => r.timeframe === tf) && t.runs[0]) setParam("tf", t.runs[0].timeframe);
           setRanKey(key);
           break;
         }
@@ -156,6 +160,7 @@ export function OneRedStockBacktest() {
           <li><b>Trail</b> - at entry + 1.5R the stop moves up to 1.5R, then to 2R, 3R, 4R and on. No fixed target; the trade ends only when the stop is hit. Inside a candle the stop is taken before the high (worst case).</li>
           <li><b>Intraday (5 minute to 1 hour)</b> - no new setup or entry after 15:00; an open trade is closed at 15:15. Daily and weekly trades carry over.</li>
           <li><b>RSI rules</b> - RSI(14) of the chosen timeframe at the red candle&apos;s close. A higher timeframe uses its candle as it stood at that moment (a weekly RSI on a 15 minute chart is the live weekly RSI), so nothing from the future is used.</li>
+          <li><b>Nifty 50 / Bank Nifty</b> - the same rules on the index candles, sized and charged like a stock, so read them as a test of the setup, not futures P&amp;L.</li>
           <li><b>Size</b> - quantity = ₹1,00,000 ÷ (entry − stop), but never more than ₹1 crore of shares.</li>
           <li><b>Costs</b> - brokerage, STT, exchange, SEBI, stamp duty and GST (intraday rates up to 1 hour, delivery for daily and weekly), plus slippage on both sides.</li>
         </ul>
@@ -165,6 +170,17 @@ export function OneRedStockBacktest() {
         <div className="run-row">
           <div className="tb-config-grid">
             <EquitySearchBox selected={symbol} onSelect={(v) => setParam("symbol", v)} />
+            {/* the index backtest is merged in here (owner, 19 Dec 2026: "usse stock wale me merge kardo") */}
+            <div className="tb-field">
+              <label>Or an index</label>
+              <div className="or-index-pick">
+                {["NIFTY", "BANKNIFTY"].map((x) => (
+                  <button key={x} type="button" className={`ors-chip${symbol === x ? " on" : ""}`} aria-pressed={symbol === x} onClick={() => setParam("symbol", x)}>
+                    {x === "NIFTY" ? "Nifty 50" : "Bank Nifty"}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="tb-field">
               <label>From Date {!fromDate && <span className="muted">(blank = full history)</span>}<input type="date" value={fromDate} max={toDate} onChange={(e) => setParam("from", e.target.value)} /></label>
             </div>
@@ -173,7 +189,7 @@ export function OneRedStockBacktest() {
             </div>
           </div>
           <div className="tb-actions">
-            <button type="button" className="tb-btn tb-btn-primary" onClick={run} disabled={busy || !symbol.trim() || invalidRange || badRule}>
+            <button type="button" className="tb-btn tb-btn-primary" onClick={run} disabled={busy || !symbol.trim() || invalidRange || badRule || tfs.length === 0}>
               {busy && <span className="tb-spinner" aria-hidden="true" />}
               {busy ? "Running…" : table ? "Run again" : "Run Backtest"}
             </button>
@@ -181,6 +197,23 @@ export function OneRedStockBacktest() {
             {invalidRange && <span className="tb-config-hint">From Date must not be after To Date.</span>}
             {changed && !busy && <span className="or-changed">Settings changed — press Run again to update the result.</span>}
           </div>
+        </div>
+
+        <div className="ors-filters ors-filters-run">
+          <span className="ors-filters-label">Timeframes</span>
+          {TFS.map((t) => {
+            const on = tfs.includes(t.id);
+            return (
+              <button key={t.id} type="button" className={`ors-chip${on ? " on" : ""}`} aria-pressed={on}
+                onClick={() => setTfs((cur) => (on ? cur.filter((x) => x !== t.id) : TFS.map((x) => x.id).filter((x) => x === t.id || cur.includes(x))))}>
+                <span className="ors-check" aria-hidden="true">{on ? "✓" : ""}</span>{t.label}
+              </button>
+            );
+          })}
+          <button type="button" className="ors-link" onClick={() => setTfs(tfs.length === TFS.length ? [] : TFS.map((t) => t.id))}>
+            {tfs.length === TFS.length ? "Clear" : "All"}
+          </button>
+          {tfs.length === 0 && <span className="tb-config-hint" style={{ margin: 0 }}>Pick at least one timeframe.</span>}
         </div>
 
         <div className="ors-filters ors-filters-run or-rsi">
@@ -235,7 +268,7 @@ export function OneRedStockBacktest() {
       {!table && !busy && !error && (
         <div className="card state-block">
           <div className="state-title">{symbol ? `Press Run Backtest for ${symbol}` : "Search a stock"}</div>
-          <div className="state-subtitle">Pick a stock, set the RSI rules and filters you want, then press Run Backtest. Every timeframe is tested over the stock&apos;s full history: 3 years of 5 minute to 1 hour candles, 15 years of daily and weekly. The first run of a stock takes about 2 minutes to load its candles; after that a change runs in seconds.</div>
+          <div className="state-subtitle">Pick a stock, set the RSI rules and filters you want, then press Run Backtest. The chosen timeframes are tested over the full history: 3 years of 5 minute to 1 hour candles, 15 years of daily and weekly. The first run of a stock takes about 2 minutes to load its candles; after that a change runs in seconds.</div>
         </div>
       )}
 
@@ -243,7 +276,7 @@ export function OneRedStockBacktest() {
         <div className={busy ? "or-stale" : undefined}>
           <div className="card">
             <div className="dash-card-head">
-              <h2 style={{ margin: 0 }}>{table.symbol} · every timeframe</h2>
+              <h2 style={{ margin: 0 }}>{table.symbol} · {table.runs.length === 1 ? tfLabel(table.runs[0].timeframe) : table.runs.length === TFS.length ? "every timeframe" : `${table.runs.length} timeframes`}</h2>
               {table.params?.rsi_rules?.length > 0 && <span className="muted small">{table.params.rsi_rules.map(ruleText).join(" · ")}</span>}
             </div>
             <div className="table-wrap">

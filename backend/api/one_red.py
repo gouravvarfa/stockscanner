@@ -231,9 +231,13 @@ async def _download_stock(job: dict, symbol: str, interval: str, start: dt.date,
     if hit and hit[0] <= start and end <= hit[1]:
         return [b for b in hit[2] if start <= b[0].date() <= end]
     provider = provider_factory.get_angelone_provider()
-    match = await provider.resolve_equity(symbol)
-    if match is None:
-        raise RuntimeError(f"Angel One has no NSE listing for {symbol}")
+    if symbol in INDEX_TOKENS:  # NIFTY / BANKNIFTY in the same backtest (owner, 19 Dec 2026: "usse stock wale me merge kardo")
+        token = INDEX_TOKENS[symbol]
+    else:
+        match = await provider.resolve_equity(symbol)
+        if match is None:
+            raise RuntimeError(f"Angel One has no NSE listing for {symbol}")
+        token = match.token
     plan, rows, cur = [], [], start
     while cur <= end:
         last = min(cur + dt.timedelta(days=STOCK_CHUNK_DAYS[interval] - 1), end)
@@ -247,7 +251,7 @@ async def _download_stock(job: dict, symbol: str, interval: str, start: dt.date,
             try:
                 session = await provider.get_session()
                 rows += await angelone_client.get_candle_data(
-                    session, "NSE", match.token, interval, a.strftime("%Y-%m-%d %H:%M"), b.strftime("%Y-%m-%d %H:%M"))
+                    session, "NSE", token, interval, a.strftime("%Y-%m-%d %H:%M"), b.strftime("%Y-%m-%d %H:%M"))
                 break
             except Exception:  # noqa: BLE001 - rate limit / transient; the last attempt re-raises
                 if attempt == 2:

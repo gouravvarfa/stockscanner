@@ -166,3 +166,31 @@ def test_30_minute_candles_are_anchored_at_0915():
     b15 = [(dt.datetime(2026, 3, 2, 9, 15) + dt.timedelta(minutes=15 * i), 1, 2, 0.5, 1.5) for i in range(25)]
     h = r.resample(b15, 30)
     assert [b[0].strftime("%H:%M") for b in h][:2] == ["09:15", "09:45"] and h[-1][0].strftime("%H:%M") == "15:15"
+
+
+def test_stock_run_api_takes_nifty_and_banknifty(monkeypatch):
+    import asyncio
+
+    from backend.api import one_red as api
+
+    tokens = []
+
+    class Prov:
+        async def resolve_equity(self, s):
+            raise AssertionError("an index is not an equity")
+
+        async def get_session(self):
+            return object()
+
+    async def candles(session, exch, token, interval, a, b):
+        tokens.append(token)
+        return []
+
+    monkeypatch.setattr(api.provider_factory, "get_angelone_provider", lambda: Prov())
+    monkeypatch.setattr(api.angelone_client, "get_candle_data", candles)
+    monkeypatch.setattr(api, "CHUNK_DELAY_SECONDS", 0)
+    api._stock_cache.clear()
+    req = api.StockRunRequest(symbol="BANKNIFTY", from_date=dt.date(2026, 3, 1), to_date=dt.date(2026, 3, 3), timeframes=["15m"])
+    api._jobs["i1"] = {"id": "i1", "state": "running"}
+    asyncio.run(api._run_stock("i1", req))
+    assert api._jobs["i1"]["state"] == "done" and set(tokens) == {"99926009"}

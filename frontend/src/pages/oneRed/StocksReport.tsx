@@ -36,8 +36,7 @@ export function OneRedStocksReport({ onBacktest }: { onBacktest?: () => void }) 
   const [rep, setRep] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [tf, setTf] = useState<string>("15m");
-  // opens with filter (c), the minimum stop size (owner, 19 Dec 2026: "nifty fifty me filter lagao jo tisre number par hai")
-  const [on, setOn] = useState<Set<string>>(new Set(["minstop"]));
+  const [on, setOn] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
   const [q, setQ] = useState("");
   const sel = keyOf(on);

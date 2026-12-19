@@ -75,7 +75,7 @@ export type RsiTf = "same" | StockTf | "1M";
 export interface RsiRule { timeframe: RsiTf; low: number; high: number }
 
 export interface StockRunSettings {
-  rsi_rules: RsiRule[]; above_sma20: boolean; min_stop: boolean; min_stop_pcts: Partial<Record<StockTf, number>>;
+  timeframes: StockTf[]; rsi_rules: RsiRule[]; above_sma20: boolean; min_stop: boolean; min_stop_pcts: Partial<Record<StockTf, number>>;
   max_per_day: number | null; time_zones: boolean; capital: number; risk_pct: number; slippage_pct: number;
 }
 
