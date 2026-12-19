@@ -20,7 +20,7 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-19.7",
+    id: "2026-12-19.8",
     date: "19 Dec 2026",
     title: "One Red scanner",
     subtitle: "Every NSE stock, every evening: the first red candle after a big rally — in the strong sectors first.",
