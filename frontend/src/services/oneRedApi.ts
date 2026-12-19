@@ -65,3 +65,45 @@ export function tradesCsv(r: OneRedResult): string {
   const rows = r.trades.map((t) => [t.setup_time, t.red_high, t.red_low, t.entry_time, t.entry, t.stop, t.target, t.lots, t.exit_time ?? "", t.exit ?? "", t.reason, t.points, t.gross, t.costs, t.net, t.net_1lot]);
   return [head, ...rows].map((row) => row.map((v) => (typeof v === "string" && v.includes(",") ? `"${v}"` : String(v))).join(",")).join("\n");
 }
+
+// ---- One Red on one stock (2026-12-19) ----------------------------------------------------------------------------
+
+export type StockTf = "15m" | "1h" | "1d";
+
+export interface StockRunSettings {
+  rsi: boolean; above_sma20: boolean; min_stop_pct: number; max_per_day: number | null; time_zones: boolean;
+  capital: number; risk_pct: number; slippage_pct: number;
+}
+
+export interface StockTrade {
+  symbol: string; setup_time: string; red_high: number; red_low: number; entry_time: string; entry: number; stop0: number;
+  exit_time: string | null; exit: number | null; reason: "STOP" | "TRAIL" | "15:15 EXIT" | "OPEN_AT_END"; levels: number; qty: number;
+  gross: number; slippage: number; charges: Record<string, number>; net: number; r: number;
+}
+
+export interface StockSummary {
+  trades: number; win_rate: number | null; avg_r: number | null; trail_exits: number; gross: number; slippage: number;
+  charges: number; charges_by_type: Record<string, number>; net: number; max_drawdown: number; months_positive: number; months: number;
+}
+
+export interface StockPart { trades: number; win_rate: number | null; avg_r: number | null; net: number; max_drawdown: number }
+
+export interface StockResult {
+  symbol: string; timeframe: StockTf; from: string; to: string; generated_at: string; bars: number; split_date: string;
+  skipped: { capital: number; max_per_day: number };
+  summary: StockSummary; halves: (StockPart & { half: string })[]; years: (StockPart & { year: number })[]; trades: StockTrade[];
+}
+
+export const oneRedStockApi = {
+  start: (symbol: string, timeframe: StockTf, from_date: string, to_date: string, s: StockRunSettings) =>
+    request<OneRedJob>("/api/one-red/stock-runs", { method: "POST", body: JSON.stringify({ symbol, timeframe, from_date, to_date, ...s }) }),
+  job: (id: string) => request<OneRedJob>(`/api/one-red/runs/${id}`),
+  result: (id: string) => request<StockResult>(`/api/one-red/stock-results/${id}`),
+};
+
+export function stockTradesCsv(r: StockResult): string {
+  const head = ["Red candle", "Red high", "Red low", "Entry time", "Entry", "Stop", "Exit time", "Exit", "Reason", "Trail levels", "Qty", "R", "Gross Rs", "Slippage Rs", "Charges Rs", "Net Rs"];
+  const rows = r.trades.map((t) => [t.setup_time, t.red_high, t.red_low, t.entry_time, t.entry, t.stop0, t.exit_time ?? "", t.exit ?? "", t.reason, t.levels, t.qty, t.r,
+    Math.round(t.gross + t.slippage), Math.round(t.slippage), Math.round(Object.values(t.charges).reduce((a, b) => a + b, 0)), Math.round(t.net)]);
+  return [head, ...rows].map((row) => row.join(",")).join("\n");
+}

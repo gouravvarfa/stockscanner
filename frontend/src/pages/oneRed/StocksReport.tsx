@@ -32,7 +32,7 @@ const ORDER = ["rsi", "sma", "minstop", "max3", "zones"];
 /** The report's key for a set of filters: chosen filters in a fixed order joined by "+", or "none". */
 const keyOf = (on: Set<string>) => ORDER.filter((k) => on.has(k)).join("+") || "none";
 
-export function OneRedStocksReport() {
+export function OneRedStocksReport({ onBacktest }: { onBacktest?: () => void }) {
   const [rep, setRep] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [tf, setTf] = useState<string>("15m");
@@ -67,6 +67,7 @@ export function OneRedStocksReport() {
         <div className="dash-card-head">
           <div>
             <h2>Every timeframe at a glance</h2>
+            {onBacktest && <p className="small"><button type="button" className="ors-link" onClick={onBacktest}>Backtest any one stock yourself →</button></p>}
             <p className="muted small">{rep.universe}. ₹1 crore, 1% risk (₹1 lakh) a trade, slippage {rep.slippage_pct}% each side, full Indian equity charges.</p>
           </div>
         </div>

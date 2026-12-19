@@ -94,3 +94,34 @@ def test_every_filter_combination_is_tested():
     assert len(r.variants("15m")) == 32 and len(r.variants("1d")) == 16
     keys = [k for k, _, _ in r.variants("1h")]
     assert keys[0] == "none" and "rsi+sma+minstop+max3+zones" in keys
+
+
+def test_stock_run_api_downloads_tests_and_returns_trades(monkeypatch):
+    import asyncio
+
+    from backend.api import one_red as api
+    from backend.providers.angelone_scrip_master import ScripMatch
+
+    day = [["2026-03-02T%s:00+05:30" % t, o, h, l, c, 0] for t, o, h, l, c in [
+        ("09:15", 100, 102, 99, 101), ("09:30", 101, 103, 100, 100.5), ("09:45", 100.5, 104, 100.4, 103.8),
+        ("10:00", 104, 108, 103.9, 107.9), ("10:15", 107.9, 108.1, 107, 107.2)]]
+
+    class Prov:
+        async def resolve_equity(self, s):
+            return ScripMatch(token="1", trading_symbol=f"{s}-EQ", exch_seg="NSE")
+
+        async def get_session(self):
+            return object()
+
+    async def candles(session, exch, token, interval, a, b):
+        return day
+
+    monkeypatch.setattr(api.provider_factory, "get_angelone_provider", lambda: Prov())
+    monkeypatch.setattr(api.angelone_client, "get_candle_data", candles)
+    api._stock_cache.clear()
+    req = api.StockRunRequest(symbol="ABC", timeframe="15m", from_date=dt.date(2026, 3, 1), to_date=dt.date(2026, 3, 3))
+    api._jobs["t1"] = {"id": "t1", "state": "running"}
+    asyncio.run(api._run_stock("t1", req))
+    assert api._jobs["t1"]["state"] == "done", api._jobs["t1"]
+    r = api._stock_results["t1"]
+    assert r["summary"]["trades"] == 1 and r["trades"][0]["reason"] == "TRAIL"

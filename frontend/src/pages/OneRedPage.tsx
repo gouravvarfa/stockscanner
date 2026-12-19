@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHero } from "../components/PageHero";
 import { OneRedStocksReport } from "./oneRed/StocksReport";
+import { OneRedStockBacktest } from "./oneRed/StockBacktest";
 import {
   TIMEFRAMES, isIntraday, oneRedApi, tradesCsv,
   type OneRedResult, type OneRedSettings, type OneRedSymbol, type OneRedTimeframe, type OneRedTrade,
@@ -57,7 +58,7 @@ function readSaved(): Saved {
 }
 
 export function OneRedPage() {
-  const [mode, setMode] = useState<"stocks" | "index">("stocks");
+  const [mode, setMode] = useState<"backtest" | "stocks" | "index">("backtest");
   const [cfg, setCfg] = useState<Saved>(readSaved);
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch { /* storage blocked */ } }, [cfg]);
   const set = <K extends keyof Saved>(k: K, v: Saved[K]) => setCfg((c) => ({ ...c, [k]: v }));
@@ -115,23 +116,24 @@ export function OneRedPage() {
     <div className="page or-page">
       <PageHero
         tone="b15"
-        eyebrow={mode === "stocks" ? "Backtest · Nifty 50 stocks · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
+        eyebrow={mode !== "index" ? "Backtest · any stock · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
         title="One Red"
-        subtitle={mode === "stocks"
+        subtitle={mode !== "index"
           ? "Green candles, then one red candle. Buy above the red high, stop at its low, then trail the stop to 1.5R, 2R, 3R and on — no fixed target. ₹1 crore, 1% risk a trade."
           : "Two or more green candles, then one red candle. Buy when price goes above the red candle's high; stop at its low, target 1:2. Only another red candle closing first cancels it."}
         motif={<OneRedMotif />}
       >
-        <span className="hero-pill">{mode === "stocks" ? "15 min · 1 hour · daily" : "1 min to weekly"}</span>
+        <span className="hero-pill">{mode !== "index" ? "15 min · 1 hour · daily" : "1 min to weekly"}</span>
         <span className="hero-pill hero-pill-soft">Historical only — no orders placed</span>
       </PageHero>
 
       <div className="aw-seg" role="tablist" aria-label="Market">
-        <button type="button" role="tab" aria-selected={mode === "stocks"} className={mode === "stocks" ? "active" : ""} onClick={() => setMode("stocks")}>Stocks</button>
+        <button type="button" role="tab" aria-selected={mode === "backtest"} className={mode === "backtest" ? "active" : ""} onClick={() => setMode("backtest")}>Backtest a stock</button>
+        <button type="button" role="tab" aria-selected={mode === "stocks"} className={mode === "stocks" ? "active" : ""} onClick={() => setMode("stocks")}>Nifty 50 report</button>
         <button type="button" role="tab" aria-selected={mode === "index"} className={mode === "index" ? "active" : ""} onClick={() => setMode("index")}>Nifty · Bank Nifty</button>
       </div>
 
-      {mode === "stocks" ? <OneRedStocksReport /> : <>
+      {mode === "backtest" ? <OneRedStockBacktest /> : mode === "stocks" ? <OneRedStocksReport onBacktest={() => setMode("backtest")} /> : <>
       <section className="card or-form">
         <div className="or-fields">
           <label className="or-field"><span>Index</span>
