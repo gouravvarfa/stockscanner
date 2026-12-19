@@ -3290,3 +3290,16 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .or-greens { margin-bottom: 0; }
 .or-greens button { min-width: 40px; padding: 4px 10px; }
 .ors-inline input.or-money { width: 130px; }
+
+/* One Red scanner (2026-12-19) */
+.or-tag-a { margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); vertical-align: 1px; }
+.or-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.or-status-new { background: color-mix(in srgb, var(--warning, #b7791f) 16%, transparent); color: var(--warning, #b7791f); }
+.or-status-waiting { background: var(--bg-soft); color: var(--text-secondary); }
+.or-status-triggered { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.or-watch-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 18px; }
+
+/* One Red scanner: F&O / Equity tabs */
+.or-market { margin: 14px 0 0; }
+.or-market button { padding: 8px 16px; font-weight: 600; }
+.or-market-n { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2, rgba(127,127,127,.12)); font-size: 12px; font-weight: 500; }

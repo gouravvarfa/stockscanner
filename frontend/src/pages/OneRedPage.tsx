@@ -1,7 +1,9 @@
+import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHero } from "../components/PageHero";
 import { OneRedStocksReport } from "./oneRed/StocksReport";
 import { OneRedStockBacktest } from "./oneRed/StockBacktest";
+import { OneRedScanner } from "./oneRed/Scanner";
 import {
   TIMEFRAMES, isIntraday, oneRedApi, tradesCsv,
   type OneRedResult, type OneRedSettings, type OneRedSymbol, type OneRedTimeframe, type OneRedTrade,
@@ -58,7 +60,14 @@ function readSaved(): Saved {
 }
 
 export function OneRedPage() {
-  const [mode, setMode] = useState<"backtest" | "stocks" | "index">("backtest");
+  // the scanner opens first (owner, 19 Dec 2026: "scanner me one red lao ... isko dalo abb")
+  const [mode, setMode] = useState<"scanner" | "backtest" | "stocks" | "index">("scanner");
+  const [, setUrl] = useSearchParams();
+  const backtest = (symbol: string) => {
+    setUrl((p) => { const n = new URLSearchParams(p); n.set("symbol", symbol); n.set("tf", "1d"); return n; }, { replace: true });
+    setMode("backtest");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const [cfg, setCfg] = useState<Saved>(readSaved);
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch { /* storage blocked */ } }, [cfg]);
   const set = <K extends keyof Saved>(k: K, v: Saved[K]) => setCfg((c) => ({ ...c, [k]: v }));
@@ -116,24 +125,25 @@ export function OneRedPage() {
     <div className="page or-page">
       <PageHero
         tone="b15"
-        eyebrow={mode === "backtest" ? "Backtest · any stock or index · 5 min to weekly" : mode === "stocks" ? "Backtest · Nifty 50 · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
+        eyebrow={mode === "scanner" ? "Scanner · every NSE stock · daily" : mode === "backtest" ? "Backtest · any stock or index · 5 min to weekly" : mode === "stocks" ? "Backtest · Nifty 50 · 15 min, 1 hour, daily" : "Backtest · Nifty and Bank Nifty · every timeframe"}
         title="One Red"
         subtitle={mode !== "index"
           ? "Green candles, then one red candle. Buy above the red high, stop at its low, then trail the stop to 1.5R, 2R, 3R and on — no fixed target. Your own capital and risk a trade (default ₹1 crore, 1%)."
           : "Two or more green candles, then one red candle. Buy when price goes above the red candle's high; stop at its low, target 1:2. Only another red candle closing first cancels it."}
         motif={<OneRedMotif />}
       >
-        <span className="hero-pill">{mode === "backtest" ? "5 min to weekly · your own RSI" : mode === "stocks" ? "15 min · 1 hour · daily" : "1 min to weekly"}</span>
+        <span className="hero-pill">{mode === "scanner" ? "First red after a big rally" : mode === "backtest" ? "5 min to weekly · your own RSI" : mode === "stocks" ? "15 min · 1 hour · daily" : "1 min to weekly"}</span>
         <span className="hero-pill hero-pill-soft">Historical only — no orders placed</span>
       </PageHero>
 
       <div className="aw-seg" role="tablist" aria-label="Market">
+        <button type="button" role="tab" aria-selected={mode === "scanner"} className={mode === "scanner" ? "active" : ""} onClick={() => setMode("scanner")}>Scanner</button>
         <button type="button" role="tab" aria-selected={mode === "backtest"} className={mode === "backtest" ? "active" : ""} onClick={() => setMode("backtest")}>Backtest a stock</button>
         <button type="button" role="tab" aria-selected={mode === "stocks"} className={mode === "stocks" ? "active" : ""} onClick={() => setMode("stocks")}>Nifty 50 report</button>
         {/* The Nifty · Bank Nifty tab is hidden (owner, 19 Dec 2026: "ya toh fir usse hatado"); its code stays below. */}
       </div>
 
-      {mode === "backtest" ? <OneRedStockBacktest /> : mode === "stocks" ? <OneRedStocksReport onBacktest={() => setMode("backtest")} /> : <>
+      {mode === "scanner" ? <OneRedScanner onBacktest={backtest} /> : mode === "backtest" ? <OneRedStockBacktest /> : mode === "stocks" ? <OneRedStocksReport onBacktest={() => setMode("backtest")} /> : <>
       <section className="card or-form">
         <div className="or-fields">
           <label className="or-field"><span>Index</span>

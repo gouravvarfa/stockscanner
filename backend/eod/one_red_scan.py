@@ -1,0 +1,166 @@
+"""One Red scanner from end-of-day data (owner, 19 Dec 2026: "scanner me one red lao jaise ki bhot acha badi rally chal
+rahi ho or fir one red aaye ... jaise abhi sunpharma hai ... pollymed ... wockpharma").
+
+Every NSE stock, daily candles (NSE bhavcopy, split / bonus adjusted):
+
+  * Rally = the green candles in a row just before a candle (a doji neither counts nor breaks the run), how many, and
+    how far price went: from the lowest low of the run to its highest high.
+  * One Red = the first red candle after such a rally. Entry above its high (+ 5 paise), stop at its low - the same
+    One Red rules as the backtest. The setup stays listed while it waits: until a later candle trades above the red
+    high (then "Triggered" on that day) or another red closes first (then it is dropped).
+  * Watch = a rally still running (today green), no red yet - it moves to One Red the day a red candle comes.
+
+Only liquid stocks: average traded value of the last 20 days at least MIN_TURNOVER and price at least MIN_PRICE. The
+file keeps every rally of MIN_GREENS greens and MIN_MOVE % or more; the page filters for a bigger rally.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+from pathlib import Path
+
+import pandas as pd
+
+logger = logging.getLogger(__name__)
+
+MIN_GREENS = 3
+MIN_MOVE = 6.0  # % from the run's lowest low to its highest high
+MIN_TURNOVER = 5e7  # Rs 5 crore a day (20-day average)
+MIN_PRICE = 20.0
+LOOKBACK = 6  # a red candle up to this many sessions old can still be waiting for its entry
+TICK = 0.05
+
+
+def _rsi14(closes: list[float]) -> list[float | None]:
+    out: list[float | None] = [None] * len(closes)
+    if len(closes) < 15:
+        return out
+    g = sum(max(closes[i] - closes[i - 1], 0) for i in range(1, 15)) / 14
+    lo = sum(max(closes[i - 1] - closes[i], 0) for i in range(1, 15)) / 14
+    out[14] = 100.0 if lo == 0 else 100 - 100 / (1 + g / lo)
+    for i in range(15, len(closes)):
+        ch = closes[i] - closes[i - 1]
+        g, lo = (g * 13 + max(ch, 0)) / 14, (lo * 13 + max(-ch, 0)) / 14
+        out[i] = 100.0 if lo == 0 else 100 - 100 / (1 + g / lo)
+    return out
+
+
+def rally_before(o: list[float], h: list[float], l: list[float], c: list[float], i: int) -> tuple[int, int, float]:
+    """The green run that ends just before candle i: (greens, index of its first candle, move %). Dojis are skipped."""
+    greens, j, start = 0, i - 1, i
+    while j >= 0 and c[j] >= o[j]:
+        if c[j] > o[j]:
+            greens += 1
+        start = j
+        j -= 1
+    if greens == 0:
+        return 0, i, 0.0
+    low = min(l[start:i])
+    high = max(h[start:i])
+    return greens, start, (high / low - 1) * 100 if low > 0 else 0.0
+
+
+def scan_stock(sym: str, df: pd.DataFrame, last_day: pd.Timestamp) -> tuple[dict | None, dict | None]:
+    """(One Red row or None, Watch row or None) for one stock."""
+    if df is None or len(df) < 30 or df.index[-1] != last_day:
+        return None, None
+    tail = df.iloc[-80:]
+    o, h, l, c = (tail[k].astype(float).tolist() for k in ("open", "high", "low", "close"))
+    v = tail["volume"].fillna(0).astype(float).tolist()
+    n = len(c)
+    turnover = sum(c[k] * v[k] for k in range(n - 20, n)) / 20
+    if turnover < MIN_TURNOVER or c[-1] < MIN_PRICE:
+        return None, None
+    dates = [ts.date().isoformat() for ts in tail.index]
+    rsi = _rsi14(c)
+    sma20 = sum(c[-20:]) / 20
+    low20 = min(l[-20:])
+    common = {"symbol": sym, "close": round(c[-1], 2), "change_pct": round((c[-1] / c[-2] - 1) * 100, 2),
+              "rsi": None if rsi[-1] is None else round(rsi[-1], 1), "above_sma20": c[-1] > sma20,
+              "rise_20d_pct": round((c[-1] / low20 - 1) * 100, 1), "turnover_cr": round(turnover / 1e7, 1)}
+
+    one_red = None
+    for k in range(n - 1, max(n - 1 - LOOKBACK, 15), -1):
+        if not c[k] < o[k]:
+            continue
+        greens, start, move = rally_before(o, h, l, c, k)
+        if greens < MIN_GREENS or move < MIN_MOVE:
+            break  # the most recent red decides: an older one is cancelled by it
+        status, trig = ("new" if k == n - 1 else "waiting"), None
+        for j in range(k + 1, n):
+            if h[j] > h[k]:
+                trig = j
+                break
+            if c[j] < o[j]:
+                status = "cancelled"
+                break
+        if status == "cancelled" or (trig is not None and trig != n - 1):
+            break  # dropped, or its entry came on an earlier day
+        if trig is not None:
+            status = "triggered"
+        entry, stop = h[k] + TICK, l[k]
+        one_red = {**common, "status": status, "red_date": dates[k], "sessions_ago": n - 1 - k,
+                   "red": [round(o[k], 2), round(h[k], 2), round(l[k], 2), round(c[k], 2)],
+                   "entry": round(entry, 2), "stop": round(stop, 2), "risk_pct": round((entry - stop) / entry * 100, 2),
+                   "greens": greens, "rally_from": dates[start], "rally_pct": round(move, 1),
+                   "rsi_at_red": None if rsi[k] is None else round(rsi[k], 1),
+                   "triggered_on": dates[trig] if trig is not None else None}
+        break
+
+    watch = None
+    if c[-1] >= o[-1]:
+        greens, start, move = rally_before(o, h, l, c, n)
+        if greens >= MIN_GREENS and move >= MIN_MOVE:
+            watch = {**common, "greens": greens, "rally_from": dates[start], "rally_pct": round(move, 1),
+                     "day_high": round(h[-1], 2), "day_low": round(l[-1], 2)}
+    return one_red, watch
+
+
+def scan(store: dict[str, pd.DataFrame], sector_info: dict | None = None) -> dict:
+    last_day = max(df.index[-1] for df in store.values() if len(df))
+    try:
+        from backend.services.universe_loader import load_a_group_universe
+        a_group = set(load_a_group_universe())
+    except Exception:  # noqa: BLE001 - the flag is optional
+        a_group = set()
+    try:
+        from backend.services.futures_instrument_service import ALLOWED_FNO_STOCK_UNDERLYINGS as fno
+    except Exception:  # noqa: BLE001 - the flag is optional
+        fno = frozenset()
+    members = (sector_info or {}).get("members", {})
+    signals, watch = [], []
+    for sym, df in store.items():
+        try:
+            row, w = scan_stock(sym, df, last_day)
+        except Exception:  # noqa: BLE001 - one bad stock never stops the scan
+            logger.exception("one red scan failed for %s", sym)
+            continue
+        for r, bucket in ((row, signals), (w, watch)):
+            if r is not None:
+                tags = members.get(sym, [])
+                r["a_group"] = sym in a_group
+                # owner, 19 Dec 2026: "f&o alag dikhenge or equity alag" - separate tabs on the page
+                r["fno"] = sym in fno
+                # owner, 19 Dec 2026: "strong sector" - the scanner page shows these first / only
+                r["strong_sector"] = any(t["status"] == "strong" for t in tags)
+                r["sector"] = ", ".join(dict.fromkeys(t["label"] for t in tags if t["status"] == "strong")) or None
+                bucket.append(r)
+    order = {"triggered": 0, "new": 1, "waiting": 2}
+    signals.sort(key=lambda r: (order[r["status"]], -r["rally_pct"]))
+    watch.sort(key=lambda r: -r["rally_pct"])
+    logger.info("one red scan: %d setups, %d rallies to watch", len(signals), len(watch))
+    return {"data_as_of": last_day.date().isoformat(), "generated_at": dt.datetime.utcnow().isoformat() + "Z",
+            "source": "NSE bhavcopy (end of day)",
+            "rules": {"min_greens": MIN_GREENS, "min_move_pct": MIN_MOVE, "min_turnover_cr": MIN_TURNOVER / 1e7,
+                      "min_price": MIN_PRICE, "lookback_sessions": LOOKBACK},
+            "strong_sectors": [{"key": x["key"], "label": x["label"], "rsi": x["rsi"]}
+                               for x in (sector_info or {}).get("sectors", []) if x["status"] == "strong"],
+            "signals": signals, "watch": watch}
+
+
+def write(out_dir: Path, store: dict[str, pd.DataFrame], sector_info: dict | None = None) -> dict:
+    payload = scan(store, sector_info)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "one_red.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    return payload

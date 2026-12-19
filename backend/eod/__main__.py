@@ -50,6 +50,11 @@ def main() -> None:
             rotation.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("sector rotation failed")
+        try:  # One Red scanner: the first red candle after a big rally (2026-12-19)
+            from backend.eod import one_red_scan
+            one_red_scan.write(out, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("one red scan failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)
@@ -81,6 +86,11 @@ def main() -> None:
             rotation.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("sector rotation failed")
+        try:  # One Red scanner: the first red candle after a big rally (2026-12-19)
+            from backend.eod import one_red_scan
+            one_red_scan.write(out, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("one red scan failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)

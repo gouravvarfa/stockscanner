@@ -20,6 +20,21 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.7",
+    date: "19 Dec 2026",
+    title: "One Red scanner",
+    subtitle: "Every NSE stock, every evening: the first red candle after a big rally — in the strong sectors first.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "scan", title: "First red after a big rally", text: "3 or more greens in a row and a real move, then the first red candle — with the entry above its high and the stop at its low.", to: "/one-red" },
+      { tag: "New", icon: "grid", title: "F&O and Equity in separate tabs", text: "F&O stocks and cash-only equity stocks each get their own tab, with the count on each.", to: "/one-red" },
+      { tag: "New", icon: "grid", title: "Strong sectors, A Group, rally size", text: "Opens on the strong sectors (daily, weekly and monthly RSI above 60). Switch to every stock, A Group only, a bigger rally or more greens.", to: "/one-red" },
+      { tag: "New", icon: "bell", title: "Rallies to watch", text: "Stocks still rallying with no red yet, like Sun Pharma and Poly Medicure today — they move up to One Red the day a red candle comes.", to: "/one-red" },
+      { tag: "New", icon: "chart", title: "Backtest in one click", text: "Backtest any stock from the scanner straight away on its full daily history.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.6",
     date: "19 Dec 2026",
     title: "One Red: your capital, cleaner RSI",
