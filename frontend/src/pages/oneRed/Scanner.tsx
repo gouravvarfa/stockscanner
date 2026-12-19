@@ -73,16 +73,18 @@ export function expectedDay(now = new Date()): string {
 /** How good a setup looks (owner, 19 Dec 2026: "ek best stock ka bhi dedo sab me best yah hai"): a bigger rally, a strong
  * (or leading) sector, A Group / F&O, a fresh red and a tight stop score higher. Risk above 8% is left out. */
 export function bestScore(r: Signal): number {
-  if (r.risk_pct > 8) return -Infinity;
+  // a setup that already broke out is never the best pick (owner, 19 Dec 2026, on Glenmark weekly: "usko fir best me mat karo")
+  // only a New red is the best pick ("best me bus jo one red hai wahi aaye"): no waiting ones, no breakouts
+  if (r.risk_pct > 8 || r.status !== "new") return -Infinity;
   return r.rally_pct + r.greens + (r.strong_sector ? 10 : r.leading_sector ? 5 : 0) + (r.a_group ? 3 : 0) + (r.fno ? 3 : 0)
-    + (r.status === "new" ? 4 : r.status === "triggered" ? 2 : 0) - Math.max(0, r.risk_pct - 5) * 2;
+    + (r.status === "new" ? 4 : 0) - Math.max(0, r.risk_pct - 5) * 2;
 }
 function bestReasons(r: Signal): string[] {
   const out = [`+${r.rally_pct}% rally, ${r.greens} greens`];
   if (r.strong_sector) out.push("Strong sector"); else if (r.leading_sector) out.push("Leading sector");
   if (r.a_group) out.push("A Group");
   if (r.fno) out.push("F&O");
-  out.push(r.status === "new" ? "Fresh red" : r.status === "triggered" ? "Broke out" : "Still waiting");
+  out.push("New red")
   out.push(`${r.risk_pct.toFixed(1)}% risk`);
   return out;
 }
@@ -188,7 +190,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
         <div className="card or-pick" onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) chart(best); }} title="Open the chart">
           <div className="or-pick-head">
             <span className="or-pick-badge">Best pick · {TF_LABEL[tfPick]}</span>
-            <span className="muted small">The strongest One Red here: rally, sector, group, freshness and risk together.</span>
+            <span className="muted small">The strongest New red here: rally, sector, group and risk together.</span>
           </div>
           <div className="or-pick-body">
             <div className="or-stock or-pick-name">

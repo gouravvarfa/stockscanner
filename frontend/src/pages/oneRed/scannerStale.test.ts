@@ -23,8 +23,10 @@ describe("One Red scanner: best pick", () => {
     sessions_ago: 0, red: [1, 2, 0, 1] as [number, number, number, number], entry: 100, stop: 98, rsi_at_red: 60, triggered_on: null };
   it("a strong-sector A Group stock with a fresh red beats a bigger rally elsewhere; wide stops are left out", () => {
     const glen = bestScore({ ...base, rally_pct: 12.2, risk_pct: 1.6, strong_sector: true, a_group: true, fno: true });
-    const other = bestScore({ ...base, rally_pct: 20, risk_pct: 3, status: "waiting" });
+    const other = bestScore({ ...base, rally_pct: 20, risk_pct: 3 });
     expect(glen).toBeGreaterThan(other);
+    expect(bestScore({ ...base, rally_pct: 20, risk_pct: 3, status: "waiting" })).toBe(-Infinity);
     expect(bestScore({ ...base, rally_pct: 40, risk_pct: 9 })).toBe(-Infinity);
+    expect(bestScore({ ...base, rally_pct: 40, risk_pct: 2, status: "triggered" })).toBe(-Infinity); // already broke out
   });
 });

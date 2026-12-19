@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.12",
+    date: "19 Dec 2026",
+    title: "Best pick: New red only",
+    subtitle: "A stock that has already broken out — like Glenmark on the weekly chart this week — is no longer the best pick.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "scan", title: "Only a New red", text: "The best pick now comes only from New red — the red candle that just came. Waiting setups and breakouts stay in their own lists.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.11",
     date: "19 Dec 2026",
     title: "One Red: new reds and waiting ones apart",
