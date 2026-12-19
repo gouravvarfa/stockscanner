@@ -125,3 +125,4 @@ def test_stock_run_api_downloads_tests_and_returns_trades(monkeypatch):
     assert api._jobs["t1"]["state"] == "done", api._jobs["t1"]
     r = api._stock_results["t1"]
     assert r["summary"]["trades"] == 1 and r["trades"][0]["reason"] == "TRAIL"
+    assert len(r["candles"]) == 5 and r["candles"][0][:5] == ["2026-03-02T09:15", 100, 102, 99, 101]

@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.2",
+    date: "19 Dec 2026",
+    title: "Backtest One Red on any stock",
+    subtitle: "Search a stock and One Red runs on its full history at once — with a chart of every trade.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "scan", title: "Search a stock, see its result", text: "Like Top Bottom: pick a stock and the backtest runs by itself on 3 years of 15 minute and 1 hour candles, or 15 years of daily.", to: "/one-red" },
+      { tag: "New", icon: "chart", title: "Chart of every trade", text: "Candles with a buy arrow at each entry and the exit in R. Click a trade to zoom to it and see its red high and stop.", to: "/one-red" },
+      { tag: "New", icon: "grid", title: "Filters in one click", text: "RSI 58-65, above the 20 SMA, minimum stop, 3 trades a day, time zones — the result updates as you switch them.", to: "/one-red" },
+      { tag: "New", icon: "bell", title: "Nifty 50 report", text: "All 52 Nifty 50 stocks on 15 minute, 1 hour and daily, every filter mix, ₹1 crore at 1% risk, after all charges.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19",
     date: "19 Dec 2026",
     title: "One Red, now on stocks",

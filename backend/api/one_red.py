@@ -275,12 +275,22 @@ async def _run_stock(job_id: str, req: StockRunRequest) -> None:
             "years": [{"year": y, **{k: v for k, v in stocks.summarize(ts).items() if k in ("trades", "win_rate", "avg_r", "net", "max_drawdown")}}
                       for y, ts in sorted(years.items())],
             "trades": [t.as_dict() for t in taken],
+            # chart (owner: "chart bhi show hona chahiye"): [time, open, high, low, close, sma20, rsi14] per candle
+            "candles": _chart_rows(data),
         }
         while len(_stock_results) > 5:
             _stock_results.popitem(last=False)
         job.update(state="done")
     except Exception as exc:  # noqa: BLE001 - shown in the UI
         job.update(state="error", error=str(exc))
+
+
+def _chart_rows(data: list) -> list[list]:
+    closes = [b[4] for b in data]
+    ma, rsi = stocks.sma(closes), stocks.rsi14(closes)
+    r2 = lambda v: None if v is None else round(v, 2)  # noqa: E731
+    return [[b[0].isoformat(timespec="minutes"), r2(b[1]), r2(b[2]), r2(b[3]), r2(b[4]), r2(ma[i]), r2(rsi[i])]
+            for i, b in enumerate(data)]
 
 
 @router.post("/stock-runs")

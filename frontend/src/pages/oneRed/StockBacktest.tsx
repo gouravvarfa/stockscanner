@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EquitySearchBox } from "../topBottom/EquitySearchBox";
-import { oneRedStockApi, stockTradesCsv, type StockResult, type StockTf } from "../../services/oneRedApi";
+import { OneRedChart } from "./OneRedChart";
+import { oneRedStockApi, stockTradesCsv, type StockResult, type StockTf, type StockTrade } from "../../services/oneRedApi";
 
 /**
  * One Red backtest on one stock (owner, 19 Dec 2026: "mujhe backtesting banana hai iska ... stock ko search karke ...
@@ -50,6 +51,9 @@ export function OneRedStockBacktest() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<StockResult | null>(null);
   const [show, setShow] = useState<"all" | "win" | "loss">("all");
+  const [focus, setFocus] = useState<StockTrade | null>(null);
+  const chartBox = useRef<HTMLDivElement>(null);
+  useEffect(() => { setFocus(null); }, [result]);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
   useEffect(() => { setMinStop(MIN_STOP[tf]); }, [tf]);
@@ -217,6 +221,14 @@ export function OneRedStockBacktest() {
             )}
           </div>
 
+          <div className="card" ref={chartBox}>
+            <div className="dash-card-head">
+              <h2 style={{ margin: 0 }}>Chart</h2>
+              {focus && <button type="button" className="tb-btn tb-btn-secondary" onClick={() => setFocus(null)}>Show latest</button>}
+            </div>
+            <OneRedChart result={result} focus={focus} />
+          </div>
+
           <div className="ors-grid ors-grid-cards">
             <div className="card">
               <h2 style={{ marginTop: 0 }}>First half vs second half</h2>
@@ -292,7 +304,8 @@ export function OneRedStockBacktest() {
                 </thead>
                 <tbody>
                   {trades.slice(0, 1500).map((t) => (
-                    <tr key={t.entry_time + t.setup_time}>
+                    <tr key={t.entry_time + t.setup_time} className={`or-row-click${focus === t ? " or-row-now" : ""}`} title="Show on the chart"
+                      onClick={() => { setFocus(focus === t ? null : t); chartBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                       <td>{when(t.entry_time, result.timeframe)}</td>
                       <td className="num-cell">{t.entry.toFixed(2)}</td>
                       <td className="num-cell">{t.stop0.toFixed(2)}</td>

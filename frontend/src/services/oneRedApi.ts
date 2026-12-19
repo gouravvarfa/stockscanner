@@ -92,6 +92,8 @@ export interface StockResult {
   symbol: string; timeframe: StockTf; from: string; to: string; generated_at: string; bars: number; split_date: string;
   skipped: { capital: number; max_per_day: number };
   summary: StockSummary; halves: (StockPart & { half: string })[]; years: (StockPart & { year: number })[]; trades: StockTrade[];
+  /** [time, open, high, low, close, sma20, rsi14] per candle */
+  candles: [string, number, number, number, number, number | null, number | null][];
 }
 
 export const oneRedStockApi = {
