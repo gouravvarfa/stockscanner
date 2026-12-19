@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19",
+    date: "19 Dec 2026",
+    title: "One Red, now on stocks",
+    subtitle: "The One Red setup tested on the Nifty 50 stocks — 15 minute, 1 hour and daily — on ₹1 crore at 1% risk.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Every timeframe side by side", text: "Trades, win %, average R, gross, charges, net, drawdown and months in profit for 15 minute, 1 hour and daily.", to: "/one-red" },
+      { tag: "New", icon: "grid", title: "With and without filters", text: "RSI 58-65, above the 20 SMA, a minimum stop size, 3 trades a day and intraday time zones — alone and together.", to: "/one-red" },
+      { tag: "New", icon: "scan", title: "Where the money went", text: "Charges by type (STT, exchange, GST, stamp, brokerage) and slippage, the first half against the second half, and the best and worst stocks.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-18.2",
     date: "18 Dec 2026",
     title: "USD/INR chart",

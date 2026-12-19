@@ -1,0 +1,6851 @@
+{
+ "generated_at": "2026-12-19T09:59:26",
+ "universe": "52 Nifty 50 stocks (today's list, incl. recent entrants)",
+ "capital": 10000000.0,
+ "risk_pct": 1.0,
+ "slippage_pct": 0.05,
+ "timeframes": [
+  {
+   "timeframe": "1d",
+   "from": "2016-12-19",
+   "to": "2026-12-17",
+   "stocks": 52,
+   "variants": [
+    {
+     "key": "none",
+     "label": "No filter",
+     "trades": 3068,
+     "win_rate": 31.8,
+     "avg_r": 0.05,
+     "trail_exits": 1227,
+     "gross": -122813,
+     "slippage": 6937833,
+     "charges": 15475066,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 13875667,
+      "exchange": 412107,
+      "sebi": 13876,
+      "stamp": 1041205,
+      "dp": 47063,
+      "gst": 85148
+     },
+     "net": -22535712,
+     "max_drawdown": 23953249,
+     "months_positive": 51,
+     "months": 121,
+     "skipped": {
+      "capital": 4603,
+      "max_per_day": 0
+     },
+     "signals": 7671,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 1594,
+       "win_rate": 31.0,
+       "avg_r": 0.05,
+       "net": -13334658,
+       "max_drawdown": 14521740
+      },
+      {
+       "half": "Second half",
+       "trades": 1474,
+       "win_rate": 32.8,
+       "avg_r": 0.05,
+       "net": -9201054,
+       "max_drawdown": 10544972
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "COALINDIA",
+       "trades": 86,
+       "win_rate": 31.4,
+       "net": 811840
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 94,
+       "win_rate": 43.6,
+       "net": 594528
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 60,
+       "win_rate": 15.0,
+       "net": 523738
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 63,
+       "win_rate": 36.5,
+       "net": 416312
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 28,
+       "win_rate": 46.4,
+       "net": 385510
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 89,
+       "win_rate": 27.0,
+       "net": -2850317
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 102,
+       "win_rate": 34.3,
+       "net": -2808297
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 65,
+       "win_rate": 27.7,
+       "net": -1616095
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 107,
+       "win_rate": 35.5,
+       "net": -1326465
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 106,
+       "win_rate": 38.7,
+       "net": -1285639
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "COALINDIA",
+       "trades": 86,
+       "win_rate": 31.4,
+       "net": 811840
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 94,
+       "win_rate": 43.6,
+       "net": 594528
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 60,
+       "win_rate": 15.0,
+       "net": 523738
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 63,
+       "win_rate": 36.5,
+       "net": 416312
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 28,
+       "win_rate": 46.4,
+       "net": 385510
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 60,
+       "win_rate": 41.7,
+       "net": 366487
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 45,
+       "win_rate": 53.3,
+       "net": 309592
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 91,
+       "win_rate": 30.8,
+       "net": 292366
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 98,
+       "win_rate": 46.9,
+       "net": 225826
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 48,
+       "win_rate": 39.6,
+       "net": 154307
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 52,
+       "win_rate": 15.4,
+       "net": 122264
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 119138
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 66,
+       "win_rate": 39.4,
+       "net": 112354
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 65,
+       "win_rate": 18.5,
+       "net": 82315
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 16,
+       "win_rate": 43.8,
+       "net": 74076
+      },
+      {
+       "symbol": "M&M",
+       "trades": 36,
+       "win_rate": 33.3,
+       "net": 53003
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 103,
+       "win_rate": 37.9,
+       "net": 1287
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 34,
+       "win_rate": 35.3,
+       "net": -52379
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 47,
+       "win_rate": 21.3,
+       "net": -115530
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -150756
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 71,
+       "win_rate": 35.2,
+       "net": -180007
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 43,
+       "win_rate": 32.6,
+       "net": -181843
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 48,
+       "win_rate": 41.7,
+       "net": -275682
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 34,
+       "win_rate": 26.5,
+       "net": -292780
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -310191
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 43,
+       "win_rate": 37.2,
+       "net": -313434
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 73,
+       "win_rate": 20.5,
+       "net": -341444
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 20,
+       "win_rate": 25.0,
+       "net": -374180
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 58,
+       "win_rate": 32.8,
+       "net": -406795
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 36,
+       "win_rate": 30.6,
+       "net": -568922
+      },
+      {
+       "symbol": "ITC",
+       "trades": 81,
+       "win_rate": 22.2,
+       "net": -572961
+      },
+      {
+       "symbol": "LT",
+       "trades": 43,
+       "win_rate": 27.9,
+       "net": -580518
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 97,
+       "win_rate": 20.6,
+       "net": -646779
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 37,
+       "win_rate": 18.9,
+       "net": -662688
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 83,
+       "win_rate": 16.9,
+       "net": -663757
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 56,
+       "win_rate": 32.1,
+       "net": -704764
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 57,
+       "win_rate": 21.1,
+       "net": -714926
+      },
+      {
+       "symbol": "BEL",
+       "trades": 121,
+       "win_rate": 27.3,
+       "net": -722506
+      },
+      {
+       "symbol": "TCS",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -735440
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -747510
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 81,
+       "win_rate": 39.5,
+       "net": -765691
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 44,
+       "win_rate": 40.9,
+       "net": -919808
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 48,
+       "win_rate": 29.2,
+       "net": -941452
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 46,
+       "win_rate": 39.1,
+       "net": -977299
+      },
+      {
+       "symbol": "INFY",
+       "trades": 71,
+       "win_rate": 32.4,
+       "net": -1070520
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 33,
+       "win_rate": 27.3,
+       "net": -1075609
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 45,
+       "win_rate": 31.1,
+       "net": -1227672
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 106,
+       "win_rate": 38.7,
+       "net": -1285639
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 107,
+       "win_rate": 35.5,
+       "net": -1326465
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 65,
+       "win_rate": 27.7,
+       "net": -1616095
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 102,
+       "win_rate": 34.3,
+       "net": -2808297
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 89,
+       "win_rate": 27.0,
+       "net": -2850317
+      }
+     ]
+    },
+    {
+     "key": "rsi",
+     "label": "(a) RSI(14) 58-65 at the red candle",
+     "trades": 1364,
+     "win_rate": 36.1,
+     "avg_r": 0.03,
+     "trail_exits": 542,
+     "gross": -5347640,
+     "slippage": 4819310,
+     "charges": 10736141,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 9638623,
+      "exchange": 286267,
+      "sebi": 9639,
+      "stamp": 723659,
+      "dp": 20924,
+      "gst": 57029
+     },
+     "net": -20903090,
+     "max_drawdown": 21022977,
+     "months_positive": 33,
+     "months": 118,
+     "skipped": {
+      "capital": 537,
+      "max_per_day": 0
+     },
+     "signals": 1901,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 693,
+       "win_rate": 36.1,
+       "avg_r": 0.05,
+       "net": -9244554,
+       "max_drawdown": 9310120
+      },
+      {
+       "half": "Second half",
+       "trades": 671,
+       "win_rate": 36.1,
+       "avg_r": 0.01,
+       "net": -11658536,
+       "max_drawdown": 12338980
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 32,
+       "win_rate": 31.2,
+       "net": 360132
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 36,
+       "win_rate": 16.7,
+       "net": -1537848
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1296578
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1274555
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 25,
+       "win_rate": 24.0,
+       "net": -1272218
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 32,
+       "win_rate": 31.2,
+       "net": 360132
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      },
+      {
+       "symbol": "TCS",
+       "trades": 24,
+       "win_rate": 50.0,
+       "net": 220022
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 28,
+       "win_rate": 39.3,
+       "net": 187662
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": 184919
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 183535
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 175570
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 17,
+       "win_rate": 52.9,
+       "net": 159492
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 41,
+       "win_rate": 43.9,
+       "net": 144677
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 19,
+       "win_rate": 57.9,
+       "net": 136929
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": 113579
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 52159
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 25,
+       "win_rate": 48.0,
+       "net": -15340
+      },
+      {
+       "symbol": "INFY",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": -22572
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 24,
+       "win_rate": 41.7,
+       "net": -47734
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 25,
+       "win_rate": 36.0,
+       "net": -90415
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 28,
+       "win_rate": 46.4,
+       "net": -191830
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": -193917
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 25,
+       "win_rate": 40.0,
+       "net": -234798
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 23,
+       "win_rate": 30.4,
+       "net": -238080
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 29,
+       "win_rate": 31.0,
+       "net": -260430
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 32,
+       "win_rate": 40.6,
+       "net": -404527
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -422295
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 35,
+       "win_rate": 37.1,
+       "net": -462297
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 16,
+       "win_rate": 25.0,
+       "net": -464351
+      },
+      {
+       "symbol": "ITC",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -516471
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -528549
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": -544883
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -581492
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -586545
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -587628
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 25,
+       "win_rate": 20.0,
+       "net": -631330
+      },
+      {
+       "symbol": "LT",
+       "trades": 23,
+       "win_rate": 34.8,
+       "net": -636490
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 32,
+       "win_rate": 37.5,
+       "net": -664031
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 27,
+       "win_rate": 37.0,
+       "net": -681876
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": -721783
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -829402
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 20,
+       "win_rate": 40.0,
+       "net": -850972
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 38,
+       "win_rate": 23.7,
+       "net": -910967
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 35,
+       "win_rate": 25.7,
+       "net": -978180
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 27,
+       "win_rate": 29.6,
+       "net": -1036225
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 39,
+       "win_rate": 38.5,
+       "net": -1080034
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 39,
+       "win_rate": 35.9,
+       "net": -1188433
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 25,
+       "win_rate": 24.0,
+       "net": -1272218
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1274555
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1296578
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "BEL",
+       "trades": 36,
+       "win_rate": 16.7,
+       "net": -1537848
+      }
+     ]
+    },
+    {
+     "key": "sma",
+     "label": "(b) Red candle above the 20 SMA",
+     "trades": 2455,
+     "win_rate": 33.9,
+     "avg_r": 0.08,
+     "trail_exits": 1017,
+     "gross": 1877850,
+     "slippage": 6543810,
+     "charges": 14588091,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 13087619,
+      "exchange": 388702,
+      "sebi": 13088,
+      "stamp": 981921,
+      "dp": 37660,
+      "gst": 79101
+     },
+     "net": -19254051,
+     "max_drawdown": 21112293,
+     "months_positive": 44,
+     "months": 120,
+     "skipped": {
+      "capital": 2334,
+      "max_per_day": 0
+     },
+     "signals": 4789,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 1258,
+       "win_rate": 33.9,
+       "avg_r": 0.1,
+       "net": -8229376,
+       "max_drawdown": 9246430
+      },
+      {
+       "half": "Second half",
+       "trades": 1197,
+       "win_rate": 34.0,
+       "avg_r": 0.06,
+       "net": -11024676,
+       "max_drawdown": 13122562
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 63,
+       "win_rate": 49.2,
+       "net": 1513082
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 31,
+       "win_rate": 48.4,
+       "net": 714715
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 24,
+       "win_rate": 58.3,
+       "net": 710605
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 34,
+       "win_rate": 38.2,
+       "net": 651899
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 41,
+       "win_rate": 48.8,
+       "net": 453808
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "AXISBANK",
+       "trades": 76,
+       "win_rate": 25.0,
+       "net": -2432853
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 32,
+       "win_rate": 21.9,
+       "net": -1643753
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 55,
+       "win_rate": 25.5,
+       "net": -1604406
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 58,
+       "win_rate": 25.9,
+       "net": -1514849
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 62,
+       "win_rate": 35.5,
+       "net": -1467736
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 63,
+       "win_rate": 49.2,
+       "net": 1513082
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 31,
+       "win_rate": 48.4,
+       "net": 714715
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 24,
+       "win_rate": 58.3,
+       "net": 710605
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 34,
+       "win_rate": 38.2,
+       "net": 651899
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 41,
+       "win_rate": 48.8,
+       "net": 453808
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 41,
+       "win_rate": 41.5,
+       "net": 450835
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 37,
+       "win_rate": 45.9,
+       "net": 424552
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 51,
+       "win_rate": 41.2,
+       "net": 325866
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 35,
+       "win_rate": 51.4,
+       "net": 238765
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 41,
+       "win_rate": 39.0,
+       "net": 201038
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 46,
+       "win_rate": 34.8,
+       "net": 141532
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 45,
+       "win_rate": 31.1,
+       "net": 134962
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 34,
+       "win_rate": 47.1,
+       "net": 128326
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 25,
+       "win_rate": 44.0,
+       "net": 127903
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 108945
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 24,
+       "win_rate": 33.3,
+       "net": 70359
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 38,
+       "win_rate": 39.5,
+       "net": 52522
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 30,
+       "win_rate": 46.7,
+       "net": 26525
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 49,
+       "win_rate": 20.4,
+       "net": -64743
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 60,
+       "win_rate": 43.3,
+       "net": -93552
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 64,
+       "win_rate": 42.2,
+       "net": -96360
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 67,
+       "win_rate": 16.4,
+       "net": -170595
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 62,
+       "win_rate": 37.1,
+       "net": -220232
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -245089
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 52,
+       "win_rate": 36.5,
+       "net": -270803
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 80,
+       "win_rate": 32.5,
+       "net": -326822
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 24,
+       "win_rate": 45.8,
+       "net": -329279
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 57,
+       "win_rate": 19.3,
+       "net": -350254
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 51,
+       "win_rate": 19.6,
+       "net": -429099
+      },
+      {
+       "symbol": "ITC",
+       "trades": 58,
+       "win_rate": 24.1,
+       "net": -460435
+      },
+      {
+       "symbol": "M&M",
+       "trades": 31,
+       "win_rate": 29.0,
+       "net": -471097
+      },
+      {
+       "symbol": "TCS",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -471889
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 71,
+       "win_rate": 42.3,
+       "net": -518752
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 75,
+       "win_rate": 37.3,
+       "net": -540571
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 42,
+       "win_rate": 35.7,
+       "net": -541565
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 45,
+       "win_rate": 28.9,
+       "net": -617284
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 40,
+       "win_rate": 32.5,
+       "net": -637273
+      },
+      {
+       "symbol": "INFY",
+       "trades": 45,
+       "win_rate": 40.0,
+       "net": -649456
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 67,
+       "win_rate": 38.8,
+       "net": -743138
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 35,
+       "win_rate": 34.3,
+       "net": -755443
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 46,
+       "win_rate": 13.0,
+       "net": -761741
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 67,
+       "win_rate": 14.9,
+       "net": -844269
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 50,
+       "win_rate": 36.0,
+       "net": -1164791
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 38,
+       "win_rate": 28.9,
+       "net": -1271030
+      },
+      {
+       "symbol": "BEL",
+       "trades": 87,
+       "win_rate": 33.3,
+       "net": -1314276
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 51,
+       "win_rate": 27.5,
+       "net": -1316716
+      },
+      {
+       "symbol": "LT",
+       "trades": 41,
+       "win_rate": 24.4,
+       "net": -1390136
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 62,
+       "win_rate": 35.5,
+       "net": -1467736
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 58,
+       "win_rate": 25.9,
+       "net": -1514849
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 55,
+       "win_rate": 25.5,
+       "net": -1604406
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 32,
+       "win_rate": 21.9,
+       "net": -1643753
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 76,
+       "win_rate": 25.0,
+       "net": -2432853
+      }
+     ]
+    },
+    {
+     "key": "rsi+sma",
+     "label": "(a) + (b)",
+     "trades": 1358,
+     "win_rate": 36.1,
+     "avg_r": 0.03,
+     "trail_exits": 539,
+     "gross": -4618338,
+     "slippage": 4798891,
+     "charges": 10690595,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 9597784,
+      "exchange": 285054,
+      "sebi": 9598,
+      "stamp": 720540,
+      "dp": 20832,
+      "gst": 56787
+     },
+     "net": -20107823,
+     "max_drawdown": 20162145,
+     "months_positive": 33,
+     "months": 118,
+     "skipped": {
+      "capital": 528,
+      "max_per_day": 0
+     },
+     "signals": 1886,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 690,
+       "win_rate": 36.1,
+       "avg_r": 0.04,
+       "net": -8593374,
+       "max_drawdown": 8593374
+      },
+      {
+       "half": "Second half",
+       "trades": 668,
+       "win_rate": 36.1,
+       "avg_r": 0.01,
+       "net": -11514449,
+       "max_drawdown": 12194892
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": 360115
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 36,
+       "win_rate": 16.7,
+       "net": -1537848
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1306394
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1214143
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": 360115
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 18,
+       "win_rate": 44.4,
+       "net": 262234
+      },
+      {
+       "symbol": "TCS",
+       "trades": 24,
+       "win_rate": 50.0,
+       "net": 220022
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 183535
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 175570
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 17,
+       "win_rate": 52.9,
+       "net": 159492
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 19,
+       "win_rate": 57.9,
+       "net": 136929
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": 113579
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 27,
+       "win_rate": 37.0,
+       "net": 92230
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 23,
+       "win_rate": 43.5,
+       "net": 76225
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 41,
+       "win_rate": 43.9,
+       "net": 62836
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 52159
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 25,
+       "win_rate": 48.0,
+       "net": -15340
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 26,
+       "win_rate": 38.5,
+       "net": -21114
+      },
+      {
+       "symbol": "INFY",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": -22572
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 27,
+       "win_rate": 48.1,
+       "net": -83105
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 28,
+       "win_rate": 32.1,
+       "net": -167634
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": -193917
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 25,
+       "win_rate": 40.0,
+       "net": -234754
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -238064
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 32,
+       "win_rate": 40.6,
+       "net": -405082
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -422295
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 35,
+       "win_rate": 37.1,
+       "net": -462297
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 16,
+       "win_rate": 25.0,
+       "net": -464351
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 22,
+       "win_rate": 40.9,
+       "net": -477047
+      },
+      {
+       "symbol": "ITC",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -516471
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -528549
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": -544883
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -581492
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -587628
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": -616261
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 25,
+       "win_rate": 20.0,
+       "net": -631330
+      },
+      {
+       "symbol": "LT",
+       "trades": 23,
+       "win_rate": 34.8,
+       "net": -632323
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 27,
+       "win_rate": 33.3,
+       "net": -681965
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 31,
+       "win_rate": 35.5,
+       "net": -729597
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -829402
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": -851020
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 34,
+       "win_rate": 26.5,
+       "net": -872319
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 26,
+       "win_rate": 30.8,
+       "net": -919684
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 39,
+       "win_rate": 23.1,
+       "net": -990441
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 39,
+       "win_rate": 35.9,
+       "net": -1015265
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 38,
+       "win_rate": 36.8,
+       "net": -1165466
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 25,
+       "win_rate": 24.0,
+       "net": -1206004
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1214143
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1306394
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "BEL",
+       "trades": 36,
+       "win_rate": 16.7,
+       "net": -1537848
+      }
+     ]
+    },
+    {
+     "key": "minstop",
+     "label": "(c) Stop at least 2.0% of price",
+     "trades": 2101,
+     "win_rate": 36.3,
+     "avg_r": 0.07,
+     "trail_exits": 874,
+     "gross": -173079,
+     "slippage": 4342394,
+     "charges": 9689132,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 8684789,
+      "exchange": 257938,
+      "sebi": 8685,
+      "stamp": 651698,
+      "dp": 32229,
+      "gst": 53793
+     },
+     "net": -14204606,
+     "max_drawdown": 14520299,
+     "months_positive": 51,
+     "months": 121,
+     "skipped": {
+      "capital": 1826,
+      "max_per_day": 0
+     },
+     "signals": 3927,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 1171,
+       "win_rate": 34.4,
+       "avg_r": 0.07,
+       "net": -8200325,
+       "max_drawdown": 13540314
+      },
+      {
+       "half": "Second half",
+       "trades": 930,
+       "win_rate": 38.6,
+       "avg_r": 0.06,
+       "net": -6004281,
+       "max_drawdown": 8269377
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "DRREDDY",
+       "trades": 30,
+       "win_rate": 56.7,
+       "net": 896610
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 18,
+       "win_rate": 55.6,
+       "net": 869248
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 88,
+       "win_rate": 43.2,
+       "net": 777928
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 48,
+       "win_rate": 33.3,
+       "net": 744908
+      },
+      {
+       "symbol": "BEL",
+       "trades": 79,
+       "win_rate": 32.9,
+       "net": 611853
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 60,
+       "win_rate": 23.3,
+       "net": -1163415
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 38,
+       "win_rate": 26.3,
+       "net": -1022639
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 34,
+       "win_rate": 32.4,
+       "net": -1020251
+      },
+      {
+       "symbol": "INFY",
+       "trades": 41,
+       "win_rate": 31.7,
+       "net": -993485
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 36,
+       "win_rate": 30.6,
+       "net": -976901
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "DRREDDY",
+       "trades": 30,
+       "win_rate": 56.7,
+       "net": 896610
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 18,
+       "win_rate": 55.6,
+       "net": 869248
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 88,
+       "win_rate": 43.2,
+       "net": 777928
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 48,
+       "win_rate": 33.3,
+       "net": 744908
+      },
+      {
+       "symbol": "BEL",
+       "trades": 79,
+       "win_rate": 32.9,
+       "net": 611853
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 48,
+       "win_rate": 47.9,
+       "net": 567016
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 55,
+       "win_rate": 41.8,
+       "net": 479388
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 33,
+       "win_rate": 45.5,
+       "net": 462172
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 49,
+       "win_rate": 53.1,
+       "net": 400376
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 18,
+       "win_rate": 50.0,
+       "net": 168469
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 16,
+       "win_rate": 50.0,
+       "net": 118697
+      },
+      {
+       "symbol": "M&M",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": 5952
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 41,
+       "win_rate": 41.5,
+       "net": -7052
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 16,
+       "win_rate": 50.0,
+       "net": -18145
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 37,
+       "win_rate": 43.2,
+       "net": -21348
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 51,
+       "win_rate": 45.1,
+       "net": -24759
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 47,
+       "win_rate": 44.7,
+       "net": -41254
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 22,
+       "win_rate": 40.9,
+       "net": -63306
+      },
+      {
+       "symbol": "ITC",
+       "trades": 34,
+       "win_rate": 38.2,
+       "net": -149954
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 34,
+       "win_rate": 38.2,
+       "net": -153603
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 43,
+       "win_rate": 32.6,
+       "net": -156919
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 31,
+       "win_rate": 35.5,
+       "net": -173830
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 18,
+       "win_rate": 33.3,
+       "net": -176709
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 47,
+       "win_rate": 23.4,
+       "net": -253534
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 29,
+       "win_rate": 37.9,
+       "net": -295750
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 41,
+       "win_rate": 39.0,
+       "net": -304399
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 36,
+       "win_rate": 38.9,
+       "net": -350437
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 13,
+       "win_rate": 30.8,
+       "net": -383219
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 53,
+       "win_rate": 39.6,
+       "net": -388107
+      },
+      {
+       "symbol": "TCS",
+       "trades": 9,
+       "win_rate": 11.1,
+       "net": -393987
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -489363
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 45,
+       "win_rate": 37.8,
+       "net": -520524
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 73,
+       "win_rate": 37.0,
+       "net": -537630
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 63,
+       "win_rate": 38.1,
+       "net": -542446
+      },
+      {
+       "symbol": "LT",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -559506
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 43,
+       "win_rate": 23.3,
+       "net": -594389
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 83,
+       "win_rate": 34.9,
+       "net": -616235
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 37,
+       "win_rate": 37.8,
+       "net": -655515
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 61,
+       "win_rate": 41.0,
+       "net": -685483
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 49,
+       "win_rate": 36.7,
+       "net": -688586
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 42,
+       "win_rate": 19.0,
+       "net": -694147
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 28,
+       "win_rate": 32.1,
+       "net": -695706
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 29,
+       "win_rate": 37.9,
+       "net": -824041
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 48,
+       "win_rate": 37.5,
+       "net": -869768
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 14,
+       "win_rate": 21.4,
+       "net": -903981
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 52,
+       "win_rate": 17.3,
+       "net": -922950
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 61,
+       "win_rate": 21.3,
+       "net": -973952
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 36,
+       "win_rate": 30.6,
+       "net": -976901
+      },
+      {
+       "symbol": "INFY",
+       "trades": 41,
+       "win_rate": 31.7,
+       "net": -993485
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 34,
+       "win_rate": 32.4,
+       "net": -1020251
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 38,
+       "win_rate": 26.3,
+       "net": -1022639
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 60,
+       "win_rate": 23.3,
+       "net": -1163415
+      }
+     ]
+    },
+    {
+     "key": "rsi+minstop",
+     "label": "(a) + (c)",
+     "trades": 742,
+     "win_rate": 38.8,
+     "avg_r": 0.01,
+     "trail_exits": 299,
+     "gross": 1196971,
+     "slippage": 2244858,
+     "charges": 5002599,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 4489716,
+      "exchange": 133345,
+      "sebi": 4490,
+      "stamp": 336807,
+      "dp": 11382,
+      "gst": 26859
+     },
+     "net": -6050486,
+     "max_drawdown": 6901944,
+     "months_positive": 47,
+     "months": 116,
+     "skipped": {
+      "capital": 108,
+      "max_per_day": 0
+     },
+     "signals": 850,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 449,
+       "win_rate": 36.7,
+       "avg_r": -0.04,
+       "net": -4592050,
+       "max_drawdown": 5813394
+      },
+      {
+       "half": "Second half",
+       "trades": 293,
+       "win_rate": 42.0,
+       "avg_r": 0.09,
+       "net": -1458436,
+       "max_drawdown": 2327447
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833015
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -872309
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -641530
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833015
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      },
+      {
+       "symbol": "INFY",
+       "trades": 14,
+       "win_rate": 42.9,
+       "net": 302022
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 19,
+       "win_rate": 47.4,
+       "net": 292092
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 8,
+       "win_rate": 50.0,
+       "net": 274093
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 11,
+       "win_rate": 54.5,
+       "net": 251299
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": 238561
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 10,
+       "win_rate": 40.0,
+       "net": 236197
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 21,
+       "win_rate": 47.6,
+       "net": 203502
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 10,
+       "win_rate": 50.0,
+       "net": 157234
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 16,
+       "win_rate": 50.0,
+       "net": 140268
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 13,
+       "win_rate": 53.8,
+       "net": 116504
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": 104383
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": 102966
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 18,
+       "win_rate": 44.4,
+       "net": 101674
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 14,
+       "win_rate": 57.1,
+       "net": 44637
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 29723
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": 26709
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 1777
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -40155
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 7,
+       "win_rate": 28.6,
+       "net": -98714
+      },
+      {
+       "symbol": "ITC",
+       "trades": 3,
+       "win_rate": 33.3,
+       "net": -102327
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 16,
+       "win_rate": 62.5,
+       "net": -104212
+      },
+      {
+       "symbol": "TCS",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": -128806
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 12,
+       "win_rate": 41.7,
+       "net": -161396
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -175810
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 8,
+       "win_rate": 25.0,
+       "net": -255307
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -283440
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -284893
+      },
+      {
+       "symbol": "LT",
+       "trades": 3,
+       "win_rate": 0.0,
+       "net": -288469
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 19,
+       "win_rate": 31.6,
+       "net": -304603
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 13,
+       "win_rate": 38.5,
+       "net": -318372
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -319593
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -320531
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 7,
+       "win_rate": 28.6,
+       "net": -368338
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 22,
+       "win_rate": 36.4,
+       "net": -370186
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 9,
+       "win_rate": 11.1,
+       "net": -384116
+      },
+      {
+       "symbol": "M&M",
+       "trades": 10,
+       "win_rate": 30.0,
+       "net": -395407
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -412372
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -430005
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -430013
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 9,
+       "win_rate": 22.2,
+       "net": -437870
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": -467192
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 18,
+       "win_rate": 27.8,
+       "net": -576085
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -641530
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -872309
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      }
+     ]
+    },
+    {
+     "key": "sma+minstop",
+     "label": "(b) + (c)",
+     "trades": 1517,
+     "win_rate": 38.3,
+     "avg_r": 0.07,
+     "trail_exits": 642,
+     "gross": 4000679,
+     "slippage": 3664294,
+     "charges": 8171150,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 7328587,
+      "exchange": 217659,
+      "sebi": 7329,
+      "stamp": 549619,
+      "dp": 23271,
+      "gst": 44687
+     },
+     "net": -7834766,
+     "max_drawdown": 8741195,
+     "months_positive": 52,
+     "months": 120,
+     "skipped": {
+      "capital": 744,
+      "max_per_day": 0
+     },
+     "signals": 2261,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 858,
+       "win_rate": 37.2,
+       "avg_r": 0.07,
+       "net": -4887409,
+       "max_drawdown": 7355331
+      },
+      {
+       "half": "Second half",
+       "trades": 659,
+       "win_rate": 39.8,
+       "avg_r": 0.06,
+       "net": -2947357,
+       "max_drawdown": 4147370
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 14,
+       "win_rate": 78.6,
+       "net": 1079826
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 24,
+       "win_rate": 45.8,
+       "net": 762230
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 47,
+       "win_rate": 48.9,
+       "net": 629102
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 16,
+       "win_rate": 56.2,
+       "net": 599490
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 30,
+       "win_rate": 50.0,
+       "net": 495347
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 14,
+       "win_rate": 14.3,
+       "net": -1216093
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -934421
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -901755
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 31,
+       "win_rate": 12.9,
+       "net": -852858
+      },
+      {
+       "symbol": "LT",
+       "trades": 20,
+       "win_rate": 20.0,
+       "net": -799127
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 14,
+       "win_rate": 78.6,
+       "net": 1079826
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 24,
+       "win_rate": 45.8,
+       "net": 762230
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 47,
+       "win_rate": 48.9,
+       "net": 629102
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 16,
+       "win_rate": 56.2,
+       "net": 599490
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 30,
+       "win_rate": 50.0,
+       "net": 495347
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 21,
+       "win_rate": 52.4,
+       "net": 477733
+      },
+      {
+       "symbol": "TCS",
+       "trades": 12,
+       "win_rate": 41.7,
+       "net": 322986
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 312111
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 45,
+       "win_rate": 42.2,
+       "net": 297910
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 33,
+       "win_rate": 45.5,
+       "net": 284047
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 53,
+       "win_rate": 45.3,
+       "net": 278590
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 213164
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 44,
+       "win_rate": 34.1,
+       "net": 205117
+      },
+      {
+       "symbol": "ITC",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": 197935
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 35,
+       "win_rate": 48.6,
+       "net": 149598
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 33,
+       "win_rate": 51.5,
+       "net": 143681
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 21,
+       "win_rate": 47.6,
+       "net": 115333
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 81285
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 24,
+       "win_rate": 37.5,
+       "net": 60551
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 25,
+       "win_rate": 48.0,
+       "net": 46530
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 9,
+       "win_rate": 44.4,
+       "net": -39358
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 46.9,
+       "net": -43890
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 9,
+       "win_rate": 44.4,
+       "net": -53413
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 65,
+       "win_rate": 38.5,
+       "net": -55620
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 11,
+       "win_rate": 36.4,
+       "net": -63524
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 35,
+       "win_rate": 37.1,
+       "net": -79369
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 29,
+       "win_rate": 44.8,
+       "net": -100710
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 32,
+       "win_rate": 34.4,
+       "net": -107488
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 22,
+       "win_rate": 27.3,
+       "net": -121360
+      },
+      {
+       "symbol": "BEL",
+       "trades": 59,
+       "win_rate": 39.0,
+       "net": -177305
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 23,
+       "win_rate": 30.4,
+       "net": -300337
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": -313559
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 34,
+       "win_rate": 55.9,
+       "net": -326853
+      },
+      {
+       "symbol": "M&M",
+       "trades": 26,
+       "win_rate": 34.6,
+       "net": -341519
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 42,
+       "win_rate": 45.2,
+       "net": -361248
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -425731
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 22,
+       "win_rate": 36.4,
+       "net": -493556
+      },
+      {
+       "symbol": "INFY",
+       "trades": 25,
+       "win_rate": 36.0,
+       "net": -503471
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 24,
+       "win_rate": 33.3,
+       "net": -512567
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": -588785
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 25,
+       "win_rate": 28.0,
+       "net": -632764
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 40,
+       "win_rate": 42.5,
+       "net": -637515
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 17,
+       "win_rate": 23.5,
+       "net": -655445
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 41,
+       "win_rate": 41.5,
+       "net": -668165
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 20,
+       "win_rate": 20.0,
+       "net": -720163
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -772593
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 37,
+       "win_rate": 8.1,
+       "net": -786770
+      },
+      {
+       "symbol": "LT",
+       "trades": 20,
+       "win_rate": 20.0,
+       "net": -799127
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 31,
+       "win_rate": 12.9,
+       "net": -852858
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -901755
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -934421
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 14,
+       "win_rate": 14.3,
+       "net": -1216093
+      }
+     ]
+    },
+    {
+     "key": "rsi+sma+minstop",
+     "label": "(a) + (b) + (c)",
+     "trades": 739,
+     "win_rate": 38.7,
+     "avg_r": 0.02,
+     "trail_exits": 298,
+     "gross": 1128598,
+     "slippage": 2236724,
+     "charges": 4984471,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 4473448,
+      "exchange": 132861,
+      "sebi": 4473,
+      "stamp": 335592,
+      "dp": 11336,
+      "gst": 26761
+     },
+     "net": -6092598,
+     "max_drawdown": 6731203,
+     "months_positive": 47,
+     "months": 116,
+     "skipped": {
+      "capital": 103,
+      "max_per_day": 0
+     },
+     "signals": 842,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 446,
+       "win_rate": 36.5,
+       "avg_r": -0.04,
+       "net": -4634161,
+       "max_drawdown": 5593851
+      },
+      {
+       "half": "Second half",
+       "trades": 293,
+       "win_rate": 42.0,
+       "avg_r": 0.09,
+       "net": -1458436,
+       "max_drawdown": 2327447
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833002
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -829263
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -638918
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833002
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      },
+      {
+       "symbol": "INFY",
+       "trades": 14,
+       "win_rate": 42.9,
+       "net": 384260
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 8,
+       "win_rate": 50.0,
+       "net": 274093
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 11,
+       "win_rate": 54.5,
+       "net": 251299
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 8,
+       "win_rate": 37.5,
+       "net": 238555
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 10,
+       "win_rate": 40.0,
+       "net": 236197
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 6,
+       "win_rate": 50.0,
+       "net": 212464
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 21,
+       "win_rate": 47.6,
+       "net": 203502
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 182818
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 10,
+       "win_rate": 50.0,
+       "net": 157234
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 13,
+       "win_rate": 53.8,
+       "net": 116504
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 18,
+       "win_rate": 44.4,
+       "net": 101674
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": 52600
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 29723
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 15,
+       "win_rate": 46.7,
+       "net": 26977
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 16,
+       "win_rate": 37.5,
+       "net": 26779
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 1777
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -40155
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 15,
+       "win_rate": 53.3,
+       "net": -64071
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 7,
+       "win_rate": 28.6,
+       "net": -98714
+      },
+      {
+       "symbol": "ITC",
+       "trades": 3,
+       "win_rate": 33.3,
+       "net": -102327
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 16,
+       "win_rate": 62.5,
+       "net": -104212
+      },
+      {
+       "symbol": "TCS",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": -128806
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -175810
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 8,
+       "win_rate": 25.0,
+       "net": -255307
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 6,
+       "win_rate": 33.3,
+       "net": -259613
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -284893
+      },
+      {
+       "symbol": "LT",
+       "trades": 3,
+       "win_rate": 0.0,
+       "net": -288469
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 11,
+       "win_rate": 36.4,
+       "net": -294370
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 19,
+       "win_rate": 31.6,
+       "net": -304603
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": -308295
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -315573
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 13,
+       "win_rate": 38.5,
+       "net": -318372
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -319593
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -320531
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 19,
+       "win_rate": 31.6,
+       "net": -369531
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 9,
+       "win_rate": 11.1,
+       "net": -384116
+      },
+      {
+       "symbol": "M&M",
+       "trades": 10,
+       "win_rate": 30.0,
+       "net": -395407
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -412372
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -430013
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 9,
+       "win_rate": 22.2,
+       "net": -437870
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": -467192
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 18,
+       "win_rate": 27.8,
+       "net": -538567
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -638918
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -829263
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      }
+     ]
+    },
+    {
+     "key": "max3",
+     "label": "(d) Max 3 trades a day",
+     "trades": 2980,
+     "win_rate": 32.3,
+     "avg_r": 0.06,
+     "trail_exits": 1202,
+     "gross": 695810,
+     "slippage": 6884598,
+     "charges": 15355095,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 13769196,
+      "exchange": 408945,
+      "sebi": 13769,
+      "stamp": 1033154,
+      "dp": 45713,
+      "gst": 84317
+     },
+     "net": -21543883,
+     "max_drawdown": 22960271,
+     "months_positive": 50,
+     "months": 121,
+     "skipped": {
+      "capital": 4153,
+      "max_per_day": 538
+     },
+     "signals": 7671,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 1543,
+       "win_rate": 31.4,
+       "avg_r": 0.06,
+       "net": -12498880,
+       "max_drawdown": 13800549
+      },
+      {
+       "half": "Second half",
+       "trades": 1437,
+       "win_rate": 33.2,
+       "avg_r": 0.06,
+       "net": -9045003,
+       "max_drawdown": 10531116
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "COALINDIA",
+       "trades": 89,
+       "win_rate": 29.2,
+       "net": 631715
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 56,
+       "win_rate": 14.3,
+       "net": 551741
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 96,
+       "win_rate": 43.8,
+       "net": 531615
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 57,
+       "win_rate": 43.9,
+       "net": 528341
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 66,
+       "win_rate": 39.4,
+       "net": 507584
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 89,
+       "win_rate": 27.0,
+       "net": -2820005
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 101,
+       "win_rate": 34.7,
+       "net": -2808377
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 67,
+       "win_rate": 26.9,
+       "net": -1624888
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 44,
+       "win_rate": 29.5,
+       "net": -1404853
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 106,
+       "win_rate": 38.7,
+       "net": -1274539
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "COALINDIA",
+       "trades": 89,
+       "win_rate": 29.2,
+       "net": 631715
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 56,
+       "win_rate": 14.3,
+       "net": 551741
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 96,
+       "win_rate": 43.8,
+       "net": 531615
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 57,
+       "win_rate": 43.9,
+       "net": 528341
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 66,
+       "win_rate": 39.4,
+       "net": 507584
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 43,
+       "win_rate": 53.5,
+       "net": 441559
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 46,
+       "win_rate": 41.3,
+       "net": 368984
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 91,
+       "win_rate": 29.7,
+       "net": 320669
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 26,
+       "win_rate": 46.2,
+       "net": 231902
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 28,
+       "win_rate": 46.4,
+       "net": 203663
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 62,
+       "win_rate": 21.0,
+       "net": 187448
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 67,
+       "win_rate": 38.8,
+       "net": 187266
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 99,
+       "win_rate": 46.5,
+       "net": 186679
+      },
+      {
+       "symbol": "M&M",
+       "trades": 33,
+       "win_rate": 36.4,
+       "net": 156873
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 47,
+       "win_rate": 12.8,
+       "net": 100408
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 15,
+       "win_rate": 40.0,
+       "net": 74155
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 102,
+       "win_rate": 38.2,
+       "net": -11670
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 29,
+       "win_rate": 34.5,
+       "net": -33487
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 70,
+       "win_rate": 38.6,
+       "net": -65883
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 28,
+       "win_rate": 28.6,
+       "net": -150783
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 48,
+       "win_rate": 39.6,
+       "net": -173018
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 40,
+       "win_rate": 25.0,
+       "net": -203851
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -292526
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 41,
+       "win_rate": 36.6,
+       "net": -295892
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 19,
+       "win_rate": 26.3,
+       "net": -314658
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 39,
+       "win_rate": 28.2,
+       "net": -332044
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 66,
+       "win_rate": 22.7,
+       "net": -355981
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 25,
+       "win_rate": 28.0,
+       "net": -374451
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 59,
+       "win_rate": 32.2,
+       "net": -414743
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 82,
+       "win_rate": 22.0,
+       "net": -500327
+      },
+      {
+       "symbol": "ITC",
+       "trades": 77,
+       "win_rate": 22.1,
+       "net": -510277
+      },
+      {
+       "symbol": "LT",
+       "trades": 42,
+       "win_rate": 26.2,
+       "net": -510985
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 36,
+       "win_rate": 30.6,
+       "net": -568869
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 74,
+       "win_rate": 16.2,
+       "net": -578098
+      },
+      {
+       "symbol": "TCS",
+       "trades": 25,
+       "win_rate": 28.0,
+       "net": -611034
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -647592
+      },
+      {
+       "symbol": "BEL",
+       "trades": 123,
+       "win_rate": 28.5,
+       "net": -686524
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 59,
+       "win_rate": 32.2,
+       "net": -708579
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 52,
+       "win_rate": 23.1,
+       "net": -729835
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 28,
+       "win_rate": 32.1,
+       "net": -760124
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 84,
+       "win_rate": 39.3,
+       "net": -779958
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 45,
+       "win_rate": 37.8,
+       "net": -844019
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 41,
+       "win_rate": 39.0,
+       "net": -919796
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 29,
+       "win_rate": 24.1,
+       "net": -1034260
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 49,
+       "win_rate": 30.6,
+       "net": -1058838
+      },
+      {
+       "symbol": "INFY",
+       "trades": 70,
+       "win_rate": 32.9,
+       "net": -1087727
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 109,
+       "win_rate": 34.9,
+       "net": -1265995
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 106,
+       "win_rate": 38.7,
+       "net": -1274539
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 44,
+       "win_rate": 29.5,
+       "net": -1404853
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 67,
+       "win_rate": 26.9,
+       "net": -1624888
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 101,
+       "win_rate": 34.7,
+       "net": -2808377
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 89,
+       "win_rate": 27.0,
+       "net": -2820005
+      }
+     ]
+    },
+    {
+     "key": "rsi+max3",
+     "label": "(a) + (d)",
+     "trades": 1362,
+     "win_rate": 36.0,
+     "avg_r": 0.03,
+     "trail_exits": 541,
+     "gross": -5246213,
+     "slippage": 4817512,
+     "charges": 10732101,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 9635027,
+      "exchange": 286160,
+      "sebi": 9635,
+      "stamp": 723382,
+      "dp": 20893,
+      "gst": 57004
+     },
+     "net": -20795826,
+     "max_drawdown": 20915713,
+     "months_positive": 33,
+     "months": 118,
+     "skipped": {
+      "capital": 520,
+      "max_per_day": 19
+     },
+     "signals": 1901,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 692,
+       "win_rate": 36.0,
+       "avg_r": 0.04,
+       "net": -9244581,
+       "max_drawdown": 9310146
+      },
+      {
+       "half": "Second half",
+       "trades": 670,
+       "win_rate": 36.1,
+       "avg_r": 0.02,
+       "net": -11551246,
+       "max_drawdown": 12231689
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 360146
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 37,
+       "win_rate": 16.2,
+       "net": -1537857
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1296578
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1274562
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 360146
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      },
+      {
+       "symbol": "TCS",
+       "trades": 24,
+       "win_rate": 50.0,
+       "net": 220022
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 28,
+       "win_rate": 39.3,
+       "net": 187662
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": 184919
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 183535
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 175570
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 17,
+       "win_rate": 52.9,
+       "net": 159492
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 41,
+       "win_rate": 43.9,
+       "net": 144677
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": 113579
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 73204
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 52159
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 25,
+       "win_rate": 48.0,
+       "net": -15340
+      },
+      {
+       "symbol": "INFY",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": -22572
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 24,
+       "win_rate": 41.7,
+       "net": -47734
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 25,
+       "win_rate": 36.0,
+       "net": -90415
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -133224
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 28,
+       "win_rate": 46.4,
+       "net": -191830
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": -193917
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 25,
+       "win_rate": 40.0,
+       "net": -234754
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 29,
+       "win_rate": 31.0,
+       "net": -260430
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 32,
+       "win_rate": 40.6,
+       "net": -404527
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -422295
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 35,
+       "win_rate": 37.1,
+       "net": -462297
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 16,
+       "win_rate": 25.0,
+       "net": -464351
+      },
+      {
+       "symbol": "ITC",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -516483
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -528549
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": -544883
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -581492
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -586545
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -587628
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 25,
+       "win_rate": 20.0,
+       "net": -631330
+      },
+      {
+       "symbol": "LT",
+       "trades": 23,
+       "win_rate": 34.8,
+       "net": -636490
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 32,
+       "win_rate": 37.5,
+       "net": -664047
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 27,
+       "win_rate": 37.0,
+       "net": -681876
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": -721783
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 20,
+       "win_rate": 40.0,
+       "net": -850972
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -862447
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 38,
+       "win_rate": 23.7,
+       "net": -910967
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 34,
+       "win_rate": 23.5,
+       "net": -978182
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 27,
+       "win_rate": 29.6,
+       "net": -1036225
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 39,
+       "win_rate": 38.5,
+       "net": -1080056
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 24,
+       "win_rate": 25.0,
+       "net": -1173033
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 39,
+       "win_rate": 35.9,
+       "net": -1188433
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1274562
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1296578
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "BEL",
+       "trades": 37,
+       "win_rate": 16.2,
+       "net": -1537857
+      }
+     ]
+    },
+    {
+     "key": "sma+max3",
+     "label": "(b) + (d)",
+     "trades": 2423,
+     "win_rate": 34.0,
+     "avg_r": 0.08,
+     "trail_exits": 1005,
+     "gross": 2067055,
+     "slippage": 6537770,
+     "charges": 14574073,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 13075538,
+      "exchange": 388343,
+      "sebi": 13076,
+      "stamp": 981001,
+      "dp": 37169,
+      "gst": 78946
+     },
+     "net": -19044787,
+     "max_drawdown": 20682735,
+     "months_positive": 44,
+     "months": 120,
+     "skipped": {
+      "capital": 2186,
+      "max_per_day": 180
+     },
+     "signals": 4789,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 1229,
+       "win_rate": 33.8,
+       "avg_r": 0.09,
+       "net": -8263751,
+       "max_drawdown": 9060296
+      },
+      {
+       "half": "Second half",
+       "trades": 1194,
+       "win_rate": 34.3,
+       "avg_r": 0.07,
+       "net": -10781036,
+       "max_drawdown": 12878923
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 64,
+       "win_rate": 48.4,
+       "net": 1475162
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": 651916
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 23,
+       "win_rate": 56.5,
+       "net": 617524
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 30,
+       "win_rate": 43.3,
+       "net": 600118
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 37,
+       "win_rate": 54.1,
+       "net": 480587
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "AXISBANK",
+       "trades": 76,
+       "win_rate": 25.0,
+       "net": -2432924
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 33,
+       "win_rate": 21.2,
+       "net": -1643789
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 60,
+       "win_rate": 25.0,
+       "net": -1618847
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 57,
+       "win_rate": 26.3,
+       "net": -1608077
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 61,
+       "win_rate": 34.4,
+       "net": -1475231
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 64,
+       "win_rate": 48.4,
+       "net": 1475162
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": 651916
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 23,
+       "win_rate": 56.5,
+       "net": 617524
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 30,
+       "win_rate": 43.3,
+       "net": 600118
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 37,
+       "win_rate": 54.1,
+       "net": 480587
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 41,
+       "win_rate": 41.5,
+       "net": 450741
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 37,
+       "win_rate": 45.9,
+       "net": 424521
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 51,
+       "win_rate": 41.2,
+       "net": 325779
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 35,
+       "win_rate": 51.4,
+       "net": 238736
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 40,
+       "win_rate": 40.0,
+       "net": 216099
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 46,
+       "win_rate": 34.8,
+       "net": 141532
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 44,
+       "win_rate": 31.8,
+       "net": 134966
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 36,
+       "win_rate": 44.4,
+       "net": 128267
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 25,
+       "win_rate": 44.0,
+       "net": 127878
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 101458
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 24,
+       "win_rate": 33.3,
+       "net": 70359
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 40,
+       "win_rate": 37.5,
+       "net": 52451
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 30,
+       "win_rate": 46.7,
+       "net": 26525
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 47,
+       "win_rate": 21.3,
+       "net": -64702
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 64,
+       "win_rate": 42.2,
+       "net": -66872
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 61,
+       "win_rate": 42.6,
+       "net": -93598
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 79,
+       "win_rate": 31.6,
+       "net": -120504
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 61,
+       "win_rate": 37.7,
+       "net": -140474
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 65,
+       "win_rate": 16.9,
+       "net": -170563
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -245089
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 52,
+       "win_rate": 36.5,
+       "net": -270844
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 24,
+       "win_rate": 45.8,
+       "net": -329279
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 55,
+       "win_rate": 18.2,
+       "net": -350245
+      },
+      {
+       "symbol": "M&M",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -428224
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 51,
+       "win_rate": 19.6,
+       "net": -429116
+      },
+      {
+       "symbol": "ITC",
+       "trades": 59,
+       "win_rate": 23.7,
+       "net": -460497
+      },
+      {
+       "symbol": "TCS",
+       "trades": 24,
+       "win_rate": 37.5,
+       "net": -489052
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 76,
+       "win_rate": 36.8,
+       "net": -540617
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 42,
+       "win_rate": 35.7,
+       "net": -541474
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 68,
+       "win_rate": 39.7,
+       "net": -552105
+      },
+      {
+       "symbol": "INFY",
+       "trades": 45,
+       "win_rate": 40.0,
+       "net": -591099
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 40,
+       "win_rate": 32.5,
+       "net": -596017
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 71,
+       "win_rate": 42.3,
+       "net": -612014
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 43,
+       "win_rate": 30.2,
+       "net": -617247
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 34,
+       "win_rate": 35.3,
+       "net": -755366
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 41,
+       "win_rate": 12.2,
+       "net": -771981
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 54,
+       "win_rate": 16.7,
+       "net": -816487
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 45,
+       "win_rate": 33.3,
+       "net": -1164825
+      },
+      {
+       "symbol": "LT",
+       "trades": 39,
+       "win_rate": 25.6,
+       "net": -1298714
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 38,
+       "win_rate": 28.9,
+       "net": -1308757
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 50,
+       "win_rate": 28.0,
+       "net": -1316654
+      },
+      {
+       "symbol": "BEL",
+       "trades": 88,
+       "win_rate": 33.0,
+       "net": -1388124
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 61,
+       "win_rate": 34.4,
+       "net": -1475231
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 57,
+       "win_rate": 26.3,
+       "net": -1608077
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 60,
+       "win_rate": 25.0,
+       "net": -1618847
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 33,
+       "win_rate": 21.2,
+       "net": -1643789
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 76,
+       "win_rate": 25.0,
+       "net": -2432924
+      }
+     ]
+    },
+    {
+     "key": "rsi+sma+max3",
+     "label": "(a) + (b) + (d)",
+     "trades": 1355,
+     "win_rate": 36.0,
+     "avg_r": 0.02,
+     "trail_exits": 536,
+     "gross": -4517009,
+     "slippage": 4797093,
+     "charges": 10686537,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 9594188,
+      "exchange": 284947,
+      "sebi": 9594,
+      "stamp": 720263,
+      "dp": 20786,
+      "gst": 56759
+     },
+     "net": -20000639,
+     "max_drawdown": 20054960,
+     "months_positive": 33,
+     "months": 118,
+     "skipped": {
+      "capital": 512,
+      "max_per_day": 19
+     },
+     "signals": 1886,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 688,
+       "win_rate": 35.9,
+       "avg_r": 0.03,
+       "net": -8593480,
+       "max_drawdown": 8593480
+      },
+      {
+       "half": "Second half",
+       "trades": 667,
+       "win_rate": 36.1,
+       "avg_r": 0.01,
+       "net": -11407158,
+       "max_drawdown": 12087602
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 360146
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 37,
+       "win_rate": 16.2,
+       "net": -1537857
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1306394
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1214143
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ETERNAL",
+       "trades": 20,
+       "win_rate": 60.0,
+       "net": 667189
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 451008
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 360146
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 22,
+       "win_rate": 54.5,
+       "net": 344349
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 31,
+       "win_rate": 41.9,
+       "net": 299388
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 18,
+       "win_rate": 44.4,
+       "net": 262234
+      },
+      {
+       "symbol": "TCS",
+       "trades": 24,
+       "win_rate": 50.0,
+       "net": 220022
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 183535
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 175570
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 17,
+       "win_rate": 52.9,
+       "net": 159492
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 28,
+       "win_rate": 42.9,
+       "net": 113579
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 27,
+       "win_rate": 37.0,
+       "net": 92230
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 23,
+       "win_rate": 43.5,
+       "net": 76225
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 73204
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 41,
+       "win_rate": 43.9,
+       "net": 62836
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 52159
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 25,
+       "win_rate": 48.0,
+       "net": -15340
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 26,
+       "win_rate": 38.5,
+       "net": -21114
+      },
+      {
+       "symbol": "INFY",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": -22572
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 27,
+       "win_rate": 48.1,
+       "net": -83105
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -133207
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 28,
+       "win_rate": 32.1,
+       "net": -167634
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": -193917
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 24,
+       "win_rate": 37.5,
+       "net": -234823
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 32,
+       "win_rate": 40.6,
+       "net": -405082
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -422295
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 35,
+       "win_rate": 37.1,
+       "net": -462297
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 16,
+       "win_rate": 25.0,
+       "net": -464351
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 22,
+       "win_rate": 40.9,
+       "net": -477047
+      },
+      {
+       "symbol": "ITC",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -516483
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -528549
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 29,
+       "win_rate": 41.4,
+       "net": -544910
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -581492
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -587628
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 33,
+       "win_rate": 30.3,
+       "net": -616261
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 25,
+       "win_rate": 20.0,
+       "net": -631330
+      },
+      {
+       "symbol": "LT",
+       "trades": 23,
+       "win_rate": 34.8,
+       "net": -632323
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 27,
+       "win_rate": 33.3,
+       "net": -681965
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 31,
+       "win_rate": 35.5,
+       "net": -729612
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": -851020
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -862447
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 33,
+       "win_rate": 24.2,
+       "net": -872321
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 26,
+       "win_rate": 30.8,
+       "net": -919684
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 39,
+       "win_rate": 23.1,
+       "net": -990441
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 39,
+       "win_rate": 35.9,
+       "net": -1015265
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 24,
+       "win_rate": 25.0,
+       "net": -1106806
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 38,
+       "win_rate": 36.8,
+       "net": -1165466
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 28,
+       "win_rate": 25.0,
+       "net": -1214143
+      },
+      {
+       "symbol": "M&M",
+       "trades": 21,
+       "win_rate": 19.0,
+       "net": -1253147
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 31,
+       "win_rate": 25.8,
+       "net": -1306394
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 31,
+       "win_rate": 22.6,
+       "net": -1345478
+      },
+      {
+       "symbol": "BEL",
+       "trades": 37,
+       "win_rate": 16.2,
+       "net": -1537857
+      }
+     ]
+    },
+    {
+     "key": "minstop+max3",
+     "label": "(c) + (d)",
+     "trades": 2051,
+     "win_rate": 36.5,
+     "avg_r": 0.07,
+     "trail_exits": 853,
+     "gross": 675049,
+     "slippage": 4308389,
+     "charges": 9612585,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 8616777,
+      "exchange": 255918,
+      "sebi": 8617,
+      "stamp": 646531,
+      "dp": 31462,
+      "gst": 53280
+     },
+     "net": -13245925,
+     "max_drawdown": 13561727,
+     "months_positive": 51,
+     "months": 121,
+     "skipped": {
+      "capital": 1648,
+      "max_per_day": 228
+     },
+     "signals": 3927,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 1142,
+       "win_rate": 35.0,
+       "avg_r": 0.08,
+       "net": -7163748,
+       "max_drawdown": 12846387
+      },
+      {
+       "half": "Second half",
+       "trades": 909,
+       "win_rate": 38.4,
+       "avg_r": 0.05,
+       "net": -6082177,
+       "max_drawdown": 8183036
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "HDFCBANK",
+       "trades": 18,
+       "win_rate": 55.6,
+       "net": 1004147
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 29,
+       "win_rate": 55.2,
+       "net": 864891
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 43,
+       "win_rate": 32.6,
+       "net": 750838
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 13,
+       "win_rate": 53.8,
+       "net": 642668
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 87,
+       "win_rate": 41.4,
+       "net": 623008
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 58,
+       "win_rate": 22.4,
+       "net": -1157583
+      },
+      {
+       "symbol": "INFY",
+       "trades": 40,
+       "win_rate": 30.0,
+       "net": -1113189
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 36,
+       "win_rate": 25.0,
+       "net": -1022612
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 34,
+       "win_rate": 32.4,
+       "net": -1003125
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 37,
+       "win_rate": 32.4,
+       "net": -894840
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "HDFCBANK",
+       "trades": 18,
+       "win_rate": 55.6,
+       "net": 1004147
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 29,
+       "win_rate": 55.2,
+       "net": 864891
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 43,
+       "win_rate": 32.6,
+       "net": 750838
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 13,
+       "win_rate": 53.8,
+       "net": 642668
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 87,
+       "win_rate": 41.4,
+       "net": 623008
+      },
+      {
+       "symbol": "BEL",
+       "trades": 80,
+       "win_rate": 36.2,
+       "net": 562825
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 49,
+       "win_rate": 46.9,
+       "net": 526079
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 53,
+       "win_rate": 41.5,
+       "net": 439614
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 48,
+       "win_rate": 52.1,
+       "net": 422350
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 33,
+       "win_rate": 45.5,
+       "net": 394304
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 41,
+       "win_rate": 29.3,
+       "net": 261323
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 17,
+       "win_rate": 52.9,
+       "net": 168503
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 43,
+       "win_rate": 27.9,
+       "net": 59200
+      },
+      {
+       "symbol": "M&M",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 55167
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 20,
+       "win_rate": 40.0,
+       "net": 45165
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 43,
+       "win_rate": 41.9,
+       "net": 27171
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 37,
+       "win_rate": 43.2,
+       "net": 2240
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 16,
+       "win_rate": 50.0,
+       "net": -18156
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 47,
+       "win_rate": 44.7,
+       "net": -34185
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 52,
+       "win_rate": 44.2,
+       "net": -36963
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 28,
+       "win_rate": 39.3,
+       "net": -113317
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 35,
+       "win_rate": 40.0,
+       "net": -153645
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 33,
+       "win_rate": 33.3,
+       "net": -161130
+      },
+      {
+       "symbol": "ITC",
+       "trades": 30,
+       "win_rate": 40.0,
+       "net": -198025
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 34,
+       "win_rate": 41.2,
+       "net": -230687
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": -320074
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 11,
+       "win_rate": 27.3,
+       "net": -356291
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 20,
+       "win_rate": 35.0,
+       "net": -405147
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 54,
+       "win_rate": 38.9,
+       "net": -466881
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 40,
+       "win_rate": 22.5,
+       "net": -480565
+      },
+      {
+       "symbol": "TCS",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -503237
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 74,
+       "win_rate": 39.2,
+       "net": -504557
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 66,
+       "win_rate": 40.9,
+       "net": -532086
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 45,
+       "win_rate": 37.8,
+       "net": -612057
+      },
+      {
+       "symbol": "LT",
+       "trades": 24,
+       "win_rate": 29.2,
+       "net": -631727
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 37,
+       "win_rate": 37.8,
+       "net": -655515
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 28,
+       "win_rate": 32.1,
+       "net": -695706
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 83,
+       "win_rate": 36.1,
+       "net": -699900
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 61,
+       "win_rate": 41.0,
+       "net": -722117
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 36,
+       "win_rate": 33.3,
+       "net": -729686
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 38,
+       "win_rate": 18.4,
+       "net": -737076
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 13,
+       "win_rate": 23.1,
+       "net": -747249
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 49,
+       "win_rate": 36.7,
+       "net": -766257
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 50,
+       "win_rate": 18.0,
+       "net": -808431
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 27,
+       "win_rate": 33.3,
+       "net": -842415
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 48,
+       "win_rate": 37.5,
+       "net": -869795
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 53,
+       "win_rate": 20.8,
+       "net": -871192
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 37,
+       "win_rate": 32.4,
+       "net": -894840
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 34,
+       "win_rate": 32.4,
+       "net": -1003125
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 36,
+       "win_rate": 25.0,
+       "net": -1022612
+      },
+      {
+       "symbol": "INFY",
+       "trades": 40,
+       "win_rate": 30.0,
+       "net": -1113189
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 58,
+       "win_rate": 22.4,
+       "net": -1157583
+      }
+     ]
+    },
+    {
+     "key": "rsi+minstop+max3",
+     "label": "(a) + (c) + (d)",
+     "trades": 740,
+     "win_rate": 38.9,
+     "avg_r": 0.02,
+     "trail_exits": 299,
+     "gross": 1288223,
+     "slippage": 2243062,
+     "charges": 4998564,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 4486124,
+      "exchange": 133238,
+      "sebi": 4486,
+      "stamp": 336531,
+      "dp": 11352,
+      "gst": 26834
+     },
+     "net": -5953403,
+     "max_drawdown": 6804861,
+     "months_positive": 47,
+     "months": 116,
+     "skipped": {
+      "capital": 106,
+      "max_per_day": 4
+     },
+     "signals": 850,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 448,
+       "win_rate": 36.8,
+       "avg_r": -0.03,
+       "net": -4599824,
+       "max_drawdown": 5813394
+      },
+      {
+       "half": "Second half",
+       "trades": 292,
+       "win_rate": 42.1,
+       "avg_r": 0.1,
+       "net": -1353580,
+       "max_drawdown": 2222590
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833015
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -872309
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -625661
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833015
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      },
+      {
+       "symbol": "INFY",
+       "trades": 14,
+       "win_rate": 42.9,
+       "net": 302022
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 19,
+       "win_rate": 47.4,
+       "net": 292092
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 8,
+       "win_rate": 50.0,
+       "net": 274093
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 11,
+       "win_rate": 54.5,
+       "net": 251299
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": 238561
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 10,
+       "win_rate": 40.0,
+       "net": 236197
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 21,
+       "win_rate": 47.6,
+       "net": 203502
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 10,
+       "win_rate": 50.0,
+       "net": 157234
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 16,
+       "win_rate": 50.0,
+       "net": 140268
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 13,
+       "win_rate": 53.8,
+       "net": 116504
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": 104383
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": 102966
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 18,
+       "win_rate": 44.4,
+       "net": 101674
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 14,
+       "win_rate": 57.1,
+       "net": 44637
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 29723
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": 26709
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 1777
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -40155
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 7,
+       "win_rate": 28.6,
+       "net": -98714
+      },
+      {
+       "symbol": "ITC",
+       "trades": 3,
+       "win_rate": 33.3,
+       "net": -102327
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 16,
+       "win_rate": 62.5,
+       "net": -104212
+      },
+      {
+       "symbol": "TCS",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": -128806
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 12,
+       "win_rate": 41.7,
+       "net": -161396
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -175810
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 8,
+       "win_rate": 25.0,
+       "net": -255307
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -284893
+      },
+      {
+       "symbol": "LT",
+       "trades": 3,
+       "win_rate": 0.0,
+       "net": -288469
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 19,
+       "win_rate": 31.6,
+       "net": -304603
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -307083
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 13,
+       "win_rate": 38.5,
+       "net": -318372
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -319593
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -320531
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -325156
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 7,
+       "win_rate": 28.6,
+       "net": -368338
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 22,
+       "win_rate": 36.4,
+       "net": -370186
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 9,
+       "win_rate": 11.1,
+       "net": -384116
+      },
+      {
+       "symbol": "M&M",
+       "trades": 10,
+       "win_rate": 30.0,
+       "net": -395407
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -412372
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -430005
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 9,
+       "win_rate": 22.2,
+       "net": -437870
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": -467192
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 18,
+       "win_rate": 27.8,
+       "net": -576085
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -625661
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -872309
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      }
+     ]
+    },
+    {
+     "key": "sma+minstop+max3",
+     "label": "(b) + (c) + (d)",
+     "trades": 1495,
+     "win_rate": 38.5,
+     "avg_r": 0.06,
+     "trail_exits": 632,
+     "gross": 4374026,
+     "slippage": 3653874,
+     "charges": 8147564,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 7307746,
+      "exchange": 217040,
+      "sebi": 7308,
+      "stamp": 548027,
+      "dp": 22933,
+      "gst": 44511
+     },
+     "net": -7427413,
+     "max_drawdown": 8334049,
+     "months_positive": 52,
+     "months": 120,
+     "skipped": {
+      "capital": 696,
+      "max_per_day": 70
+     },
+     "signals": 2261,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 840,
+       "win_rate": 37.1,
+       "avg_r": 0.06,
+       "net": -4589055,
+       "max_drawdown": 7314812
+      },
+      {
+       "half": "Second half",
+       "trades": 655,
+       "win_rate": 40.2,
+       "avg_r": 0.07,
+       "net": -2838358,
+       "max_drawdown": 4038577
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 14,
+       "win_rate": 78.6,
+       "net": 1105303
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 24,
+       "win_rate": 45.8,
+       "net": 762230
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 47,
+       "win_rate": 48.9,
+       "net": 590959
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 30,
+       "win_rate": 50.0,
+       "net": 495347
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 15,
+       "win_rate": 53.3,
+       "net": 484901
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 14,
+       "win_rate": 14.3,
+       "net": -1170245
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -953982
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 32,
+       "win_rate": 28.1,
+       "net": -934408
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 29,
+       "win_rate": 13.8,
+       "net": -819914
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 29,
+       "win_rate": 31.0,
+       "net": -772441
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 14,
+       "win_rate": 78.6,
+       "net": 1105303
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 24,
+       "win_rate": 45.8,
+       "net": 762230
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 47,
+       "win_rate": 48.9,
+       "net": 590959
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 30,
+       "win_rate": 50.0,
+       "net": 495347
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 15,
+       "win_rate": 53.3,
+       "net": 484901
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 21,
+       "win_rate": 52.4,
+       "net": 477733
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 30,
+       "win_rate": 33.3,
+       "net": 335246
+      },
+      {
+       "symbol": "TCS",
+       "trades": 12,
+       "win_rate": 41.7,
+       "net": 322986
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 33,
+       "win_rate": 45.5,
+       "net": 284047
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 53,
+       "win_rate": 45.3,
+       "net": 278590
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 46,
+       "win_rate": 41.3,
+       "net": 263087
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 213164
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 44,
+       "win_rate": 34.1,
+       "net": 205131
+      },
+      {
+       "symbol": "ITC",
+       "trades": 19,
+       "win_rate": 36.8,
+       "net": 197981
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 35,
+       "win_rate": 48.6,
+       "net": 149598
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 32,
+       "win_rate": 53.1,
+       "net": 143807
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 32,
+       "win_rate": 43.8,
+       "net": 114954
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 97139
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 31,
+       "win_rate": 32.3,
+       "net": 88920
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 25,
+       "win_rate": 48.0,
+       "net": 76654
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 24,
+       "win_rate": 37.5,
+       "net": 60551
+      },
+      {
+       "symbol": "HINDALCO",
+       "trades": 64,
+       "win_rate": 37.5,
+       "net": 13265
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 9,
+       "win_rate": 44.4,
+       "net": -39358
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 9,
+       "win_rate": 44.4,
+       "net": -53413
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 31,
+       "win_rate": 45.2,
+       "net": -72762
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 34,
+       "win_rate": 38.2,
+       "net": -79318
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 29,
+       "win_rate": 44.8,
+       "net": -100689
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 13,
+       "win_rate": 38.5,
+       "net": -102807
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 30,
+       "win_rate": 36.7,
+       "net": -107471
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 22,
+       "win_rate": 27.3,
+       "net": -121323
+      },
+      {
+       "symbol": "BEL",
+       "trades": 58,
+       "win_rate": 39.7,
+       "net": -174812
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 23,
+       "win_rate": 30.4,
+       "net": -300353
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 34,
+       "win_rate": 55.9,
+       "net": -326853
+      },
+      {
+       "symbol": "M&M",
+       "trades": 26,
+       "win_rate": 34.6,
+       "net": -341519
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 41,
+       "win_rate": 43.9,
+       "net": -361266
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 25,
+       "win_rate": 32.0,
+       "net": -429284
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 22,
+       "win_rate": 36.4,
+       "net": -457954
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 22,
+       "win_rate": 31.8,
+       "net": -497742
+      },
+      {
+       "symbol": "INFY",
+       "trades": 24,
+       "win_rate": 37.5,
+       "net": -503348
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": -588807
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 39,
+       "win_rate": 41.0,
+       "net": -641320
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 34,
+       "win_rate": 8.8,
+       "net": -650219
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 41,
+       "win_rate": 41.5,
+       "net": -668111
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 17,
+       "win_rate": 23.5,
+       "net": -707397
+      },
+      {
+       "symbol": "LT",
+       "trades": 19,
+       "win_rate": 21.1,
+       "net": -707705
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 20,
+       "win_rate": 20.0,
+       "net": -746415
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 24,
+       "win_rate": 25.0,
+       "net": -757770
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 29,
+       "win_rate": 31.0,
+       "net": -772441
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 29,
+       "win_rate": 13.8,
+       "net": -819914
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 32,
+       "win_rate": 28.1,
+       "net": -934408
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 30,
+       "win_rate": 30.0,
+       "net": -953982
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 14,
+       "win_rate": 14.3,
+       "net": -1170245
+      }
+     ]
+    },
+    {
+     "key": "rsi+sma+minstop+max3",
+     "label": "(a) + (b) + (c) + (d)",
+     "trades": 737,
+     "win_rate": 38.8,
+     "avg_r": 0.02,
+     "trail_exits": 298,
+     "gross": 1219849,
+     "slippage": 2234928,
+     "charges": 4980436,
+     "charges_by_type": {
+      "brokerage": 0,
+      "stt": 4469855,
+      "exchange": 132755,
+      "sebi": 4470,
+      "stamp": 335315,
+      "dp": 11306,
+      "gst": 26735
+     },
+     "net": -5995515,
+     "max_drawdown": 6634120,
+     "months_positive": 47,
+     "months": 116,
+     "skipped": {
+      "capital": 101,
+      "max_per_day": 4
+     },
+     "signals": 842,
+     "halves": [
+      {
+       "half": "First half",
+       "trades": 445,
+       "win_rate": 36.6,
+       "avg_r": -0.03,
+       "net": -4641935,
+       "max_drawdown": 5593851
+      },
+      {
+       "half": "Second half",
+       "trades": 292,
+       "win_rate": 42.1,
+       "avg_r": 0.1,
+       "net": -1353580,
+       "max_drawdown": 2222590
+      }
+     ],
+     "split_date": "2021-12-18",
+     "best": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833002
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      }
+     ],
+     "worst": [
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -829263
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -623049
+      }
+     ],
+     "stocks": [
+      {
+       "symbol": "HINDALCO",
+       "trades": 33,
+       "win_rate": 42.4,
+       "net": 833002
+      },
+      {
+       "symbol": "ETERNAL",
+       "trades": 18,
+       "win_rate": 61.1,
+       "net": 683781
+      },
+      {
+       "symbol": "SHRIRAMFIN",
+       "trades": 20,
+       "win_rate": 55.0,
+       "net": 661065
+      },
+      {
+       "symbol": "RELIANCE",
+       "trades": 10,
+       "win_rate": 60.0,
+       "net": 523492
+      },
+      {
+       "symbol": "JIOFIN",
+       "trades": 5,
+       "win_rate": 80.0,
+       "net": 478067
+      },
+      {
+       "symbol": "INFY",
+       "trades": 14,
+       "win_rate": 42.9,
+       "net": 384260
+      },
+      {
+       "symbol": "KOTAKBANK",
+       "trades": 8,
+       "win_rate": 50.0,
+       "net": 274093
+      },
+      {
+       "symbol": "MARUTI",
+       "trades": 11,
+       "win_rate": 54.5,
+       "net": 251299
+      },
+      {
+       "symbol": "NTPC",
+       "trades": 8,
+       "win_rate": 37.5,
+       "net": 238555
+      },
+      {
+       "symbol": "SUNPHARMA",
+       "trades": 10,
+       "win_rate": 40.0,
+       "net": 236197
+      },
+      {
+       "symbol": "HDFCLIFE",
+       "trades": 6,
+       "win_rate": 50.0,
+       "net": 212464
+      },
+      {
+       "symbol": "TATACONSUM",
+       "trades": 21,
+       "win_rate": 47.6,
+       "net": 203502
+      },
+      {
+       "symbol": "APOLLOHOSP",
+       "trades": 20,
+       "win_rate": 45.0,
+       "net": 182818
+      },
+      {
+       "symbol": "CIPLA",
+       "trades": 10,
+       "win_rate": 50.0,
+       "net": 157234
+      },
+      {
+       "symbol": "HCLTECH",
+       "trades": 13,
+       "win_rate": 53.8,
+       "net": 116504
+      },
+      {
+       "symbol": "ADANIPORTS",
+       "trades": 18,
+       "win_rate": 44.4,
+       "net": 101674
+      },
+      {
+       "symbol": "ADANIENT",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": 52600
+      },
+      {
+       "symbol": "MAXHEALTH",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 29723
+      },
+      {
+       "symbol": "ASIANPAINT",
+       "trades": 15,
+       "win_rate": 46.7,
+       "net": 26977
+      },
+      {
+       "symbol": "BAJFINANCE",
+       "trades": 16,
+       "win_rate": 37.5,
+       "net": 26779
+      },
+      {
+       "symbol": "ULTRACEMCO",
+       "trades": 13,
+       "win_rate": 46.2,
+       "net": 1777
+      },
+      {
+       "symbol": "WIPRO",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -40155
+      },
+      {
+       "symbol": "SBILIFE",
+       "trades": 15,
+       "win_rate": 53.3,
+       "net": -64071
+      },
+      {
+       "symbol": "BAJAJ-AUTO",
+       "trades": 7,
+       "win_rate": 28.6,
+       "net": -98714
+      },
+      {
+       "symbol": "ITC",
+       "trades": 3,
+       "win_rate": 33.3,
+       "net": -102327
+      },
+      {
+       "symbol": "GRASIM",
+       "trades": 16,
+       "win_rate": 62.5,
+       "net": -104212
+      },
+      {
+       "symbol": "TCS",
+       "trades": 7,
+       "win_rate": 42.9,
+       "net": -128806
+      },
+      {
+       "symbol": "COALINDIA",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -175810
+      },
+      {
+       "symbol": "HDFCBANK",
+       "trades": 8,
+       "win_rate": 25.0,
+       "net": -255307
+      },
+      {
+       "symbol": "HINDUNILVR",
+       "trades": 6,
+       "win_rate": 33.3,
+       "net": -259613
+      },
+      {
+       "symbol": "INDUSINDBK",
+       "trades": 14,
+       "win_rate": 35.7,
+       "net": -284893
+      },
+      {
+       "symbol": "LT",
+       "trades": 3,
+       "win_rate": 0.0,
+       "net": -288469
+      },
+      {
+       "symbol": "TMPV",
+       "trades": 11,
+       "win_rate": 36.4,
+       "net": -294370
+      },
+      {
+       "symbol": "AXISBANK",
+       "trades": 19,
+       "win_rate": 31.6,
+       "net": -304603
+      },
+      {
+       "symbol": "EICHERMOT",
+       "trades": 21,
+       "win_rate": 38.1,
+       "net": -308295
+      },
+      {
+       "symbol": "TITAN",
+       "trades": 13,
+       "win_rate": 38.5,
+       "net": -318372
+      },
+      {
+       "symbol": "TATASTEEL",
+       "trades": 18,
+       "win_rate": 38.9,
+       "net": -319593
+      },
+      {
+       "symbol": "TRENT",
+       "trades": 23,
+       "win_rate": 39.1,
+       "net": -320531
+      },
+      {
+       "symbol": "SBIN",
+       "trades": 16,
+       "win_rate": 31.2,
+       "net": -325156
+      },
+      {
+       "symbol": "ICICIBANK",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -339216
+      },
+      {
+       "symbol": "TECHM",
+       "trades": 19,
+       "win_rate": 31.6,
+       "net": -369531
+      },
+      {
+       "symbol": "NESTLEIND",
+       "trades": 9,
+       "win_rate": 11.1,
+       "net": -384116
+      },
+      {
+       "symbol": "M&M",
+       "trades": 10,
+       "win_rate": 30.0,
+       "net": -395407
+      },
+      {
+       "symbol": "INDIGO",
+       "trades": 17,
+       "win_rate": 29.4,
+       "net": -412372
+      },
+      {
+       "symbol": "HEROMOTOCO",
+       "trades": 9,
+       "win_rate": 22.2,
+       "net": -437870
+      },
+      {
+       "symbol": "BAJAJFINSV",
+       "trades": 17,
+       "win_rate": 35.3,
+       "net": -467192
+      },
+      {
+       "symbol": "ONGC",
+       "trades": 18,
+       "win_rate": 27.8,
+       "net": -538567
+      },
+      {
+       "symbol": "JSWSTEEL",
+       "trades": 21,
+       "win_rate": 33.3,
+       "net": -623049
+      },
+      {
+       "symbol": "POWERGRID",
+       "trades": 20,
+       "win_rate": 30.0,
+       "net": -732580
+      },
+      {
+       "symbol": "BHARTIARTL",
+       "trades": 12,
+       "win_rate": 16.7,
+       "net": -829263
+      },
+      {
+       "symbol": "DRREDDY",
+       "trades": 10,
+       "win_rate": 10.0,
+       "net": -941485
+      },
+      {
+       "symbol": "BEL",
+       "trades": 23,
+       "win_rate": 17.4,
+       "net": -1207429
+      }
+     ]
+    }
+   ],
+   "filters": [
+    {
+     "key": "rsi",
+     "label": "(a) RSI(14) 58-65 at the red candle"
+    },
+    {
+     "key": "sma",
+     "label": "(b) Red candle above the 20 SMA"
+    },
+    {
+     "key": "minstop",
+     "label": "(c) Stop at least 2.0% of price"
+    },
+    {
+     "key": "max3",
+     "label": "(d) Max 3 trades a day"
+    }
+   ]
+  }
+ ]
+}

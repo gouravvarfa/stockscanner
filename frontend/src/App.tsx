@@ -11,7 +11,7 @@ import { NAV_ITEMS } from "./components/Sidebar";
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
 const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
-  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/gann-time": "gann",
+  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/one-red": "b15", "/gann-time": "gann",
   "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/usd-inr": "rotation", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
   "/settings": "settings", "/numerology": "astro",
 };
@@ -34,6 +34,7 @@ import { SystemOneBacktestPage } from "./pages/SystemOneBacktestPage";
 import { GFSBacktestPage } from "./pages/GFSBacktestPage";
 import { CupBreakoutPage } from "./pages/CupBreakoutPage";
 import { Breakout15Page } from "./pages/Breakout15Page";
+import { OneRedPage } from "./pages/OneRedPage";
 import { RangeAnalysisPage } from "./pages/RangeAnalysisPage";
 import { WeeklySectorsPage } from "./pages/WeeklySectorsPage";
 import { ValueBuyPage } from "./pages/ValueBuyPage";
@@ -119,6 +120,7 @@ export default function App() {
             <Route path="/usd-inr" element={<UsdInrPage />} />
             <Route path="/stocks" element={<StockScanner />} />
             <Route path="/breakout-15" element={<Breakout15Page />} />
+            <Route path="/one-red" element={<OneRedPage />} />
             <Route path="/range-analysis" element={<RangeAnalysisPage />} />
             <Route path="/ratio-charts" element={<RatioChartsPage />} />
             <Route path="/weekly-sectors" element={<WeeklySectorsPage />} />
