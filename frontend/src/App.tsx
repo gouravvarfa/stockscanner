@@ -35,6 +35,7 @@ import { GFSBacktestPage } from "./pages/GFSBacktestPage";
 import { CupBreakoutPage } from "./pages/CupBreakoutPage";
 import { Breakout15Page } from "./pages/Breakout15Page";
 import { OneRedPage } from "./pages/OneRedPage";
+import { HolidayBanner } from "./components/HolidayBanner";
 import { RangeAnalysisPage } from "./pages/RangeAnalysisPage";
 import { WeeklySectorsPage } from "./pages/WeeklySectorsPage";
 import { ValueBuyPage } from "./pages/ValueBuyPage";
@@ -100,6 +101,7 @@ export default function App() {
           onToggleSidebar={() => setSidebarOpen((v) => !v)}
         />
         <main className="app-content">
+          <HolidayBanner />
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/strategies" element={<Strategies />} />

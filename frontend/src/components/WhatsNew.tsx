@@ -20,13 +20,16 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-19.8",
+    id: "2026-12-19.9",
     date: "19 Dec 2026",
     title: "One Red scanner",
     subtitle: "Every NSE stock, every evening: the first red candle after a big rally — in the strong sectors first.",
     theme: "forest",
     art: "chart",
     features: [
+      { tag: "New", icon: "bell", title: "Holidays and big events, 3 days ahead", text: "From 3 days before, a notice sits at the top of every page: NSE holidays with the occasion (like Christmas on Friday 25 Dec), heavyweight company results and market events like the Budget.", to: "/one-red" },
+      { tag: "New", icon: "grid", title: "Daily, Weekly and Monthly apart", text: "One tab for each timeframe, never mixed in one list — the page fades smoothly between them. A cleaner menu too: Ratio Charts, Stock Scanner, Scan History and Settings are gone from it. If an evening update ever does not come in, the scanner says so and asks you to contact your developer.", to: "/one-red" },
+      { tag: "New", icon: "chart", title: "Logos and the chart right here", text: "Every stock shows its logo. Click a row and its chart opens on the same page, on the One Red's own timeframe — daily, weekly or monthly.", to: "/one-red" },
       { tag: "New", icon: "scan", title: "Fresh red, breakouts apart", text: "3 or more greens and a real move, then the first red candle. Fresh setups with no breakout yet (like Neuland Labs) are listed apart from today's breakouts — entry above the red high, stop at its low.", to: "/one-red" },
       { tag: "New", icon: "grid", title: "F&O and Equity tabs", text: "All stocks together, or F&O and cash-only equity stocks in their own tabs, with the count on each.", to: "/one-red" },
       { tag: "New", icon: "grid", title: "Strong and leading sectors", text: "Opens on strong sectors (daily, weekly and monthly RSI above 60) plus the sectors leading in Weekly Sectors. Switch to any sector, A Group only, a bigger rally or more greens.", to: "/one-red" },

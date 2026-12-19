@@ -84,6 +84,8 @@ export interface ChartSignalContext {
   fibonacci?: FibonacciLevels | null;
   /** Indicators the opening page wants switched on (e.g. Weekly Sectors: RSI, volume and Bollinger Bands). */
   indicators?: Partial<IndicatorSettings>;
+  /** The timeframe to open on (e.g. One Red scanner: the candle the setup is on). */
+  timeframe?: Timeframe;
 }
 
 export interface ChartState {

@@ -111,7 +111,10 @@ function FitIcon() {
 export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleMaximize, onClose }: TradingViewChartProps) {
   // Cup Breakout is a MONTHLY detector — open its charts on 1M so the
   // structure markers land on the exact bars the detector used.
-  const [timeframe, setTimeframe] = useState<Timeframe>(signalContext?.strategy === "CUP" ? "1M" : "1D");
+  const [timeframe, setTimeframe] = useState<Timeframe>(signalContext?.timeframe ?? (signalContext?.strategy === "CUP" ? "1M" : "1D"));
+  // a page that names a timeframe (One Red scanner, 2026-12-19: "jis time frame ka one red hai by default ussi ka ho")
+  // switches an already open chart to it too
+  useEffect(() => { if (signalContext?.timeframe) setTimeframe(signalContext.timeframe); }, [signalContext]);
   const [chartType, setChartType] = useState<ChartSeriesType>("candles");
   const [indicators, setIndicators] = useState<IndicatorSettings>(loadIndicatorPrefs);
   const [status, setStatus] = useState<ChartDataStatus>("loading");

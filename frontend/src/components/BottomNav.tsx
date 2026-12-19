@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { navigateSmoothly } from "../services/pageTransition";
-import { DashboardIcon, HistoryIcon, SettingsIcon, TargetIcon } from "./icons";
+import { DashboardIcon, TargetIcon, TrendIcon } from "./icons";
 
 // Exactly the 4 primary destinations, per the mobile design spec — every
 // other page (Top Bottom
@@ -9,8 +9,8 @@ import { DashboardIcon, HistoryIcon, SettingsIcon, TargetIcon } from "./icons";
 const BOTTOM_NAV_ITEMS = [
   { to: "/", label: "Scanner", end: true, icon: DashboardIcon },
   { to: "/strategies", label: "Backtesting", icon: TargetIcon },
-  { to: "/history", label: "Scan History", icon: HistoryIcon },
-  { to: "/settings", label: "Settings", icon: SettingsIcon },
+  // Scan History and Settings left the menus (owner, 2026-12-19); One Red takes their place
+  { to: "/one-red", label: "One Red", icon: TrendIcon },
 ];
 
 /** Mobile-only fixed bottom navigation (hidden on desktop via CSS). */

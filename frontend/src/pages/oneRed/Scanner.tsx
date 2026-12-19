@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
 import { useEodResult } from "../../hooks/useEodResult";
+import { useChart } from "../../chart/ChartContext";
+import { StockLogo } from "../../components/StockLogo";
+import type { ChartSignalContext } from "../../chart/chartTypes";
+import { NSE_HOLIDAYS, istToday } from "../../data/nseHolidays";
 
 /**
  * One Red scanner (owner, 19 Dec 2026: "scanner me one red lao jaise ki bhot acha badi rally chal rahi ho or fir one
@@ -30,7 +34,7 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const day = (s: string) => `${Number(s.slice(8, 10))} ${MON[Number(s.slice(5, 7)) - 1]}`;
 const price = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const SECTOR_LABEL = { both: "Strong + Leading", strong: "Strong", leading: "Leading", any: "Any sector" } as const;
-const TF_LABEL = { all: "All", "1d": "Daily", "1w": "Weekly", "1M": "Monthly" } as const;
+const TF_LABEL = { "1d": "Daily", "1w": "Weekly", "1M": "Monthly" } as const;
 const UNIT = { "1d": "session", "1w": "week", "1M": "month" } as const;
 const redLabel = (r: Signal) => r.tf === "1M" ? `${MON[Number(r.red_date.slice(5, 7)) - 1]} ${r.red_date.slice(0, 4)}` : r.tf === "1w" ? `Week to ${day(r.red_date)}` : day(r.red_date);
 const STATUS: Record<Signal["status"], { label: string; hint: string }> = {
@@ -39,15 +43,45 @@ const STATUS: Record<Signal["status"], { label: string; hint: string }> = {
   triggered: { label: "Breakout", hint: "Price went above the red high on the last candle" },
 };
 
+const CHART_TF = { "1d": "1D", "1w": "1W", "1M": "1M" } as const;
+
+/** The site's chart for a scanner row, on the One Red's own timeframe (owner, 19 Dec 2026: "inke logo or chart bhi wahi
+ * open hojaye", "jis time frame ka one red hai by defalt ussi ka ho"). */
+function chartContext(r: Base & Partial<Signal>): ChartSignalContext {
+  const tf = r.tf ?? "1d";
+  return {
+    strategy: "One Red", daily_rsi: tf === "1d" ? r.rsi : null, weekly_rsi: tf === "1w" ? r.rsi : null, monthly_rsi: tf === "1M" ? r.rsi : null,
+    signal_date: r.red_date ?? null, divergence_timeframe: TF_LABEL[tf], timeframe: CHART_TF[tf],
+    explanation: r.red
+      ? `One Red (${TF_LABEL[tf].toLowerCase()}): ${r.greens} greens, +${r.rally_pct}% from ${day(r.rally_from)}, then red ${redLabel(r as Signal)}. Entry above ${price(r.entry!)}, stop ${price(r.stop!)}.`
+      : `Rally running: ${r.greens} green days in a row, +${r.rally_pct}% from ${day(r.rally_from)} — waiting for the first red candle.`,
+  };
+}
+
+/** The last trading day whose evening update should be in by now (weekdays; the cloud job runs at 7:15 pm IST, so
+ * allow until 9 pm). NSE holidays come from data/nseHolidays.ts. */
+export function expectedDay(now = new Date()): string {
+  const ist = istToday(now);
+  const d = new Date(ist);
+  if (ist.getHours() < 21) d.setDate(d.getDate() - 1);
+  const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  // weekends and NSE holidays have no update ("jis din chutti hai uska dhyan rakhna")
+  while (d.getDay() === 0 || d.getDay() === 6 || NSE_HOLIDAYS.has(iso(d))) d.setDate(d.getDate() - 1);
+  return iso(d);
+}
+
 export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => void }) {
   const data = useEodResult<Payload>("one_red");
+  const { openChart } = useChart();
+  const chart = (r: Base & Partial<Signal>) => openChart(r.symbol, chartContext(r));
   // owner, 19 Dec 2026: "strong sector", then "leading sector ke bhi lao"
   const [sectors, setSectors] = useState<"both" | "strong" | "leading" | "any">("both");
   const [aGroup, setAGroup] = useState(false);
   // "badi rally me hi jaise glenmark": a big rally (10%+) by default
   const [minRally, setMinRally] = useState(10);
   // "one red weekly or monthly me bhi aye toh usse show karna"
-  const [tfPick, setTfPick] = useState<"all" | Tf>("all");
+  // "daily or monthly alag alag aaye ek me nhi aaye": one timeframe at a time, Daily first
+  const [tfPick, setTfPick] = useState<Tf>("1d");
   const [minGreens, setMinGreens] = useState(3);
   // owner, 19 Dec 2026: "f&o alag dikhenge or equity alag alag dikhe tab me"
   // "neuland wale bhi do": All (F&O and cash-only together) opens first
@@ -58,13 +92,21 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
     : sectors === "leading" ? !!r.leading_sector : r.strong_sector || !!r.leading_sector);
   const pass = (r: Base) => inSector(r) && (!aGroup || r.a_group) && r.rally_pct >= minRally && r.greens >= minGreens;
   const keep = (r: Base) => inMarket(r) && pass(r);
+  const onTf = (r: Signal) => (r.tf ?? "1d") === tfPick;
   const marketCount = useMemo(() => {
     const c = { all: 0, fno: 0, equity: 0 };
-    for (const r of [...(data?.signals ?? []), ...(data?.watch ?? [])]) if (pass(r)) { c.all++; c[r.fno ? "fno" : "equity"]++; }
+    const rows: Base[] = [...(data?.signals ?? []).filter(onTf), ...(tfPick === "1d" ? data?.watch ?? [] : [])];
+    for (const r of rows) if (pass(r)) { c.all++; c[r.fno ? "fno" : "equity"]++; }
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, sectors, aGroup, minRally, minGreens, tfPick]);
+  const tfCount = useMemo(() => {
+    const c = { "1d": 0, "1w": 0, "1M": 0 };
+    for (const r of data?.signals ?? []) if (keep(r)) c[r.tf ?? "1d"]++;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, sectors, aGroup, minRally, minGreens, market]);
-  const signals = useMemo(() => (data?.signals ?? []).filter((r) => keep(r) && (tfPick === "all" || (r.tf ?? "1d") === tfPick)),
+  const signals = useMemo(() => (data?.signals ?? []).filter((r) => keep(r) && onTf(r)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, sectors, aGroup, minRally, minGreens, market, tfPick]);
   const fresh = signals.filter((r) => r.status !== "triggered");
@@ -87,6 +129,13 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   const leading = data.leading_sectors ?? [];
   return (
     <>
+      {/* owner, 19 Dec 2026: "roj update hona chahiye jis din update na ho uss din message aajaye ki apke developer se contact kare" */}
+      {data.data_as_of < expectedDay() && (
+        <div className="or-stale" role="alert">
+          <b>Today&apos;s update has not come in.</b> The scanner still shows data to {day(data.data_as_of)} {data.data_as_of.slice(0, 4)}.
+          Please contact your developer once.
+        </div>
+      )}
       <div className="card">
         <div className="dash-card-head">
           <h2 style={{ margin: 0 }}>One Red scanner</h2>
@@ -96,6 +145,14 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           A big rally of {data.rules.min_greens} or more green candles in a row, then the first red candle. Buy above the red high, stop at the
           red low. Stocks trading at least ₹{data.rules.min_turnover_cr} crore a day. Filters are at the bottom of the page.
         </p>
+        <div className="or-tabs-row">
+          <div className="aw-seg or-market or-tf" role="tablist" aria-label="Timeframe">
+            {(["1d", "1w", "1M"] as const).map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={tfPick === k} className={tfPick === k ? "active" : ""} onClick={() => setTfPick(k)}>
+                {TF_LABEL[k]} <span className="or-market-n">{tfCount[k]}</span>
+              </button>
+            ))}
+          </div>
         <div className="aw-seg or-market" role="tablist" aria-label="F&O or equity">
           {(["all", "fno", "equity"] as const).map((k) => (
             <button key={k} type="button" role="tab" aria-selected={market === k} className={market === k ? "active" : ""} onClick={() => setMarket(k)}>
@@ -103,10 +160,12 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             </button>
           ))}
         </div>
+        </div>
       </div>
 
+      <div key={`${tfPick}-${market}`} className="or-fade">
       {/* owner, 19 Dec 2026: "runing rally ko sabse uppar karo" - the running rallies come first, in the action-list box style */}
-      <div className="card">
+      {tfPick === "1d" && <div className="card">
         <div className="act-top">
           <h2 style={{ margin: 0 }}>Rally running — waiting for the red</h2>
           <span className="muted small">These move to One Red the day a red candle comes.</span>
@@ -117,8 +176,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           {watch.length === 0 ? <p className="act-empty">No rally with these filters.</p> : (
             <ul className="act-items or-watch-items">
               {watch.map((r) => (
-                <li key={r.symbol} onClick={() => onBacktest(r.symbol)} title="Backtest One Red on this stock">
-                  <span className="act-main">{r.symbol}{r.a_group && <span className="or-tag-a">A</span>}</span>
+                <li key={r.symbol} onClick={() => chart(r)} title="Open the chart">
+                  <span className="act-main logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span>{r.symbol}{r.a_group && <span className="or-tag-a">A</span>}</span>
                   <span className="act-sub">{r.greens} greens from {day(r.rally_from)} · RSI {r.rsi == null ? "—" : r.rsi.toFixed(0)}{r.sector ? ` · ${r.sector}` : ""}</span>
                   <span className="act-val" style={{ color: "var(--success)" }}>+{r.rally_pct}%</span>
                 </li>
@@ -126,27 +185,29 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             </ul>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* owner, 19 Dec 2026: "neuland jaise alag se dikhe kyoki abhi fresh hua hai or koi breakout nhi hua hai" */}
       <div className="card">
         <div className="dash-card-head">
-          <h2 style={{ margin: 0 }}>Fresh One Red — no breakout yet{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({fresh.length})</h2>
+          <h2 style={{ margin: 0 }}>Fresh {TF_LABEL[tfPick].toLowerCase()} One Red — no breakout yet{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({fresh.length})</h2>
           <span className="muted small">The red candle is in; price has not gone above its high yet. Buy only above the entry.</span>
         </div>
-        <SignalTable rows={fresh} onBacktest={onBacktest} empty="No fresh One Red with these filters." />
+        <SignalTable rows={fresh} onBacktest={onBacktest} onChart={chart} empty="No fresh One Red with these filters." />
       </div>
 
       <div className="card">
         <div className="dash-card-head">
-          <h2 style={{ margin: 0 }}>Breakout{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({broke.length})</h2>
+          <h2 style={{ margin: 0 }}>{TF_LABEL[tfPick]} breakout{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({broke.length})</h2>
           <span className="muted small">Price went above the red high on the last candle (today, this week or this month).</span>
         </div>
-        <SignalTable rows={broke} onBacktest={onBacktest} empty="No breakout with these filters." />
+        <SignalTable rows={broke} onBacktest={onBacktest} onChart={chart} empty="No breakout with these filters." />
         <p className="tb-config-hint" style={{ marginBottom: 0 }}>
           A fresh setup stays until price goes above the red high (it then shows under Breakout for that candle) or a second red candle closes first.
           Weekly needs a rally of at least {data.rules.higher?.["1w"].min_move_pct ?? 12}%, monthly {data.rules.higher?.["1M"].min_move_pct ?? 20}%; this month's candle is still forming. End-of-day data, not advice — no orders are placed.
         </p>
+      </div>
+
       </div>
 
       {/* owner, 19 Dec 2026: "isko proper align karke sabse niche" - the filters, one aligned row each, at the bottom */}
@@ -157,12 +218,6 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             <span className="aw-seg" role="radiogroup" aria-label="Sectors">
               {([["both", "Strong + Leading"], ["strong", "Strong"], ["leading", "Leading"], ["any", "Any sector"]] as const).map(([v]) => v).map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={sectors === v} className={sectors === v ? "active" : ""} onClick={() => setSectors(v)}>{SECTOR_LABEL[v]}</button>
-              ))}
-            </span>
-            <span className="ors-row-label">Candles</span>
-            <span className="aw-seg" role="radiogroup" aria-label="Candles">
-              {(["all", "1d", "1w", "1M"] as const).map((v) => (
-                <button key={String(v)} type="button" role="radio" aria-checked={tfPick === v} className={tfPick === v ? "active" : ""} onClick={() => setTfPick(v)}>{TF_LABEL[v]}</button>
               ))}
             </span>
             <span className="ors-row-label">Rally at least</span>
@@ -196,7 +251,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   );
 }
 
-function SignalTable({ rows, onBacktest, empty }: { rows: Signal[]; onBacktest: (symbol: string) => void; empty: string }) {
+function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onBacktest: (symbol: string) => void; onChart: (r: Signal) => void; empty: string }) {
   return (
     <div className="table-wrap">
       <table>
@@ -209,11 +264,15 @@ function SignalTable({ rows, onBacktest, empty }: { rows: Signal[]; onBacktest: 
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={`${r.symbol}-${r.tf ?? "1d"}`}>
+            <tr key={`${r.symbol}-${r.tf ?? "1d"}`} className="wk-click" title="Open the chart" onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) onChart(r); }}>
               <td>
-                <b>{r.symbol}</b>{r.a_group && <span className="or-tag-a" title="A Group">A</span>}
-                {r.tf && r.tf !== "1d" && <span className="or-tag-tf">{TF_LABEL[r.tf]}</span>}
-                {r.sector && <div className="muted small">{r.sector}</div>}
+                <div className="or-stock">
+                  <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
+                  <div>
+                    <b>{r.symbol}</b>{r.a_group && <span className="or-tag-a" title="A Group">A</span>}
+                                        {r.sector && <div className="muted small">{r.sector}</div>}
+                  </div>
+                </div>
               </td>
               <td><span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
                 {r.status === "waiting" && <div className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</div>}</td>

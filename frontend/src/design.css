@@ -3312,3 +3312,33 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .or-tag-tf { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--accent, #0369a1);
   background: color-mix(in srgb, var(--accent, #0369a1) 12%, transparent); vertical-align: 1px; }
 @media (max-width: 640px) { .or-filter-grid { grid-template-columns: 1fr; gap: 6px; } .or-filter-grid .ors-row-label { margin-top: 8px; } }
+.or-stock { display: flex; align-items: center; gap: 10px; }
+.or-tabs-row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 14px; }
+.or-tabs-row .or-market { margin: 0; }
+.or-fade { display: flex; flex-direction: column; gap: inherit; animation: or-fade .28s ease both; }
+.or-fade > .card { margin: 0; }
+@keyframes or-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .or-fade { animation: none; } }
+.or-market button, .or-filter-grid .aw-seg button, .or-watch-items li, tr.wk-click { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
+.or-stale { margin-bottom: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5;
+  color: var(--text-primary); background: color-mix(in srgb, #d97706 12%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, #d97706 40%, transparent); }
+/* NSE holiday notice at the top of every page */
+.holiday-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px 12px 16px; border-radius: 14px;
+  font-size: 14px; line-height: 1.5; color: var(--text-primary);
+  background: linear-gradient(90deg, color-mix(in srgb, #0369a1 12%, var(--bg-surface)), var(--bg-surface));
+  border: 1px solid color-mix(in srgb, #0369a1 30%, transparent); box-shadow: 0 6px 18px -12px rgba(3, 105, 161, .45);
+  animation: or-fade .35s ease both; }
+.holiday-banner b { font-weight: 600; }
+.holiday-banner-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  color: #0369a1; background: color-mix(in srgb, #0369a1 14%, transparent); }
+.holiday-banner-text { flex: 1; }
+.holiday-banner-close { flex: none; border: 0; background: none; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 8px;
+  color: var(--text-secondary); cursor: pointer; }
+.holiday-banner-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+.holiday-banner { align-items: flex-start; }
+.holiday-banner-list { flex: 1; list-style: none; margin: 0; padding: 6px 0 0; display: grid; gap: 6px; }
+.holiday-tag { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: #0369a1; background: color-mix(in srgb, #0369a1 13%, transparent); }
+.holiday-tag-company { color: #b45309; background: color-mix(in srgb, #b45309 13%, transparent); }
+.holiday-tag-market { color: #0f766e; background: color-mix(in srgb, #0f766e 13%, transparent); }
