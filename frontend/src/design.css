@@ -3277,4 +3277,9 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   .or-rsi-x { margin-left: auto; }
   .or-rsi-add { width: 100%; }
 }
-.or-index-pick { display: flex; gap: 8px; height: 40px; align-items: center; }
+/* Nifty 50 / Bank Nifty: square like the inputs beside them, not round pills */
+.or-index-pick { display: flex; gap: 8px; align-items: center; }
+.or-index-pick .ors-chip { flex: 1 1 0; justify-content: center; height: 38px; padding: 0 14px; border-radius: 9px; font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.or-index-pick .ors-chip.on { font-weight: 600; }
+.or-greens { margin-bottom: 0; }
+.or-greens button { min-width: 40px; padding: 4px 10px; }

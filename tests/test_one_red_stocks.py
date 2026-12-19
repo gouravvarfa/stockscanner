@@ -248,3 +248,10 @@ def test_two_greens_option_needs_two_greens_before_the_red():
     assert s.run_stock("X", one, s.Params(min_greens=2)) == []
     two = bars([(99, 100, 98.8, 99.9), (100, 101, 99.5, 100.8), (100.8, 101, 100, 100.2), (100.2, 103, 100.1, 102.9)])
     assert len(s.run_stock("X", two, s.Params(min_greens=2))) == 1
+
+
+def test_three_greens_option():
+    two = bars([(99, 100, 98.8, 99.9), (100, 101, 99.5, 100.8), (100.8, 101, 100, 100.2), (100.2, 103, 100.1, 102.9)])
+    assert s.run_stock("X", two, s.Params(min_greens=3)) == []
+    three = bars([(98, 99, 97.8, 98.9), (99, 100, 98.8, 99.9), (100, 101, 99.5, 100.8), (100.8, 101, 100, 100.2), (100.2, 103, 100.1, 102.9)])
+    assert len(s.run_stock("X", three, s.Params(min_greens=3))) == 1

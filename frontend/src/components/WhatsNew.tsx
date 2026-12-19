@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.5",
+    date: "19 Dec 2026",
+    title: "One Red: 1 to 6 greens",
+    subtitle: "Choose how many green candles must come before the red: 1, 2, 3, 4, 5 or 6.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "grid", title: "Greens before the red: 1+ to 6+", text: "In the filters of Backtest a stock, pick 1+ to 6+ — the red candle counts only after that many greens in a row. Works for stocks, Nifty and Bank Nifty.", to: "/one-red" },
+      { tag: "Improved", icon: "scan", title: "Tidier Nifty 50 / Bank Nifty buttons", text: "The index buttons next to the stock search are now square and the same height as the other fields, also while a run is going.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.4",
     date: "19 Dec 2026",
     title: "Index One Red and quick filters",

@@ -62,7 +62,7 @@ export function OneRedStockBacktest() {
   const [idxSlip, setIdxSlip] = useState(2);
   const rulesMode: "trail" | "index" = isIndex && indexRules ? "index" : "trail";
   // greens before the red (owner, 19 Dec 2026: "one green two green wala do option filter me"); null = the rules' own
-  const [greensPick, setGreensPick] = useState<1 | 2 | null>(null);
+  const [greensPick, setGreensPick] = useState<number | null>(null);
   const greens = greensPick ?? (rulesMode === "index" ? 2 : 1);
 
   const [progress, setProgress] = useState<string | null>(null);
@@ -275,11 +275,16 @@ export function OneRedStockBacktest() {
               </button>
             );
           })}
-          {([1, 2] as const).map((g) => (
-            <button key={g} type="button" className={`ors-chip${greens === g ? " on" : ""}`} aria-pressed={greens === g} onClick={() => setGreensPick(g)}>
-              <span className="ors-check" aria-hidden="true">{greens === g ? "✓" : ""}</span>{g === 1 ? "1 green, then red" : "2 greens, then red"}
-            </button>
-          ))}
+          <span className="ors-inline">Greens before the red
+            <span className="aw-seg or-greens" role="radiogroup" aria-label="Green candles before the red">
+              {([1, 2, 3, 4, 5, 6] as const).map((g) => (
+                <button key={g} type="button" role="radio" aria-checked={greens === g} className={greens === g ? "active" : ""} onClick={() => setGreensPick(g)}
+                  title={g === 1 ? "1 or more green candles, then the red" : `${g} or more green candles in a row, then the red`}>
+                  {g}+
+                </button>
+              ))}
+            </span>
+          </span>
           {chips.map(([label, on, set]) => (
             <button key={label} type="button" className={`ors-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => set(!on)}>
               <span className="ors-check" aria-hidden="true">{on ? "✓" : ""}</span>{label}
