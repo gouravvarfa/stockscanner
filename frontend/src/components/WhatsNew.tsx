@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.10",
+    date: "19 Dec 2026",
+    title: "One Red: best pick, every rally in view",
+    subtitle: "The scanner opens on rallies of 6% and more again, so setups like Ipca Labs, BHEL and PPL Pharma show straight away.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Best pick on top", text: "One stock picked as the best One Red for the tab you are on — rally, sector, A Group / F&O, a fresh red and the risk together — with the reasons shown. Click it for the chart.", to: "/one-red" },
+      { tag: "Improved", icon: "scan", title: "Rally at least 6% by default", text: "Every One Red from a 6% rally shows when the page opens. For only the big ones, like Glenmark, pick 10%, 15% or 20% in the filters at the bottom.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.9",
     date: "19 Dec 2026",
     title: "One Red scanner",

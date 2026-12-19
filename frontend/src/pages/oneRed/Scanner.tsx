@@ -70,6 +70,23 @@ export function expectedDay(now = new Date()): string {
   return iso(d);
 }
 
+/** How good a setup looks (owner, 19 Dec 2026: "ek best stock ka bhi dedo sab me best yah hai"): a bigger rally, a strong
+ * (or leading) sector, A Group / F&O, a fresh red and a tight stop score higher. Risk above 8% is left out. */
+export function bestScore(r: Signal): number {
+  if (r.risk_pct > 8) return -Infinity;
+  return r.rally_pct + r.greens + (r.strong_sector ? 10 : r.leading_sector ? 5 : 0) + (r.a_group ? 3 : 0) + (r.fno ? 3 : 0)
+    + (r.status === "new" ? 4 : r.status === "triggered" ? 2 : 0) - Math.max(0, r.risk_pct - 5) * 2;
+}
+function bestReasons(r: Signal): string[] {
+  const out = [`+${r.rally_pct}% rally, ${r.greens} greens`];
+  if (r.strong_sector) out.push("Strong sector"); else if (r.leading_sector) out.push("Leading sector");
+  if (r.a_group) out.push("A Group");
+  if (r.fno) out.push("F&O");
+  out.push(r.status === "new" ? "Fresh red" : r.status === "triggered" ? "Broke out" : "Still waiting");
+  out.push(`${r.risk_pct.toFixed(1)}% risk`);
+  return out;
+}
+
 export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => void }) {
   const data = useEodResult<Payload>("one_red");
   const { openChart } = useChart();
@@ -77,8 +94,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   // owner, 19 Dec 2026: "strong sector", then "leading sector ke bhi lao"
   const [sectors, setSectors] = useState<"both" | "strong" | "leading" | "any">("both");
   const [aGroup, setAGroup] = useState(false);
-  // "badi rally me hi jaise glenmark": a big rally (10%+) by default
-  const [minRally, setMinRally] = useState(10);
+  // 6% by default again (owner, 19 Dec 2026: "pehle iplac bhi araraha tha" -> "hnn default wapas"); 10%+ is one click
+  const [minRally, setMinRally] = useState(6);
   // "one red weekly or monthly me bhi aye toh usse show karna"
   // "daily or monthly alag alag aaye ek me nhi aaye": one timeframe at a time, Daily first
   const [tfPick, setTfPick] = useState<Tf>("1d");
@@ -111,6 +128,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
     [data, sectors, aGroup, minRally, minGreens, market, tfPick]);
   const fresh = signals.filter((r) => r.status !== "triggered");
   const broke = signals.filter((r) => r.status === "triggered");
+  const best = signals.reduce<Signal | null>((b, r) => (bestScore(r) > (b ? bestScore(b) : -Infinity) ? r : b), null);
   const watch = useMemo(() => (data?.watch ?? []).filter(keep),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, sectors, aGroup, minRally, minGreens, market]);
@@ -164,7 +182,42 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
       </div>
 
       <div key={`${tfPick}-${market}`} className="or-fade">
-      {/* owner, 19 Dec 2026: "runing rally ko sabse uppar karo" - the running rallies come first, in the action-list box style */}
+      {best && (
+        <div className="card or-pick" onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) chart(best); }} title="Open the chart">
+          <div className="or-pick-head">
+            <span className="or-pick-badge">Best pick · {TF_LABEL[tfPick]}</span>
+            <span className="muted small">The strongest One Red here: rally, sector, group, freshness and risk together.</span>
+          </div>
+          <div className="or-pick-body">
+            <div className="or-stock or-pick-name">
+              <span className="wk-logo"><StockLogo symbol={best.symbol} /></span>
+              <div>
+                <b>{best.symbol}</b>{best.a_group && <span className="or-tag-a">A</span>}
+                {best.sector && <div className="muted small">{best.sector}</div>}
+              </div>
+            </div>
+            <div className="or-pick-nums">
+              <div><span className="muted small">Entry above</span><b>{price(best.entry)}</b></div>
+              <div><span className="muted small">Stop</span><b>{price(best.stop)}</b></div>
+              <div><span className="muted small">Red candle</span><b>{redLabel(best)}</b></div>
+              <div><span className="muted small">Status</span><b>{STATUS[best.status].label}</b></div>
+            </div>
+            <button type="button" className="ors-link" onClick={() => onBacktest(best.symbol)}>Backtest</button>
+          </div>
+          <div className="or-pick-why">{bestReasons(best).map((x) => <span key={x}>{x}</span>)}</div>
+        </div>
+      )}
+
+      {/* owner, 19 Dec 2026: "neuland jaise alag se dikhe kyoki abhi fresh hua hai or koi breakout nhi hua hai" */}
+      <div className="card">
+        <div className="dash-card-head">
+          <h2 style={{ margin: 0 }}>Fresh {TF_LABEL[tfPick].toLowerCase()} One Red — no breakout yet{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({fresh.length})</h2>
+          <span className="muted small">The red candle is in; price has not gone above its high yet. Buy only above the entry.</span>
+        </div>
+        <SignalTable rows={fresh} onBacktest={onBacktest} onChart={chart} empty="No fresh One Red with these filters." />
+      </div>
+
+      {/* the running rallies sit in the middle (owner, 19 Dec 2026: "rally wala ... bich me rakho"), in the action-list box style */}
       {tfPick === "1d" && <div className="card">
         <div className="act-top">
           <h2 style={{ margin: 0 }}>Rally running — waiting for the red</h2>
@@ -186,15 +239,6 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           )}
         </div>
       </div>}
-
-      {/* owner, 19 Dec 2026: "neuland jaise alag se dikhe kyoki abhi fresh hua hai or koi breakout nhi hua hai" */}
-      <div className="card">
-        <div className="dash-card-head">
-          <h2 style={{ margin: 0 }}>Fresh {TF_LABEL[tfPick].toLowerCase()} One Red — no breakout yet{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({fresh.length})</h2>
-          <span className="muted small">The red candle is in; price has not gone above its high yet. Buy only above the entry.</span>
-        </div>
-        <SignalTable rows={fresh} onBacktest={onBacktest} onChart={chart} empty="No fresh One Red with these filters." />
-      </div>
 
       <div className="card">
         <div className="dash-card-head">
