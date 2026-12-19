@@ -128,6 +128,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
     [data, sectors, aGroup, minRally, minGreens, market, tfPick]);
   const fresh = signals.filter((r) => r.status !== "triggered");
   const broke = signals.filter((r) => r.status === "triggered");
+  const freshNew = fresh.filter((r) => r.status === "new");
+  const freshWait = fresh.filter((r) => r.status === "waiting");
   const best = signals.reduce<Signal | null>((b, r) => (bestScore(r) > (b ? bestScore(b) : -Infinity) ? r : b), null);
   const watch = useMemo(() => (data?.watch ?? []).filter(keep),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -214,7 +216,17 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           <h2 style={{ margin: 0 }}>Fresh {TF_LABEL[tfPick].toLowerCase()} One Red — no breakout yet{market === "all" ? "" : market === "fno" ? " · F&O" : " · Equity"} ({fresh.length})</h2>
           <span className="muted small">The red candle is in; price has not gone above its high yet. Buy only above the entry.</span>
         </div>
-        <SignalTable rows={fresh} onBacktest={onBacktest} onChart={chart} empty="No fresh One Red with these filters." />
+        {/* "fresh daily wale card me hi waiting ka ek alag kardo": new reds and waiting ones apart, in the same card */}
+        <div className="or-sub-head">
+          <span className="or-status or-status-new">New red</span>
+          <span className="muted small">The red candle came on the last {tfPick === "1d" ? "session" : tfPick === "1w" ? "week" : "month"} ({freshNew.length})</span>
+        </div>
+        <SignalTable rows={freshNew} onBacktest={onBacktest} onChart={chart} empty="No new red with these filters." />
+        <div className="or-sub-head">
+          <span className="or-status or-status-waiting">Waiting</span>
+          <span className="muted small">Red came earlier; no breakout and no second red yet ({freshWait.length})</span>
+        </div>
+        <SignalTable rows={freshWait} onBacktest={onBacktest} onChart={chart} empty="Nothing waiting with these filters." />
       </div>
 
       {/* the running rallies sit in the middle (owner, 19 Dec 2026: "rally wala ... bich me rakho"), in the action-list box style */}

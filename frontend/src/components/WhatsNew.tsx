@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.11",
+    date: "19 Dec 2026",
+    title: "One Red: new reds and waiting ones apart",
+    subtitle: "Inside the fresh One Red card, today's new red candles and the ones still waiting for a breakout now sit in two separate lists.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "scan", title: "New red, then Waiting", text: "New red: the red candle came on the last session (or week / month). Waiting: the red came earlier, with no breakout and no second red yet — like Neuland Labs.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.10",
     date: "19 Dec 2026",
     title: "One Red: best pick, every rally in view",
