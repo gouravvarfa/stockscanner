@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19.4",
+    date: "19 Dec 2026",
+    title: "Index One Red and quick filters",
+    subtitle: "Nifty and Bank Nifty now run on their own One Red rules inside Backtest a stock, and the common filters are one click away.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "bell", title: "Index One Red for Nifty and Bank Nifty", text: "The old index rules are back in the same tab: 2R target, futures lots on margin, futures costs, slippage in points, walked on 1-minute candles. Or switch to the stock rules.", to: "/one-red" },
+      { tag: "New", icon: "chart", title: "RSI 58-65 and RSI 38-45 in one click", text: "Quick filter chips for the two RSI bands. Add any other range with + Add RSI, on any timeframe.", to: "/one-red" },
+      { tag: "New", icon: "grid", title: "1 green or 2 greens", text: "Choose whether the red candle needs one green or two greens before it — for stocks and indexes.", to: "/one-red" },
+      { tag: "Improved", icon: "scan", title: "Same result as before", text: "Bank Nifty 30 minute, 1 Apr – 31 May with the index rules gives the same 13 trades, 61.5% win and +₹7.11 lakh as the old tab.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-19.3",
     date: "19 Dec 2026",
     title: "One Red on every timeframe, with your own RSI",

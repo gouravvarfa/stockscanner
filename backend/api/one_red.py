@@ -182,9 +182,14 @@ STOCK_TFS = ("5m", "15m", "30m", "1h", "1d", "1w")
 RSI_TFS = ("same", "5m", "15m", "30m", "1h", "1d", "1w", "1M")
 BASE_OF = {"5m": "FIVE_MINUTE", "15m": "FIFTEEN_MINUTE", "30m": "FIFTEEN_MINUTE", "1h": "FIFTEEN_MINUTE",
            "1d": "ONE_DAY", "1w": "ONE_DAY", "1M": "ONE_DAY"}
-BASE_LABEL = {"FIVE_MINUTE": "5 minute", "FIFTEEN_MINUTE": "15 minute", "ONE_DAY": "daily"}
-STOCK_CHUNK_DAYS = {"FIVE_MINUTE": 90, "FIFTEEN_MINUTE": 180, "ONE_DAY": 1800}  # Angel One allows 100 / 200 / 2000
-STOCK_YEARS = {"FIVE_MINUTE": 3, "FIFTEEN_MINUTE": 3, "ONE_DAY": 15}  # the full history each run goes back
+BASE_LABEL = {"ONE_MINUTE": "1 minute", "FIVE_MINUTE": "5 minute", "FIFTEEN_MINUTE": "15 minute", "ONE_DAY": "daily"}
+# Angel One allows 30 / 100 / 200 / 2000 days a request
+STOCK_CHUNK_DAYS = {"ONE_MINUTE": 30, "FIVE_MINUTE": 90, "FIFTEEN_MINUTE": 180, "ONE_DAY": 1800}
+STOCK_YEARS = {"ONE_MINUTE": 3, "FIVE_MINUTE": 3, "FIFTEEN_MINUTE": 3, "ONE_DAY": 15}  # the full history each run goes back
+# Rules: "trail" = One Red as on stocks (1+ greens, trail 1.5R, 2R, 3R...; Rs 1 crore of shares at most);
+# "index" = the Nifty / Bank Nifty One Red (2+ greens, fixed 2R target, futures lots on margin, futures costs, slippage in
+# points, walked minute by minute) - the old Nifty · Bank Nifty tab, now in the same page (owner, 19 Dec 2026).
+RULES = ("trail", "index")
 _stock_results: "OrderedDict[str, dict]" = OrderedDict()
 _stock_cache: dict[tuple[str, str], tuple[dt.date, dt.date, list]] = {}
 
@@ -210,6 +215,14 @@ class StockRunRequest(BaseModel):
     capital: float = Field(1e7, gt=0)
     risk_pct: float = Field(1.0, gt=0, le=10)
     slippage_pct: float = Field(0.05, ge=0, le=2)
+    rules: str = "trail"
+    index_slippage: float = Field(2.0, ge=0, le=50)  # points a side, "index" rules
+    min_greens: int | None = Field(None, ge=1, le=6)  # greens before the red; None = 1 for "trail", 2 for "index"
+
+
+def base_of(tf: str, rules: str) -> str:
+    """The download a timeframe is built from; index rules walk 1-minute candles for every intraday timeframe."""
+    return "ONE_MINUTE" if rules == "index" and tf in stock_report.TF_MINUTES else BASE_OF[tf]
 
 
 def base_start(base: str, req: StockRunRequest) -> dt.date:
@@ -262,15 +275,20 @@ async def _download_stock(job: dict, symbol: str, interval: str, start: dt.date,
     if interval == "ONE_DAY":
         bars = [(dt.datetime.combine(b[0].date(), dt.time(9, 15)), *b[1:]) for b in bars]
     bars = stock_report.adjust_splits(bars)  # Angel One candles are not split / bonus adjusted
+    if interval == "ONE_MINUTE":  # about 280k candles for 3 years: keep only one such set in memory
+        for k in [k for k in _stock_cache if k[1] == "ONE_MINUTE"]:
+            del _stock_cache[k]
     while len(_stock_cache) >= 6:
         _stock_cache.pop(next(iter(_stock_cache)))
     _stock_cache[(symbol, interval)] = (start, end, bars)
     return bars
 
 
-def series(tf: str, bases: dict[str, list]) -> list:
+def series(tf: str, bases: dict[str, list], rules: str = "trail") -> list:
     """Candles of one timeframe, built from its download."""
-    raw = bases.get(BASE_OF[tf]) or []
+    raw = bases.get(base_of(tf, rules)) or []
+    if base_of(tf, rules) == "ONE_MINUTE":
+        return stock_report.resample(raw, stock_report.TF_MINUTES[tf])
     if tf in ("30m", "1h"):
         return stock_report.resample(raw, stock_report.TF_MINUTES[tf])
     if tf in ("1w", "1M"):
@@ -278,22 +296,28 @@ def series(tf: str, bases: dict[str, list]) -> list:
     return raw
 
 
-def _test_tf(req: StockRunRequest, tf: str, full: list, bases: dict[str, list]) -> dict:
-    start = base_start(BASE_OF[tf], req)
-    data = full
-    gates = []
-    for rule in req.rsi_rules:
-        other = tf if rule.timeframe == "same" else rule.timeframe
-        vals = stocks.rsi14([b[4] for b in data]) if other == tf else stock_report.rsi_at(data, tf, series(other, bases), other)
-        gates.append((vals, rule.low, rule.high))  # on `full`: run_stock below walks the same list
+def _rsi_values(req: StockRunRequest, tf: str, full: list, bases: dict[str, list], rule: RsiRule) -> list:
+    other = tf if rule.timeframe == "same" else rule.timeframe
+    if other == tf:
+        return stocks.rsi14([b[4] for b in full])
+    return stock_report.rsi_at(full, tf, series(other, bases, req.rules), other)
+
+
+def _test_tf(req: StockRunRequest, tf: str, full: list, bases: dict[str, list], lot: int) -> dict:
+    start = base_start(base_of(tf, req.rules), req)
     intraday = tf in stock_report.TF_MINUTES
-    p = stocks.Params(
-        intraday=intraday, capital=req.capital, risk_pct=req.risk_pct, slippage_pct=req.slippage_pct, rsi_gates=gates,
-        above_sma20=req.above_sma20,
-        min_stop_pct=req.min_stop_pcts.get(tf, stock_report.MIN_STOP_PCT[tf]) if req.min_stop else 0.0,
-        max_per_day=req.max_per_day, time_zones=req.time_zones and intraday)
-    raw = [t for t in stocks.run_stock(req.symbol, full, p) if t.setup_time.date() >= start]
-    taken, skipped = stocks.portfolio(raw, p)
+    min_stop = req.min_stop_pcts.get(tf, stock_report.MIN_STOP_PCT[tf]) if req.min_stop else 0.0
+    if req.rules == "index":
+        raw, p = _index_trades(req, tf, full, bases, lot, min_stop)
+        taken, skipped = raw, {"capital": 0, "max_per_day": 0}
+    else:
+        gates = [(_rsi_values(req, tf, full, bases, rule), rule.low, rule.high) for rule in req.rsi_rules]
+        p = stocks.Params(
+            intraday=intraday, capital=req.capital, risk_pct=req.risk_pct, slippage_pct=req.slippage_pct, rsi_gates=gates,
+            above_sma20=req.above_sma20, min_stop_pct=min_stop, max_per_day=req.max_per_day,
+            time_zones=req.time_zones and intraday, min_greens=req.min_greens or 1)
+        raw = [t for t in stocks.run_stock(req.symbol, full, p) if t.setup_time.date() >= start]
+        taken, skipped = stocks.portfolio(raw, p)
     data = [b for b in full if b[0].date() >= start]
     mid = data[0][0] + (data[-1][0] - data[0][0]) / 2
     halves = []
@@ -304,7 +328,8 @@ def _test_tf(req: StockRunRequest, tf: str, full: list, bases: dict[str, list]) 
     for t in taken:
         years.setdefault(t.entry_time.year, []).append(t)
     return {
-        "symbol": req.symbol, "timeframe": tf, "from": data[0][0].date().isoformat(), "to": data[-1][0].date().isoformat(),
+        "symbol": req.symbol, "timeframe": tf, "rules": req.rules, "lot_size": lot if req.rules == "index" else None,
+        "from": data[0][0].date().isoformat(), "to": data[-1][0].date().isoformat(),
         "bars": len(data), "skipped": skipped, "split_date": mid.date().isoformat(),
         "summary": stocks.summarize(taken), "halves": halves,
         "years": [{"year": y, **{k: v for k, v in stocks.summarize(ts).items() if k in ("trades", "win_rate", "avg_r", "net", "max_drawdown")}}
@@ -313,24 +338,82 @@ def _test_tf(req: StockRunRequest, tf: str, full: list, bases: dict[str, list]) 
     }
 
 
+def _index_trades(req: StockRunRequest, tf: str, full: list, bases: dict[str, list], lot: int, min_stop: float):
+    """The index One Red engine (2+ greens, 2R target, lots), with the page's RSI rules and filters as a setup gate.
+    Trades come back in the stock trade shape so the page shows them the same way."""
+    start = base_start(base_of(tf, "index"), req)
+    intraday = tf in stock_report.TF_MINUTES
+    ok = [True] * len(full)
+    for rule in req.rsi_rules:
+        vals = _rsi_values(req, tf, full, bases, rule)
+        ok = [o and v is not None and rule.low <= v <= rule.high for o, v in zip(ok, vals)]
+    if req.above_sma20:
+        ma = stocks.sma([b[4] for b in full])
+        ok = [o and m is not None and b[4] > m for o, m, b in zip(ok, ma, full)]
+    if min_stop:
+        ok = [o and b[2] > 0 and (b[2] - b[3]) / b[2] * 100 >= min_stop for o, b in zip(ok, full)]
+    passed = {b[0] for b, o in zip(full, ok) if o}
+    gated = bool(req.rsi_rules or req.above_sma20 or min_stop)
+    p = engine.Params(lot_size=lot, capital=req.capital, risk_pct=req.risk_pct, slippage=req.index_slippage,
+                      margin_pct=12.0, min_greens=req.min_greens or 2, gate=(lambda bar: bar[0] in passed) if gated else None)
+    src = bases["ONE_MINUTE"] if intraday else bases["ONE_DAY"]
+    trades, _ = engine.run(tf, src, p)
+    trades = [t for t in trades if t.setup_time.date() >= start]
+    if req.time_zones and intraday:
+        trades = [t for t in trades if stocks._in_zone(t.entry_time.time())]
+    if req.max_per_day:
+        per: dict = {}
+        kept = []
+        for t in trades:
+            d = t.entry_time.date()
+            if per.get(d, 0) < req.max_per_day:
+                per[d] = per.get(d, 0) + 1
+                kept.append(t)
+        trades = kept
+    m = stock_report.TF_MINUTES.get(tf)
+
+    def candle(ts):  # the candle a minute falls in, so the chart markers sit on it
+        if not m or ts is None:
+            return ts
+        k = (ts.hour * 60 + ts.minute - (9 * 60 + 15)) // m
+        return dt.datetime.combine(ts.date(), dt.time(9, 15)) + dt.timedelta(minutes=k * m)
+
+    out = []
+    for t in trades:
+        qty, slip = t.lots * lot, req.index_slippage
+        st = stocks.Trade(req.symbol, t.setup_time, t.red_high, t.red_low, candle(t.entry_time), t.entry - slip, t.stop)
+        st.exit_time, st.exit = candle(t.exit_time), (t.exit + slip if t.exit is not None else None)
+        st.reason = {"STOP_LOSS": stocks.STOP, "TARGET": "TARGET"}.get(t.reason, t.reason)
+        st.levels = 1 if t.reason == "TARGET" else 0
+        st.qty, st.gross, st.slippage = qty, t.gross, 2 * slip * qty
+        st.charges, st.net = {"futures": t.costs}, t.net
+        st.r = (st.exit - st.entry) / (st.entry - st.stop0) if st.exit is not None and st.entry > st.stop0 else 0.0
+        out.append(st)
+    return out, p
+
+
 async def _run_stock(job_id: str, req: StockRunRequest) -> None:
     job = _jobs[job_id]
     try:
-        need = {BASE_OF[tf] for tf in req.timeframes}
-        need |= {BASE_OF[r.timeframe] for r in req.rsi_rules if r.timeframe != "same"}
+        need = {base_of(tf, req.rules) for tf in req.timeframes}
+        need |= {base_of(r.timeframe, req.rules) for r in req.rsi_rules if r.timeframe != "same"}
+        if req.rules == "index":
+            need.add("ONE_DAY")
         bases: dict[str, list] = {}
-        for base in ("ONE_DAY", "FIFTEEN_MINUTE", "FIVE_MINUTE"):
+        for base in ("ONE_DAY", "FIFTEEN_MINUTE", "FIVE_MINUTE", "ONE_MINUTE"):
             if base in need:
                 bases[base] = await _download_stock(job, req.symbol, base, download_start(base, req), req.to_date)
         job.update(phase="testing")
+        lot = await _lot_size(req.symbol) if req.rules == "index" else 0
         runs: dict[str, dict] = {}
         for tf in req.timeframes:
-            data = series(tf, bases)
-            if sum(b[0].date() >= base_start(BASE_OF[tf], req) for b in data) < 2:
+            data = series(tf, bases, req.rules)
+            first = base_start(base_of(tf, req.rules), req)
+            if sum(b[0].date() >= first for b in data) < 2:
                 runs[tf] = {"timeframe": tf, "error": "No candles from Angel One for this timeframe"}
                 continue
-            runs[tf] = await asyncio.to_thread(_test_tf, req, tf, data, bases)
-            runs[tf]["_data"] = [b for b in data if b[0].date() >= base_start(BASE_OF[tf], req)]  # chart candles are built when that timeframe is opened
+            runs[tf] = await asyncio.to_thread(_test_tf, req, tf, data, bases, lot)
+            runs[tf]["_data"] = [b for b in data if b[0].date() >= first]  # chart candles are built when that timeframe is opened
         _stock_results[job_id] = {
             "symbol": req.symbol, "params": req.model_dump(mode="json"),
             "generated_at": dt.datetime.now(IST).isoformat(timespec="seconds"), "runs": runs,
@@ -363,6 +446,10 @@ async def start_stock_run(req: StockRunRequest) -> dict:
             raise HTTPException(400, f"RSI timeframe must be one of {list(RSI_TFS)}")
         if r.low > r.high:
             raise HTTPException(400, "RSI: the lower value must not be above the upper value")
+    if req.rules not in RULES:
+        raise HTTPException(400, f"rules must be one of {list(RULES)}")
+    if req.rules == "index" and req.symbol not in INDEX_TOKENS:
+        raise HTTPException(400, "the index rules are for NIFTY and BANKNIFTY")
     if req.from_date and req.from_date > req.to_date:
         raise HTTPException(400, "from must not be after to")
     if req.to_date >= dt.datetime.now(IST).date():
@@ -383,7 +470,7 @@ async def get_stock_result(job_id: str) -> dict:
     if job_id not in _stock_results:
         raise HTTPException(404, "no result for this run")
     r = _stock_results[job_id]
-    keep = ("timeframe", "from", "to", "bars", "summary", "error")
+    keep = ("timeframe", "rules", "lot_size", "from", "to", "bars", "summary", "error")
     return {**{k: v for k, v in r.items() if k != "runs"},
             "runs": [{k: v for k, v in run.items() if k in keep} for run in r["runs"].values()]}
 

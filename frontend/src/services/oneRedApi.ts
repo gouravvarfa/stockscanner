@@ -77,11 +77,15 @@ export interface RsiRule { timeframe: RsiTf; low: number; high: number }
 export interface StockRunSettings {
   timeframes: StockTf[]; rsi_rules: RsiRule[]; above_sma20: boolean; min_stop: boolean; min_stop_pcts: Partial<Record<StockTf, number>>;
   max_per_day: number | null; time_zones: boolean; capital: number; risk_pct: number; slippage_pct: number;
+  /** "trail" = stock One Red; "index" = Nifty / Bank Nifty One Red (2+ greens, 2R target, futures lots) */
+  rules: "trail" | "index"; index_slippage: number;
+  /** green candles before the red: 1 or 2 */
+  min_greens: number;
 }
 
 export interface StockTrade {
   symbol: string; setup_time: string; red_high: number; red_low: number; entry_time: string; entry: number; stop0: number;
-  exit_time: string | null; exit: number | null; reason: "STOP" | "TRAIL" | "15:15 EXIT" | "OPEN_AT_END"; levels: number; qty: number;
+  exit_time: string | null; exit: number | null; reason: "STOP" | "TRAIL" | "TARGET" | "15:15 EXIT" | "OPEN_AT_END"; levels: number; qty: number;
   gross: number; slippage: number; charges: Record<string, number>; net: number; r: number;
 }
 
@@ -97,7 +101,7 @@ export interface StockTfRow { timeframe: StockTf; from?: string; to?: string; ba
 export interface StockRunTable { symbol: string; generated_at: string; params: { rsi_rules: RsiRule[] }; runs: StockTfRow[] }
 
 export interface StockResult {
-  symbol: string; timeframe: StockTf; from: string; to: string; bars: number; split_date: string;
+  symbol: string; timeframe: StockTf; rules?: "trail" | "index"; lot_size?: number | null; from: string; to: string; bars: number; split_date: string;
   skipped: { capital: number; max_per_day: number };
   summary: StockSummary; halves: (StockPart & { half: string })[]; years: (StockPart & { year: number })[]; trades: StockTrade[];
   /** [time, open, high, low, close, sma20, rsi14] per candle */

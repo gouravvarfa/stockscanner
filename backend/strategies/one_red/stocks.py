@@ -55,6 +55,7 @@ class Params:
     # extra RSI rules of any timeframe (owner, 19 Dec 2026: "kisi bhi time frame me manualy rsi add kar sake ... multi
     # time frame"): (RSI value at each candle's close, low, high); all must hold at the red candle
     rsi_gates: list = field(default_factory=list)
+    min_greens: int = 1  # green candles before the red (owner, 19 Dec 2026: "one green two green wala do option")
 
 
 @dataclass
@@ -193,7 +194,7 @@ def run_stock(symbol: str, bars: list[Bar], p: Params) -> list[Trade]:
         if col > 0:
             greens += 1
         elif col < 0:
-            ok = greens >= 1 and (not p.intraday or ts.time() < LAST_SETUP)
+            ok = greens >= p.min_greens and (not p.intraday or ts.time() < LAST_SETUP)
             if ok and p.rsi_band:
                 v = rsi[i]
                 ok = v is not None and p.rsi_band[0] <= v <= p.rsi_band[1]

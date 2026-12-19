@@ -49,6 +49,9 @@ class Params:
     margin_pct: float = 12.0
     min_greens: int = 2
     min_red_points: float = 0.0  # optional: ignore red candles smaller than this (not an owner rule; 0 = off)
+    # optional: the red candle (bar) must pass this check to become a setup - RSI rules and filters of the stock
+    # backtest page (owner, 19 Dec 2026: "isme bhi one red wagera add karo same tab"); None = every red candle counts
+    gate: object = None
 
 
 @dataclass
@@ -184,7 +187,8 @@ def run_intraday(minutes: list[Bar], tf: int, p: Params) -> tuple[list[Trade], i
                 if col > 0:
                     greens += 1
                 elif col < 0:
-                    if greens >= p.min_greens and bar[0].time() < LAST_ENTRY and bar[2] - bar[3] >= p.min_red_points:
+                    if (greens >= p.min_greens and bar[0].time() < LAST_ENTRY and bar[2] - bar[3] >= p.min_red_points
+                            and (p.gate is None or p.gate(bar))):
                         setup = (bar[0], bar[2], bar[3])
                     greens = 0
             elif col < 0:
@@ -234,7 +238,7 @@ def run_bars(bars: list[Bar], p: Params) -> tuple[list[Trade], int]:
             if col > 0:
                 greens += 1
             elif col < 0:
-                if greens >= p.min_greens and h - l >= p.min_red_points:
+                if greens >= p.min_greens and h - l >= p.min_red_points and (p.gate is None or p.gate(bar)):
                     setup = (ts, h, l)
                 greens = 0
         elif col < 0:

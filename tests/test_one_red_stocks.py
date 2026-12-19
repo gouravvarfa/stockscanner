@@ -194,3 +194,57 @@ def test_stock_run_api_takes_nifty_and_banknifty(monkeypatch):
     api._jobs["i1"] = {"id": "i1", "state": "running"}
     asyncio.run(api._run_stock("i1", req))
     assert api._jobs["i1"]["state"] == "done" and set(tokens) == {"99926009"}
+
+
+def test_index_rules_match_the_index_engine(monkeypatch):
+    """Nifty / Bank Nifty with "index" rules give exactly the index engine's trades (owner, 19 Dec 2026)."""
+    import asyncio
+    import random
+
+    from backend.api import one_red as api
+    from backend.strategies.one_red import engine
+
+    rnd = random.Random(7)
+    rows, px = [], 50000.0
+    for day in (2, 3, 4, 5, 6):
+        t = dt.datetime(2026, 3, day, 9, 15)
+        while t.time() <= dt.time(15, 29):
+            o = px
+            px += rnd.uniform(-40, 42)
+            rows.append([t.strftime("%Y-%m-%dT%H:%M:00+05:30"), o, max(o, px) + rnd.uniform(0, 8), min(o, px) - rnd.uniform(0, 8), px, 0])
+            t += dt.timedelta(minutes=1)
+
+    class Prov:
+        async def get_session(self):
+            return object()
+
+    async def candles(session, exch, token, interval, a, b):
+        return [r for r in rows if a[:10] <= r[0][:10] <= b[:10]] if interval == "ONE_MINUTE" else []
+
+    async def lot(symbol):
+        return 30
+
+    monkeypatch.setattr(api.provider_factory, "get_angelone_provider", lambda: Prov())
+    monkeypatch.setattr(api.angelone_client, "get_candle_data", candles)
+    monkeypatch.setattr(api, "CHUNK_DELAY_SECONDS", 0)
+    monkeypatch.setattr(api, "_lot_size", lot)
+    api._stock_cache.clear()
+    req = api.StockRunRequest(symbol="BANKNIFTY", from_date=dt.date(2026, 3, 2), to_date=dt.date(2026, 3, 6), timeframes=["30m"], rules="index")
+    api._jobs["ix"] = {"id": "ix", "state": "running"}
+    asyncio.run(api._run_stock("ix", req))
+    assert api._jobs["ix"]["state"] == "done", api._jobs["ix"]
+    got = asyncio.run(api.get_stock_timeframe("ix", "30m"))
+    mins = api.to_bars(rows, dt.date(2026, 3, 2), dt.date(2026, 3, 6))
+    want, _ = engine.run("30m", mins, engine.Params(lot_size=30, slippage=2.0))
+    assert want and got["summary"]["trades"] == len(want)
+    assert got["summary"]["net"] == round(sum(t.net for t in want))
+    assert got["rules"] == "index" and got["lot_size"] == 30
+    assert all(t["entry_time"][14:16] in ("15", "45") for t in got["trades"])  # sits on a 30-minute candle
+
+
+def test_two_greens_option_needs_two_greens_before_the_red():
+    one = bars([(100, 101, 99.5, 100.8), (100.8, 101, 100, 100.2), (100.2, 103, 100.1, 102.9)])  # 1 green, red, break
+    assert len(s.run_stock("X", one, s.Params())) == 1
+    assert s.run_stock("X", one, s.Params(min_greens=2)) == []
+    two = bars([(99, 100, 98.8, 99.9), (100, 101, 99.5, 100.8), (100.8, 101, 100, 100.2), (100.2, 103, 100.1, 102.9)])
+    assert len(s.run_stock("X", two, s.Params(min_greens=2))) == 1
