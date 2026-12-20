@@ -3481,7 +3481,7 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 @media (max-width: 900px) {
   .mtf-grid { grid-template-columns: 1fr; grid-auto-rows: minmax(340px, 1fr); overflow-y: auto; }
 }
-.mtf-pane-tools { position: absolute; top: 8px; right: 70px; z-index: 3; display: flex; gap: 4px; opacity: .55; transition: opacity .15s; }
+.mtf-pane-tools { position: absolute; top: 8px; right: 70px; z-index: 6; display: flex; gap: 4px; opacity: .55; transition: opacity .15s; }
 .mtf-pane:hover .mtf-pane-tools { opacity: 1; }
 .mtf-pane-tools .chart-toolbar-btn { padding: 2px 8px; font-size: 11.5px; }
 /* Top Down KPI rows (2026-12-20.3): ranked by weekly RSI, colour = Strong / Neutral / Weak only */
@@ -3504,7 +3504,9 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .mw-kr { grid-template-columns: minmax(84px, 1fr) minmax(40px, 70px) 26px 58px; }
 .mtf-tf-select { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
   color: var(--rot, #0e7490); background: color-mix(in srgb, var(--rot, #0e7490) 12%, transparent); border: 1px solid color-mix(in srgb, var(--rot, #0e7490) 30%, transparent); }
-.mtf-pane .chart-legend-overlay { pointer-events: auto; }
+/* the legend spans the pane top: let clicks through to the Recent / Fit buttons, keep only the timeframe select clickable */
+.mtf-pane .chart-legend-overlay { pointer-events: none; }
+.mtf-pane .mtf-tf-select { pointer-events: auto; }
 .mtf-pane select.mtf-tf-select { height: 22px; min-height: 0; width: auto; padding: 0 6px; border-radius: 6px; line-height: 20px; vertical-align: middle; }
 
 /* Live Heatmap switch (2026-12-20): off by default; on = Angel One ticks for 1 Day */
@@ -3689,3 +3691,12 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--mc) 72%, #fff), var(--mc));
   box-shadow: 0 2px 6px color-mix(in srgb, var(--mc) 35%, transparent); }
 .mw-macro-ic svg { width: 16px; height: 16px; stroke-width: 2.1; }
+.rsi-tag { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; }
+.rsi-tag-strong { color: var(--success); background: var(--success-soft); }
+.rsi-tag-weak { color: var(--warning); background: var(--warning-soft); }
+.chart-zoom-btn { font-size: 16px; font-weight: 600; line-height: 1; min-width: 30px; }
+.mtf-pane-tools .chart-toolbar-btn { min-width: 24px; }
+.chart-spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--accent, #0e7490); animation: chart-spin .7s linear infinite; }
+@keyframes chart-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chart-spin { animation-duration: 2s; } }

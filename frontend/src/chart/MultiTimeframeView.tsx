@@ -27,7 +27,7 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
   const options = isEodOnly(symbol) ? EOD_TIMEFRAMES : TIMEFRAMES;
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ChartDataStatus>("loading");
-  const { crosshair, setData, showLast, fitContent, rsiLatest, paneTops } = useTradingViewChart(containerRef, { indicators, chartType: "candles", timeframe: tf });
+  const { crosshair, setData, showLast, fitContent, zoom, rsiLatest, paneTops } = useTradingViewChart(containerRef, { indicators, chartType: "candles", timeframe: tf });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -63,9 +63,13 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
       {indicators.rsi && paneTops.rsi !== null && (
         <div className="chart-pane-legend" style={{ top: paneTops.rsi + 4 }}>
           RSI {indicators.rsiPeriod} <strong className="rsi-value">{rsi == null ? "—" : rsi.toFixed(1)}</strong>
+          {rsi != null && rsi >= indicators.rsiUpper && <span className="rsi-tag rsi-tag-strong">strong</span>}
+          {rsi != null && rsi <= indicators.rsiLower && <span className="rsi-tag rsi-tag-weak">weak</span>}
         </div>
       )}
       <div className="mtf-pane-tools">
+        <button type="button" className="chart-toolbar-btn" title="Zoom in" aria-label="Zoom in" onClick={() => zoom(0.7)}>+</button>
+        <button type="button" className="chart-toolbar-btn" title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1.45)}>−</button>
         <button type="button" className="chart-toolbar-btn" title="Last few months / years again" onClick={() => showLast(VISIBLE[tf] ?? 100000)}>Recent</button>
         <button type="button" className="chart-toolbar-btn" title="Show every bar" onClick={fitContent}>Fit</button>
       </div>

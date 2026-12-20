@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  BaselineSeries,
   CandlestickSeries,
   HistogramSeries,
   LineSeries,
@@ -80,6 +81,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
   const bbMiddleRef = useRef<ISeriesApi<"Line"> | null>(null);
   const bbLowerRef = useRef<ISeriesApi<"Line"> | null>(null);
   const rsiSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const rsiBandRef = useRef<ISeriesApi<"Baseline"> | null>(null); // the shaded 40-60 band of the RSI pane
   const rsiPriceLinesRef = useRef<IPriceLine[]>([]);
   const cupMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const breakoutLineRef = useRef<IPriceLine | null>(null);
@@ -204,6 +206,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     if (rsiSeriesRef.current) {
       const rsi = calculateRSI(closes, optionsRef.current.indicators.rsiPeriod);
       rsiSeriesRef.current.setData(toLineData(bars, rsi));
+      rsiBandRef.current?.setData(bars.map((bar) => ({ time: bar.time as Time, value: optionsRef.current.indicators.rsiUpper })));
       rsiValuesRef.current = rsi;
       const lastIndex = rsi.length - 1;
       setRsiLatest(lastIndex >= 0 ? rsi[lastIndex] : null);
@@ -343,7 +346,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const colors = getChartThemeColors();
     const chart = createChart(container, {
       layout: {
-        background: { color: colors.background }, textColor: colors.text, fontFamily: "inherit",
+        background: { color: colors.background }, textColor: colors.text, fontFamily: "inherit", attributionLogo: false,
         panes: { separatorColor: colors.border, separatorHoverColor: colors.grid, enableResize: true },
       },
       // calmer, more professional look (2026-11-23): no vertical grid, faint horizontal lines, room above/below
@@ -362,7 +365,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       // fixRightEdge/rightOffset:0 to "fix" a missing-candle symptom again.
       timeScale: { borderVisible: false, timeVisible: true, rightOffset: 12, barSpacing: 8, minBarSpacing: 2 },
       crosshair: {
-        mode: 1, // magnet: the crosshair follows the candle closes - smoother to read
+        mode: 0, // free crosshair: glides with the mouse instead of jumping candle to candle (smooth like SAHI)
         vertLine: { color: colors.muted, width: 1, style: 3, labelBackgroundColor: colors.text },
         horzLine: { color: colors.muted, width: 1, style: 3, labelBackgroundColor: colors.text },
       },
@@ -388,16 +391,23 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const closeLineSeries = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 2, visible: false });
     closeLineSeriesRef.current = closeLineSeries;
 
+    // 2026-12-20 (owner: "chart ko bhot smooth karna"): the legend readout re-renders React, so do it at most
+    // once per frame and only when the bar under the cursor changes - the canvas itself never waits on React.
+    let hoverFrame = 0;
+    let shownIndex = -2;
     chart.subscribeCrosshairMove((param) => {
-      const index = param.time !== undefined ? barIndexRef.current.get(toSeconds(param.time)) : undefined;
-      if (index === undefined) {
-        // Left the plot (or no bar under the cursor): fall back to the latest bar.
-        hoveringRef.current = false;
-        setCrosshair(readoutAt(barsRef.current.length - 1, true));
-        return;
-      }
-      hoveringRef.current = true;
-      setCrosshair(readoutAt(index, index === barsRef.current.length - 1));
+      const hit = param.time !== undefined ? barIndexRef.current.get(toSeconds(param.time)) : undefined;
+      hoveringRef.current = hit !== undefined;
+      const index = hit ?? -1; // -1: left the plot, show the latest bar
+      if (index === shownIndex) return;
+      shownIndex = index;
+      if (hoverFrame) return;
+      hoverFrame = requestAnimationFrame(() => {
+        hoverFrame = 0;
+        const last = barsRef.current.length - 1;
+        const i = shownIndex < 0 ? last : shownIndex;
+        setCrosshair(readoutAt(i, i === last));
+      });
     });
 
     // Dragging a pane separator changes pane heights without resizing the
@@ -414,6 +424,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     chartRef.current = chart;
 
     return () => {
+      cancelAnimationFrame(hoverFrame);
       resizeObserver.disconnect();
       container.removeEventListener("pointerup", onPointerUp);
       chart.remove();
@@ -567,24 +578,37 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const rsiSeries = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 2 }, chart.panes().length);
     rsiSeries.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } });
     rsiSeriesRef.current = rsiSeries;
+    // 2026-12-20 (owner: same RSI as the SAHI app): 60 strong / 40 weak dashed lines, a faint 50, the 40-60 band shaded
+    const { rsiUpper, rsiLower } = options.indicators;
+    const band = chart.addSeries(BaselineSeries, {
+      baseValue: { type: "price", price: rsiLower },
+      topFillColor1: hexAlpha(colors.muted, 0.12), topFillColor2: hexAlpha(colors.muted, 0.12), topLineColor: "rgba(0,0,0,0)",
+      bottomFillColor1: "rgba(0,0,0,0)", bottomFillColor2: "rgba(0,0,0,0)", bottomLineColor: "rgba(0,0,0,0)",
+      lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null,
+    }, rsiSeries.getPane().paneIndex());
+    rsiBandRef.current = band;
     rsiPriceLinesRef.current = [
       rsiSeries.createPriceLine({
-        price: options.indicators.rsiUpper, color: colors.danger, lineWidth: 2, lineStyle: 2,
-        axisLabelVisible: true, title: `${options.indicators.rsiUpper} Overbought`,
+        price: rsiUpper, color: colors.success, lineWidth: 1, lineStyle: 2,
+        axisLabelVisible: true, title: `${rsiUpper} Strong`,
       }),
+      rsiSeries.createPriceLine({ price: 50, color: hexAlpha(colors.muted, 0.45), lineWidth: 1, lineStyle: 3, axisLabelVisible: false, title: "" }),
       rsiSeries.createPriceLine({
-        price: options.indicators.rsiLower, color: colors.success, lineWidth: 2, lineStyle: 2,
-        axisLabelVisible: true, title: `${options.indicators.rsiLower} Oversold`,
+        price: rsiLower, color: colors.warning ?? colors.danger, lineWidth: 1, lineStyle: 2,
+        axisLabelVisible: true, title: `${rsiLower} Weak`,
       }),
     ];
     recalcIndicators();
     arrangePanes();
     return () => {
       try {
+        chart.removeSeries(band);
         chart.removeSeries(rsiSeries);
       } catch {
         // chart already disposed
       }
+      rsiBandRef.current = null;
       rsiSeriesRef.current = null;
       rsiPriceLinesRef.current = [];
       if (chartRef.current) arrangePanes();
@@ -657,6 +681,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       const v = rsi[i];
       if (v != null) {
         rsiSeriesRef.current.update({ time, value: v });
+        rsiBandRef.current?.update({ time, value: ind.rsiUpper });
         setRsiLatest((cur) => (cur != null && cur.toFixed(1) === v.toFixed(1) ? cur : v)); // re-render only when the shown value moves
       }
     }
@@ -674,11 +699,32 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
   /** Zoom to the last `n` bars (the D · W · M view: three years of daily candles are too thin in a third of the page). */
   const showLast = (n: number): void => {
     const len = barsRef.current.length;
-    if (len <= n) return;
-    try { chartRef.current?.timeScale().setVisibleLogicalRange({ from: len - n, to: len + 2 }); } catch { /* chart not ready */ }
+    if (!len) return;
+    try { chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, len - n) - (len <= n ? 1 : 0), to: len + 2 }); } catch { /* chart not ready */ }
   };
 
-  return { crosshair, setData, updateLast, fitContent, showLast, bollingerLatest, rsiLatest, paneTops };
+  /** Zoom in (factor < 1) or out (> 1) with a short ease, keeping the right edge (the latest bars) where it is. */
+  const zoomAnim = useRef(0);
+  const zoom = (factor: number): void => {
+    const ts = chartRef.current?.timeScale();
+    const range = ts?.getVisibleLogicalRange();
+    if (!ts || !range) return;
+    const span = range.to - range.from;
+    const target = Math.min(Math.max(span * factor, 10), Math.max(barsRef.current.length + 20, 30));
+    const from0 = range.from;
+    const from1 = range.to - target;
+    cancelAnimationFrame(zoomAnim.current);
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 180);
+      const e = 1 - (1 - t) ** 3; // ease-out
+      try { ts.setVisibleLogicalRange({ from: from0 + (from1 - from0) * e, to: range.to }); } catch { return; }
+      if (t < 1) zoomAnim.current = requestAnimationFrame(step);
+    };
+    zoomAnim.current = requestAnimationFrame(step);
+  };
+
+  return { crosshair, setData, updateLast, fitContent, showLast, zoom, bollingerLatest, rsiLatest, paneTops };
 }
 
 /**
@@ -746,4 +792,12 @@ function toLineData(bars: OHLCBar[], values: Array<number | null>): LineData<Tim
     }
   });
   return points;
+}
+
+/** "#rrggbb" (or any CSS colour) at the given opacity, for the soft RSI band / midline. */
+function hexAlpha(color: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
+  if (!m) return color;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }

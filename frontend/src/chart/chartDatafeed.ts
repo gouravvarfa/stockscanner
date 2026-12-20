@@ -53,16 +53,25 @@ export async function fetchCandles(
 
   // Daily / weekly / monthly come first from the end-of-day files the site ships for the listed stocks (2026-11-23,
   // user: charts opened slowly through Render + Angel One); anything else, or a stock without a file, uses the API.
+  // 2026-12-20 (owner: "chart turant open hone chahiye, abhi 4 5 sec lagte hai"): most stocks have no file, and the
+  // file lookup used to finish (GitHub 404, then the site) before the API was even asked. Now both start together; a
+  // file found wins and the API request is cancelled.
+  let api_: Promise<OHLCBar[]> | null = null;
+  const apiAbort = new AbortController();
+  signal?.addEventListener("abort", () => apiAbort.abort());
+  const askApi = () => (api_ ??= api.getChartCandles(symbol, timeframe, apiAbort.signal, longHistory).then((r) => r.candles));
   if (timeframe === "1D" || timeframe === "1W" || timeframe === "1M") {
-    const eodBars = await eodCandles(symbol, timeframe);
+    const known = eodKnown.get(symbol);
+    if (known !== true && !isEodOnly(symbol)) askApi().catch(() => undefined);
+    const eodBars = known === false ? null : await eodCandles(symbol, timeframe);
     if (eodBars && eodBars.length) {
+      apiAbort.abort();
       cache.set(key, { bars: eodBars, fetchedAt: Date.now() });
       return eodBars;
     }
   }
   if (isEodOnly(symbol)) return []; // a Market Weather index: only its end-of-day file, never the API
-  const res = await api.getChartCandles(symbol, timeframe, signal, longHistory);
-  const bars = res.candles;
+  const bars = await askApi();
   cache.set(key, { bars, fetchedAt: Date.now() });
   return bars;
 }
@@ -84,6 +93,8 @@ type EodFile = { daily: EodRow[]; monthly: EodRow[] } | null;
 // 2026-12-08: no longer kept for the whole session - a tab left open over the evening job kept showing the old file.
 const EOD_FILE_TTL_MS = 10 * 60_000;
 const eodFiles = new Map<string, { file: Promise<EodFile>; at: number }>();
+/** Whether a stock has an end-of-day candle file (learned on first look) - one without goes straight to the API next time. */
+const eodKnown = new Map<string, boolean>();
 
 function toBars(rows: EodRow[]): OHLCBar[] {
   return rows.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume }));
@@ -112,9 +123,10 @@ function eodFile(symbol: string): Promise<EodFile> {
   const hit = eodFiles.get(symbol);
   if (hit && Date.now() - hit.at < EOD_FILE_TTL_MS) return hit.file;
   // "@" stays as it is: Market Weather files are "@SPX.json" and a static host may not decode "%40" in a path
-  const file: Promise<EodFile> = eodFetch(`candles/${encodeURIComponent(symbol).replace(/%40/g, "@")}.json?t=${Date.now()}`, { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+  const file: Promise<EodFile> = eodFetch(`candles/${encodeURIComponent(symbol).replace(/%40/g, "@")}.json?t=${Date.now()}`, { cache: "no-cache" }, true)
+    .then((r) => (r.ok && !(r.headers?.get("content-type") ?? "").includes("html") ? r.json() : null))
+    .catch(() => null)
+    .then((f: EodFile) => { eodKnown.set(symbol, !!f); return f; });
   eodFiles.set(symbol, { file, at: Date.now() });
   return file;
 }

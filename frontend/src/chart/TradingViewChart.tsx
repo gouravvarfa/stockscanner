@@ -163,7 +163,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
     }
   }, [indicators]);
 
-  const { crosshair, setData, updateLast, fitContent, bollingerLatest, rsiLatest, paneTops } = useTradingViewChart(containerRef, {
+  const { crosshair, setData, updateLast, fitContent, zoom, bollingerLatest, rsiLatest, paneTops } = useTradingViewChart(containerRef, {
     indicators, chartType, timeframe, cupStructure: signalContext?.cupStructure ?? null, fibonacci: signalContext?.fibonacci ?? null,
   });
 
@@ -303,6 +303,8 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
               <MultiIcon /> D · W · M
             </button>
             <IndicatorsMenu value={indicators} onChange={setIndicators} />
+            <button type="button" className="chart-toolbar-btn chart-icon-btn chart-zoom-btn" title="Zoom in" aria-label="Zoom in" onClick={() => zoom(0.7)}>+</button>
+            <button type="button" className="chart-toolbar-btn chart-icon-btn chart-zoom-btn" title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1.45)}>−</button>
             <button type="button" className="chart-toolbar-btn chart-icon-btn" title="Fit all bars" aria-label="Fit all bars" onClick={fitContent}>
               <FitIcon />
             </button>
@@ -335,6 +337,12 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
           {indicators.rsi && paneTops.rsi !== null && (
             <div className="chart-pane-legend" style={{ top: paneTops.rsi + 4 }}>
               RSI {indicators.rsiPeriod} <strong className="rsi-value">{fmtRsi(crosshair?.rsi ?? rsiLatest)}</strong>
+              {(() => {
+                const v = crosshair?.rsi ?? rsiLatest;
+                if (v == null) return null;
+                return v >= indicators.rsiUpper ? <span className="rsi-tag rsi-tag-strong">strong</span>
+                  : v <= indicators.rsiLower ? <span className="rsi-tag rsi-tag-weak">weak</span> : null;
+              })()}
             </div>
           )}
           <div ref={containerRef} className="chart-canvas-el" />
@@ -345,7 +353,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
 
           {status !== "ready" && (
             <div className="chart-status-overlay">
-              {status === "loading" && <p>Loading {symbol} — {timeframe}…</p>}
+              {status === "loading" && <p><span className="chart-spin" aria-hidden="true" />Loading {symbol} — {timeframe}…</p>}
               {status === "empty" && <p>No historical data available for {symbol} on {timeframe}.</p>}
               {status === "error" && (
                 <>

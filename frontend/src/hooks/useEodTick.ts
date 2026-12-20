@@ -39,10 +39,10 @@ export const eodBust = () => `t=${Date.now()}`;
  *  /eod/*.json to main; they are read straight from GitHub (public repo, CORS open, ~5 min CDN cache), so a new day
  *  shows without a site deploy. The copy shipped with the site (/eod/...) is the fallback. */
 const EOD_RAW = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/";
-export async function eodFetch(path: string, init?: RequestInit): Promise<Response> {
+export async function eodFetch(path: string, init?: RequestInit, missingIsFinal = false): Promise<Response> {
   try {
     const r = await fetch(EOD_RAW + path, init);
-    if (r.ok) return r;
+    if (r.ok || (missingIsFinal && r.status === 404)) return r; // a 404 on GitHub: the site has no such file either
   } catch {
     /* GitHub unreachable: use the site's copy */
   }
