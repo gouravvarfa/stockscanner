@@ -24,6 +24,7 @@ import {
   RSI_PANE_RATIO,
   VOLUME_PANE_RATIO,
 } from "./chartConfig";
+import { BandFill } from "./bandFill";
 import { calculateBollingerBands, calculateRSI } from "./chartStudies";
 import { getChartThemeColors } from "./chartTheme";
 import type { CupStructure, FibonacciLevels, IndicatorSettings, OHLCBar } from "./chartTypes";
@@ -545,15 +546,18 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       return;
     }
     const colors = getChartThemeColors();
-    const upper = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, title: "BB Upper" });
-    const middle = chart.addSeries(LineSeries, { color: colors.warning, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, title: "BB Mid" });
-    const lower = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, title: "BB Lower" });
+    const upper = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, priceLineVisible: false });
+    const middle = chart.addSeries(LineSeries, { color: colors.warning, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, priceLineVisible: false });
+    const lower = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, priceLineVisible: false });
     bbUpperRef.current = upper;
     bbMiddleRef.current = middle;
     bbLowerRef.current = lower;
+    const fill = new BandFill(upper, lower, hexAlpha(colors.muted, 0.14));
+    upper.attachPrimitive(fill);
     recalcIndicators();
     return () => {
       try {
+        upper.detachPrimitive(fill);
         chart.removeSeries(upper);
         chart.removeSeries(middle);
         chart.removeSeries(lower);
