@@ -35,7 +35,11 @@ type Market = {
   india: Level & { breadth: { stocks: number; d_strong: number | null; d_weak: number | null; w_strong: number | null; w_weak: number | null }; breadth_favour: number };
   sectors: { rows: Row[]; members?: Record<string, Member[]>; rs_days?: number };
   signals?: { buy: Sig[]; exit: Sig[]; blocked: number };
+  history?: History;
 };
+type LevelKey = "world" | "india" | "sectors" | "stocks";
+type HPoint = { date: string; world: Tone; india: Tone; sectors: Tone; stocks: Tone; ups: number; downs: number };
+type History = { weeks: HPoint[]; prev: HPoint; now: HPoint; flips: { level: LevelKey; from: Tone; to: Tone }[] };
 type Sig = {
   symbol: string; close: number; change_pct: number; rsi_d: number; rsi_d_prev: number; rsi_w: number | null; sector: string | null;
   sector_rsi_w: number | null; turnover_cr: number; grade?: "A" | "B" | "C"; score?: number; stop?: number; risk_pct?: number | null;
@@ -80,12 +84,19 @@ const TONE_WORD: Record<Tone, string> = { good: "Strong", mixed: "Mixed", bad: "
 const toneOf = (v: Verdict | undefined): Tone => (v === "Risk-on" ? "good" : v === "Risk-off" ? "bad" : "mixed");
 const byW = (rows: Row[]) => [...rows].filter((r) => r.rsi.w != null).sort((x, y) => (y.rsi.w ?? 0) - (x.rsi.w ?? 0));
 
-type Step = { n: number; view: string; level: string; tone: Tone; say: string; sub: ReactNode; target: string };
+type Step = { n: number; key: LevelKey; view: string; level: string; tone: Tone; say: string; sub: ReactNode; target: string };
 
 /** The top-down funnel (owner: "top down approach ka ui proper karo or easy karo ki world market abhi acha nhi hai",
  *  with a Satellite / Helicopter / Aerial / Microscopic view picture). One plain sentence per level, widest first,
  *  then a one-line "what to do" from the World + India verdicts. A row scrolls to its detail section. */
-function Funnel({ steps, plan, asOf }: { steps: Step[]; plan: { tone: Tone; text: string }; asOf: string | null }) {
+/** How many week closes in a row (counting back from today) the level has been in today's state. */
+function heldFor(h: History, k: LevelKey): number {
+  let n = 0;
+  for (let i = h.weeks.length - 1; i >= 0 && h.weeks[i][k] === h.now[k]; i--) n++;
+  return n;
+}
+
+function Funnel({ steps, plan, asOf, history }: { steps: Step[]; plan: { tone: Tone; text: string }; asOf: string | null; history?: History }) {
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const strong = steps.filter((s) => s.tone === "good").length;
   const K = 11; // each level is K% narrower on both sides - the last one ends almost in a point
@@ -95,6 +106,15 @@ function Funnel({ steps, plan, asOf }: { steps: Step[]; plan: { tone: Tone; text
         <div><h2>Top down at a glance</h2><span className="muted small">Read from the top — world first, stocks last · NSE data to {asOf ? day(asOf) : "—"}</span></div>
         <span className={`mw-fn-score mw-fn-${strong >= 3 ? "good" : strong <= 1 ? "bad" : "mixed"}`}><b>{strong}</b> of 4 levels strong</span>
       </div>
+      {history && (history.flips.length > 0 ? (
+        <div className="mw-fn-alert" role="status">
+          <span className="mw-fn-alert-tag">Changed on {day(history.now.date)}</span>
+          {history.flips.map((f) => {
+            const st = steps.find((x) => x.key === f.level);
+            return <span key={f.level} className="mw-fn-flip"><b>{st?.view ?? f.level}</b> <span className={`mw-fn-t mw-fn-${f.from}`}>{TONE_WORD[f.from]}</span> → <span className={`mw-fn-t mw-fn-${f.to}`}>{TONE_WORD[f.to]}</span></span>;
+          })}
+        </div>
+      ) : <div className="mw-fn-alert mw-fn-calm"><span className="mw-fn-alert-tag">No change</span>No level changed its state on {day(history.now.date)}.</div>)}
       <div className="mw-fn-body">
         {steps.map((s, i) => (
           <button key={s.n} type="button" className={`mw-fn-row mw-fn-${s.tone}`} onClick={() => go(s.target)} title="Show the details">
@@ -106,6 +126,16 @@ function Funnel({ steps, plan, asOf }: { steps: Step[]; plan: { tone: Tone; text
               <span className="mw-fn-line"><span className="mw-fn-word">{TONE_WORD[s.tone]}</span>{s.say}</span>
               <small>{s.sub}</small>
             </span>
+            {history ? (
+              <span className="mw-fn-hist" title="Last 12 week closes, then today">
+                <span className="mw-fn-cells">
+                  {[...history.weeks, history.now].map((p, j, all) => (
+                    <i key={p.date} className={`mw-fn-${p[s.key]}${j === all.length - 1 ? " now" : ""}`} title={`${j === all.length - 1 ? "Today" : `Week to ${day(p.date)}`}: ${TONE_WORD[p[s.key]]}`} />
+                  ))}
+                </span>
+                <small>{(() => { const n = heldFor(history, s.key); return n >= history.weeks.length ? `${TONE_WORD[s.tone]} all 12 weeks` : n === 0 ? `New this week` : `${TONE_WORD[s.tone]} ${n + 1} week${n ? "s" : ""}`; })()}</small>
+              </span>
+            ) : <span />}
             <span className="mw-fn-go" aria-hidden="true">›</span>
           </button>
         ))}
@@ -256,21 +286,21 @@ export function MarketWeatherPage() {
   const sStrong = secs.filter((r) => zone(r.rsi.w) === "strong");
   const sWeak = secs.filter((r) => zone(r.rsi.w) === "weak");
   const sTone: Tone = sStrong.length >= 3 && sStrong.length > sWeak.length ? "good" : sWeak.length > sStrong.length ? "bad" : "mixed";
-  const kTone: Tone = exits.length > buys.length * 1.5 ? "bad" : buys.length > exits.length * 1.5 && counts.A > 0 ? "good" : "mixed";
+  const kTone: Tone = market.history?.now?.stocks ?? (exits.length > buys.length * 1.5 ? "bad" : buys.length > exits.length * 1.5 && counts.A > 0 ? "good" : "mixed");
   const steps: Step[] = [
-    { n: 1, view: "Satellite view", level: "World markets", tone: wTone, target: "td-world",
+    { n: 1, key: "world", view: "Satellite view", level: "World markets", tone: wTone, target: "td-world",
       say: wTone === "bad" ? `Not good right now — ${world.against} of ${world.counted} work against India, only ${helpers.length} helps.`
         : wTone === "good" ? `Supportive — ${helpers.length} of ${world.counted} help India, ${world.against} against.`
         : `Mixed — ${helpers.length} of ${world.counted} help India, ${world.against} work against it.`,
       sub: <>{wWeak.length > 0 && <>Weak: {names(wWeak, wName)}</>}{wStrong.length > 0 && <>{wWeak.length > 0 && " · "}Strong: {names(wStrong, wName)}</>}
         {hurts.length > 0 && <> · Against India: {names(hurts, (r) => r.label)}</>}{helpers.length > 0 && <> · Helps: {names(helpers, wName)}</>}</> },
-    { n: 2, view: "Helicopter view", level: "Indian market", tone: iTone, target: "td-india",
+    { n: 2, key: "india", view: "Helicopter view", level: "Indian market", tone: iTone, target: "td-india",
       say: iTone === "good" ? "Strong — the Indian market is in an uptrend." : iTone === "bad" ? "Weak — protect capital." : "In between — no clear trend.",
       sub: <>Nifty weekly RSI {num(nifty?.rsi.w)} · {num(b.w_strong)}% of stocks strong · VIX {num(market.india.rows.find((r) => r.key === "VIX")?.rsi.w)}</> },
-    { n: 3, view: "Aerial view", level: "Sectors", tone: sTone, target: "td-sectors",
+    { n: 3, key: "sectors", view: "Aerial view", level: "Sectors", tone: sTone, target: "td-sectors",
       say: `${sStrong.length} of ${secs.length} sectors strong, ${sWeak.length} weak.`,
       sub: <>{sStrong.length > 0 && <>Lead: {names(sStrong.slice(0, 3), (r) => r.label)}</>}{sStrong.length > 0 && sWeak.length > 0 && " · "}{sWeak.length > 0 && <>Avoid: {names(sWeak.slice(-3), (r) => r.label)}</>}</> },
-    { n: 4, view: "Microscopic view", level: "Stocks", tone: kTone, target: "td-stocks",
+    { n: 4, key: "stocks", view: "Microscopic view", level: "Stocks", tone: kTone, target: "td-stocks",
       say: `${buys.length} BUY signals, ${exits.length} EXIT${counts.A === 0 ? " — no A-grade buy yet" : ""}.`,
       sub: <>Best A {counts.A} · Good B {counts.B} · C {buys.length - counts.A - counts.B}</> },
   ];
@@ -291,7 +321,7 @@ export function MarketWeatherPage() {
         motif={<WeatherMotif />}
       />
 
-      <Funnel steps={steps} plan={plan} asOf={market.as_of} />
+      <Funnel steps={steps} plan={plan} asOf={market.as_of} history={market.history?.now ? market.history : undefined} />
 
       <section className="card" id="td-world">
         <div className="mw-head">

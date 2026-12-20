@@ -291,6 +291,102 @@ def sector_members(store: dict[str, pd.DataFrame], members: dict[str, list[dict]
     return out
 
 
+HISTORY_WEEKS = 12  # the funnel strip: each level's state at the last 12 week closes, then today
+
+
+def _week_end(d: pd.Timestamp) -> pd.Timestamp:
+    d = pd.Timestamp(d).normalize()
+    return d + pd.Timedelta(days=(4 - d.weekday()) % 7)
+
+
+class _WeeklyRsi:
+    """Weekly RSI(14) of one daily close series as it stood on any past date (the week so far counts as the last bar,
+    exactly as measure() reads today's)."""
+
+    def __init__(self, df: pd.DataFrame | None):
+        self.c = None if df is None or len(df) < 30 else df["close"].astype(float)
+        self.w = None if self.c is None else self.c.resample("W-FRI").last().dropna()
+
+    def at(self, d: pd.Timestamp) -> float | None:
+        if self.c is None:
+            return None
+        pos = int(self.c.index.searchsorted(d, side="right"))
+        if pos < 30:
+            return None
+        prior = self.w[self.w.index < _week_end(self.c.index[pos - 1])].tolist()
+        return _last(_rsi14(prior + [float(self.c.iloc[pos - 1])]))
+
+
+def tone_of_verdict(v: str) -> str:
+    return "good" if v == "Risk-on" else "bad" if v == "Risk-off" else "mixed"
+
+
+def sector_tone(rsis: list[float | None]) -> str:
+    strong = sum(1 for r in rsis if r is not None and r >= STRONG)
+    weak = sum(1 for r in rsis if r is not None and r <= WEAK)
+    return "good" if strong >= 3 and strong > weak else "bad" if weak > strong else "mixed"
+
+
+def stock_tone(ups: int, downs: int, world_t: str, india_t: str) -> str:
+    """Stocks level: daily-RSI crosses above 60 vs below 40 on the day; 'good' also needs neither World nor India bad."""
+    if downs > ups * 1.5:
+        return "bad"
+    return "good" if ups > downs * 1.5 and world_t != "bad" and india_t != "bad" else "mixed"
+
+
+def funnel_history(world_dfs: dict[str, tuple[pd.DataFrame | None, bool]], india_dfs: dict[str, tuple[pd.DataFrame | None, bool]],
+                   sector_dfs: list[pd.DataFrame], store: dict[str, pd.DataFrame], sessions: pd.DatetimeIndex) -> dict:
+    """Owner: "funnel ka itihaas aur badlav ka alert - har level ki pichhle 12 hafte ki patti, jis din koi level palte
+    upar alert dikhe". Each level's tone (good / mixed / bad) at the last HISTORY_WEEKS week closes and on the last two
+    sessions, read with the same rules as today's funnel; a level whose tone differs between the last two sessions
+    is a flip. `world_dfs` / `india_dfs`: key -> (daily frame, inverse) of the counted markets."""
+    if len(sessions) < 2:
+        return {}
+    last, prev = sessions[-1], sessions[-2]
+    weeks = []
+    for k in range(HISTORY_WEEKS, 0, -1):  # the last trading day of each of the 12 finished weeks before this one
+        fri = _week_end(last) - pd.Timedelta(days=7 * k)
+        i = int(sessions.searchsorted(fri, side="right"))
+        if i > 0:
+            weeks.append(sessions[i - 1])
+    wk_dates = [d for d in dict.fromkeys(weeks) if d not in (prev, last)]
+    dates = wk_dates + [prev, last]
+    wr = {k: (_WeeklyRsi(df), inv) for k, (df, inv) in world_dfs.items()}
+    ir = {k: (_WeeklyRsi(df), inv) for k, (df, inv) in india_dfs.items()}
+    sr = [_WeeklyRsi(df) for df in sector_dfs]
+    liquid = []
+    for sym, df in store.items():
+        if df is None or len(df) < 120:
+            continue
+        tail = df.iloc[-20:]
+        if float((tail["close"] * tail["volume"]).sum() / 20) < MIN_TURNOVER or float(df["close"].iloc[-1]) < MIN_PRICE:
+            continue
+        d = df.iloc[-(600 + 7 * HISTORY_WEEKS):]
+        rd = _rsi14(d["close"].astype(float).tolist())
+        liquid.append((_WeeklyRsi(df.iloc[-(600 + 7 * HISTORY_WEEKS):]), d.index, rd))
+
+    def at(d: pd.Timestamp) -> dict:
+        wt = tone_of_verdict(verdict([favour(r.at(d), inv) for r, inv in wr.values()], VERDICT_GAP))
+        ws = [w for w in (r.at(d) for r, _i, _x in liquid) if w is not None]
+        b = {"w_strong": round(sum(1 for w in ws if w >= STRONG) * 100 / len(ws), 1) if ws else None}
+        it = tone_of_verdict(verdict([favour(r.at(d), inv) for r, inv in ir.values()] + [breadth_favour(b)], INDIA_GAP))
+        st = sector_tone([r.at(d) for r in sr])
+        ups = downs = 0
+        for _r, idx, rd in liquid:
+            i = int(idx.searchsorted(d, side="right")) - 1
+            if i < 1 or idx[i] != d or rd[i] is None or rd[i - 1] is None:
+                continue
+            ups += rd[i - 1] < STRONG <= rd[i]
+            downs += rd[i - 1] > WEAK >= rd[i]
+        return {"date": d.date().isoformat(), "world": wt, "india": it, "sectors": st, "stocks": stock_tone(ups, downs, wt, it),
+                "ups": ups, "downs": downs}
+
+    rows = [at(d) for d in dates]
+    now, before = rows[-1], rows[-2]
+    flips = [{"level": lvl, "from": before[lvl], "to": now[lvl]} for lvl in ("world", "india", "sectors", "stocks") if before[lvl] != now[lvl]]
+    return {"weeks": rows[:len(wk_dates)], "prev": before, "now": now, "flips": flips}
+
+
 def region_mood(rows: list[dict]) -> str:
     """'strong' / 'weak' / 'mixed' from the counted markets of one region (their weekly RSI zones)."""
     zs = [zone(r["rsi"]["w"]) for r in rows if r.get("counted") and r.get("rsi")]
@@ -322,6 +418,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
     client = client or httpx.Client(headers={"User-Agent": UA, "Accept": "application/json"}, timeout=30.0,
                                     follow_redirects=True)
     world = []
+    world_dfs: dict[str, tuple[pd.DataFrame | None, bool]] = {}
     try:
         for key, label, country, flag, region, ysym, inverse, counted in WORLD:
             row = {"key": key, "label": label, "country": country, "flag": flag, "region": region, "inverse": inverse,
@@ -336,6 +433,8 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
             else:
                 continue
             row["favour"] = favour((row.get("rsi") or {}).get("w"), inverse)
+            if counted:
+                world_dfs[key] = (df, inverse)
             world.append(row)
     finally:
         if own:
@@ -344,6 +443,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
     names = {nse for _k, _l, nse, _i, _c in INDIA} | set(NSE_INDEX_NAME.values())
     idx = load_index_ohlc(root, names)
     india = []
+    india_dfs: dict[str, tuple[pd.DataFrame | None, bool]] = {}
     for key, label, nse, inverse, counted in INDIA:
         df = idx.get(nse)
         if df is None or len(df) < 40:
@@ -353,6 +453,8 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         row = {"key": key, "label": label, "inverse": inverse, "counted": counted, "chart": LIVE_CHART.get(key, f"@{key}"), **measure(df)}
         row["favour"] = favour(row["rsi"]["w"], inverse)
         write_candle_file(cdir, key, df)
+        if counted:
+            india_dfs[key] = (df, inverse)
         india.append(row)
     for key, label, ysym in INDIA_YAHOO:
         cl = httpx.Client(headers={"User-Agent": UA, "Accept": "application/json"}, timeout=30.0, follow_redirects=True) if own else client
@@ -387,6 +489,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
     except (OSError, ValueError, KeyError):
         pass
     sectors = []
+    sector_dfs: list[pd.DataFrame] = []
     from backend.services.sector_strength_service import SECTORS
     labels = {s["key"]: s["label"] for s in SECTORS}
     angel = {s["key"]: s.get("index") for s in SECTORS}  # Angel One index name (as Weekly Sectors opens it), else the EOD file
@@ -400,6 +503,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         row = {"key": key, "label": labels.get(key, nse), "index": nse, "chart": angel.get(key) or f"@{ck}", "quadrant": quadrant.get(key),
                **measure(df)}
         write_candle_file(cdir, ck, df)
+        sector_dfs.append(df)
         sectors.append(row)
     sectors.sort(key=lambda r: -(r["rsi"]["w"] or 0))
 
@@ -424,6 +528,13 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         r["beating"] = sum(1 for m in ms if (m["rs"] or 0) > 0)
     signals = stock_signals(store, members,
                             {r["key"]: (r["label"], r["rsi"]["w"]) for r in sectors}, w_v, i_v)
+    nifty_df = india_dfs.get("NIFTY", (None, False))[0]
+    history: dict = {}
+    if nifty_df is not None:
+        try:
+            history = funnel_history(world_dfs, india_dfs, sector_dfs, store, nifty_df.index[-HISTORY_WEEKS * 7:])
+        except Exception:  # noqa: BLE001 - the strip is extra; never lose the page over it
+            log.exception("funnel history failed")
     return {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "as_of": max(dates) if dates else None,
@@ -435,6 +546,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
                   "counted": len(iscores), "breadth": b, "breadth_favour": breadth_favour(b), "rows": india},
         "sectors": {"rows": sectors, "members": drill, "rs_days": RS_DAYS},
         "signals": signals,
+        "history": history,
     }
 
 

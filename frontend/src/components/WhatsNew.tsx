@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.6",
+    date: "20 Dec 2026",
+    title: "The funnel remembers",
+    subtitle: "Each level of the Top Down funnel now shows its last 12 weeks, and the page tells you the day a level changes — the turn is often the real signal.",
+    theme: "amber",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "chart", title: "12-week strip", text: "Beside every level — Satellite, Helicopter, Aerial, Microscopic — a strip of its last 12 week closes and today, coloured strong, mixed or weak, with how long it has stayed that way.", to: "/top-down" },
+      { tag: "New", icon: "bell", title: "Change alert", text: "When a level changes state on the last session — say the world goes from Weak to Mixed — a line at the top of the funnel says so.", to: "/top-down" },
+      { tag: "Improved", icon: "grid", title: "Simpler menu", text: "Top Bottom Scanner is out of the menu for now; Top Bottom Backtesting stays.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.5",
     date: "20 Dec 2026",
     title: "From a sector to its stocks",

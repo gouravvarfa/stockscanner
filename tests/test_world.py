@@ -114,3 +114,20 @@ def test_sector_members_ranks_by_relative_strength_and_counts_alignment():
     assert fast["rs"] > 0 > slow["rs"]
     assert 0 <= slow["align"] <= fast["align"] <= 3 and set(fast["rsi"]) == {"d", "w", "m"}
     assert out["metal"] == []
+
+
+def test_funnel_history_reads_each_week_and_flags_a_flip():
+    n = 700
+    idx = pd.bdate_range("2024-01-01", periods=n)
+    up = pd.DataFrame({"open": 0.0, "high": 0.0, "low": 0.0, "close": 100 * np.cumprod(np.full(n, 1.004)), "volume": 5e6}, index=idx)
+    # a steady rise, then two hard falls: daily RSI 100 -> ~46 -> ~24, so it crosses below 40 on the last day only
+    c = 100 * np.cumprod(np.r_[np.full(n - 2, 1.002), [0.97, 0.95]])
+    flip = pd.DataFrame({"open": c, "high": c, "low": c, "close": c, "volume": 5e6}, index=idx)
+    for f in (up, flip):
+        f["high"], f["low"], f["open"] = f["close"] * 1.01, f["close"] * 0.99, f["close"]
+    h = world.funnel_history({"SPX": (up, False)}, {"NIFTY": (up, False)}, [up] * 4, {"A": flip}, idx[-80:])
+    assert len(h["weeks"]) == world.HISTORY_WEEKS
+    assert h["now"]["date"] == idx[-1].date().isoformat() and h["prev"]["date"] == idx[-2].date().isoformat()
+    assert h["now"]["sectors"] == "good" and h["now"]["downs"] == 1
+    assert h["prev"]["stocks"] == "mixed" and h["now"]["stocks"] == "bad"
+    assert h["flips"] == [{"level": "stocks", "from": "mixed", "to": "bad"}]

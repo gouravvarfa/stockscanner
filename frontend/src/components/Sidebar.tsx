@@ -31,12 +31,11 @@ type NavItem = { to: string; label: string; end?: boolean; icon: typeof Dashboar
 // the rest, Settings last. `tone`: each item's
 // own colour for its icon tile and its active tint (see design.css).
 // 2026-12-19 owner: "ratio chart, stock scanner, scan history side bar se hata do", "or setting bhi hata do" - the pages
-// stay reachable by their address; only the menu items are gone.
+// stay reachable by their address; only the menu items are gone. 2026-12-20 owner: "top bottom scanner ko hata do abhi" - same.
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Setup Scanner", end: true, icon: DashboardIcon, tone: "#2563eb" },
   { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" }, // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks 2nd in the menu (owner, 19 Dec 2026: "one red ko dusre number par lao")
   { to: "/top-down", label: "Top Down Approach", icon: HeatmapIcon, tone: "#0e7490" }, // 2026-12-20 owner: top-down World -> India -> Sectors -> Signals, by RSI
-  { to: "/top-bottom-scanner", label: "Top Bottom Scanner", icon: TrendIcon, tone: "#ea580c" },
   { to: "/strategies", label: "Backtesting", icon: TargetIcon, tone: "#0f766e" },
   { to: "/cup-breakout", label: "Cup Breakout", icon: SectorIcon, tone: "#ca8a04" },
   { to: "/value-buy", label: "Value Buy", icon: ValueTagIcon, tone: "#0d9488" },
