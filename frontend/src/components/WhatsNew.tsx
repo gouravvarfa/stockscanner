@@ -29,7 +29,7 @@ export const RELEASES: Release[] = [
     features: [
       { tag: "Improved", icon: "bolt", title: "Opens quicker", text: "A stock's candles and its saved file are now asked for together, so most charts open in about a second instead of four or five.", to: "/top-down" },
       { tag: "New", icon: "chart", title: "Zoom + / − buttons", text: "Zoom in and out with buttons on the chart and on each D · W · M pane — the zoom eases in smoothly and keeps the latest candles in view. Recent and Fit now work there too.", to: "/top-down" },
-      { tag: "Improved", icon: "spark", title: "RSI 60 strong · 40 weak", text: "The RSI pane shades the 40–60 range, marks 50, and the legend says strong or weak. The crosshair now glides instead of jumping candle to candle.", to: "/top-down" },
+      { tag: "Improved", icon: "spark", title: "RSI 60 strong · 40 weak", text: "The RSI pane shades the 40–60 range, marks 50, and the legend says strong or weak. The RSI and Bollinger lines are drawn as smooth curves, and the crosshair glides instead of jumping candle to candle.", to: "/top-down" },
     ],
   },
   {
