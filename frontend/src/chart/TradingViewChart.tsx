@@ -163,7 +163,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
     }
   }, [indicators]);
 
-  const { crosshair, setData, fitContent, bollingerLatest, rsiLatest, paneTops } = useTradingViewChart(containerRef, {
+  const { crosshair, setData, updateLast, fitContent, bollingerLatest, rsiLatest, paneTops } = useTradingViewChart(containerRef, {
     indicators, chartType, timeframe, cupStructure: signalContext?.cupStructure ?? null, fibonacci: signalContext?.fibonacci ?? null,
   });
 
@@ -239,7 +239,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
     const liveBar: OHLCBar = sameperiodBar(last, live, sameperiod);
     const merged = sameperiod ? [...bars.slice(0, -1), liveBar] : [...bars, { ...liveBar, time: periodStart(live.time, timeframe) }];
     barsRef.current = merged;
-    setData(merged, { fit: false }); // live tick: keep the user's zoom/scroll
+    updateLast(merged); // live tick: only the last candle moves (series.update), the view stays where the user left it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveCandles, timeframe]);
 

@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.10",
+    date: "20 Dec 2026",
+    title: "A smoother live chart",
+    subtitle: "During market hours the chart now moves only its last candle on each tick — no redraw, no jump — and keeps your zoom when the window is resized.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "bolt", title: "Live candle glides", text: "Each live price updates just the current candle, its volume and the last RSI and Bollinger points, instead of redrawing the whole chart.", to: "/top-down" },
+      { tag: "Improved", icon: "chart", title: "Zoom stays put", text: "Resizing the window or the panel no longer snaps the chart back to show every bar — it stays where you left it.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.9",
     date: "20 Dec 2026",
     title: "Leaders by strong and by leading sectors",

@@ -366,9 +366,9 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
         vertLine: { color: colors.muted, width: 1, style: 3, labelBackgroundColor: colors.text },
         horzLine: { color: colors.muted, width: 1, style: 3, labelBackgroundColor: colors.text },
       },
-      autoSize: false,
-      width: container.clientWidth,
-      height: container.clientHeight,
+      // 2026-12-20 (smooth like the SAHI app's chart): the library sizes itself to the container - no manual
+      // resize() and no fitContent() on a width change, so the user's zoom / scroll survives a resize
+      autoSize: true,
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
@@ -405,19 +405,9 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const onPointerUp = () => measurePanes();
     container.addEventListener("pointerup", onPointerUp);
 
-    let lastWidth = container.clientWidth;
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) {
-        chart.resize(width, height);
-        syncPaneHeights();
-        if (Math.abs(width - lastWidth) > 80) {
-          chart.timeScale().fitContent();
-        }
-        lastWidth = width;
-      }
+      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0) syncPaneHeights(); // pane heights only
     });
     resizeObserver.observe(container);
 
@@ -627,6 +617,56 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     applyFibonacci(fit);
   };
 
+  /** A live tick (2026-12-20, "smooth like SAHI"): `bars` is the series with only its last bar changed, or one bar
+   *  added. Only that bar is pushed with series.update() - no setData(), no refit, no rebuild - so the chart glides.
+   *  Anything else (a reload, an older bar changed) falls back to setData without a refit. */
+  const updateLast = (bars: OHLCBar[]): void => {
+    const prev = barsRef.current;
+    const appended = bars.length === prev.length + 1;
+    if (!bars.length || !(appended || bars.length === prev.length) || !candleSeriesRef.current) {
+      setData(bars, { fit: false });
+      return;
+    }
+    const i = bars.length - 1;
+    const last = bars[i];
+    if (prev.length && last.time < prev[prev.length - 1].time) {
+      setData(bars, { fit: false });
+      return;
+    }
+    barsRef.current = bars;
+    if (appended) barIndexRef.current.set(last.time, i);
+    const time = last.time as Time;
+    candleSeriesRef.current.update({ time, open: last.open, high: last.high, low: last.low, close: last.close });
+    closeLineSeriesRef.current?.update({ time, value: last.close });
+    if (volumeSeriesRef.current) volumeSeriesRef.current.update(toVolumePoint(last, getChartThemeColors()));
+    const closes = bars.map((bar) => bar.close);
+    const ind = optionsRef.current.indicators;
+    if (bbUpperRef.current && bbMiddleRef.current && bbLowerRef.current) {
+      const { upper, middle, lower } = calculateBollingerBands(closes, ind.bollingerPeriod, ind.bollingerMultiplier);
+      if (upper[i] != null && middle[i] != null && lower[i] != null) {
+        bbUpperRef.current.update({ time, value: upper[i] as number });
+        bbMiddleRef.current.update({ time, value: middle[i] as number });
+        bbLowerRef.current.update({ time, value: lower[i] as number });
+        const next = { upper: upper[i] as number, middle: middle[i] as number, lower: lower[i] as number };
+        setBollingerLatest((cur) => (cur && cur.upper.toFixed(2) === next.upper.toFixed(2) && cur.lower.toFixed(2) === next.lower.toFixed(2) ? cur : next));
+      }
+    }
+    if (rsiSeriesRef.current) {
+      const rsi = calculateRSI(closes, ind.rsiPeriod);
+      rsiValuesRef.current = rsi;
+      const v = rsi[i];
+      if (v != null) {
+        rsiSeriesRef.current.update({ time, value: v });
+        setRsiLatest((cur) => (cur != null && cur.toFixed(1) === v.toFixed(1) ? cur : v)); // re-render only when the shown value moves
+      }
+    }
+    showLatestReadout();
+    if (appended) { // a new candle: the fixed levels drawn up to the last bar follow it
+      applyCupStructure();
+      applyFibonacci(false);
+    }
+  };
+
   const fitContent = (): void => {
     chartRef.current?.timeScale().fitContent();
   };
@@ -638,7 +678,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     try { chartRef.current?.timeScale().setVisibleLogicalRange({ from: len - n, to: len + 2 }); } catch { /* chart not ready */ }
   };
 
-  return { crosshair, setData, fitContent, showLast, bollingerLatest, rsiLatest, paneTops };
+  return { crosshair, setData, updateLast, fitContent, showLast, bollingerLatest, rsiLatest, paneTops };
 }
 
 /**
