@@ -1,10 +1,10 @@
 import { TIMEFRAMES, type Timeframe } from "./chartTypes";
 
 /** Compact segmented control; scrolls horizontally on narrow screens. */
-export function TimeframeSelector({ value, onChange }: { value: Timeframe; onChange: (timeframe: Timeframe) => void }) {
+export function TimeframeSelector({ value, onChange, options = TIMEFRAMES }: { value: Timeframe; onChange: (timeframe: Timeframe) => void; options?: Timeframe[] }) {
   return (
     <div className="timeframe-row" role="tablist" aria-label="Chart timeframe">
-      {TIMEFRAMES.map((timeframe) => (
+      {options.map((timeframe) => (
         <button
           key={timeframe}
           type="button"

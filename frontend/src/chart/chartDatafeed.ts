@@ -1,5 +1,5 @@
 import { api } from "../services/api";
-import type { OHLCBar, Timeframe } from "./chartTypes";
+import { isEodOnly, type OHLCBar, type Timeframe } from "./chartTypes";
 import { eodFetch } from "../hooks/useEodTick";
 
 /**
@@ -60,6 +60,7 @@ export async function fetchCandles(
       return eodBars;
     }
   }
+  if (isEodOnly(symbol)) return []; // a Market Weather index: only its end-of-day file, never the API
   const res = await api.getChartCandles(symbol, timeframe, signal, longHistory);
   const bars = res.candles;
   cache.set(key, { bars, fetchedAt: Date.now() });
@@ -110,7 +111,8 @@ function weekly(daily: OHLCBar[]): OHLCBar[] {
 function eodFile(symbol: string): Promise<EodFile> {
   const hit = eodFiles.get(symbol);
   if (hit && Date.now() - hit.at < EOD_FILE_TTL_MS) return hit.file;
-  const file: Promise<EodFile> = eodFetch(`candles/${encodeURIComponent(symbol)}.json?t=${Date.now()}`, { cache: "no-cache" })
+  // "@" stays as it is: Market Weather files are "@SPX.json" and a static host may not decode "%40" in a path
+  const file: Promise<EodFile> = eodFetch(`candles/${encodeURIComponent(symbol).replace(/%40/g, "@")}.json?t=${Date.now()}`, { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
   eodFiles.set(symbol, { file, at: Date.now() });
@@ -175,6 +177,7 @@ export function withDay(bars: OHLCBar[], timeframe: Timeframe, day: OHLCBar): OH
  */
 export async function fetchTodayFill(symbol: string, timeframe: Timeframe, signal?: AbortSignal, now: Date = new Date()): Promise<OHLCBar[] | null> {
   if (timeframe !== "1D" && timeframe !== "1W" && timeframe !== "1M") return null;
+  if (isEodOnly(symbol)) return null;
   const today = istToday(now);
   if (!today.open) return null;
   const data = await eodFile(symbol);

@@ -273,7 +273,7 @@ def write_candles(out_dir: Path, store: dict[str, pd.DataFrame], symbols: set[st
     d = out_dir / "candles"
     d.mkdir(parents=True, exist_ok=True)
     for old in d.glob("*.json"):
-        if old.stem not in symbols:
+        if old.stem not in symbols and not old.stem.startswith("@"):  # "@..." = Market Weather files (world.py)
             old.unlink()
 
     def rows(frame: pd.DataFrame) -> list:

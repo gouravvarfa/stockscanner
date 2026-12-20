@@ -2,6 +2,11 @@ export type Timeframe = "1m" | "5m" | "15m" | "30m" | "1H" | "4H" | "1D" | "1W" 
 
 export const TIMEFRAMES: Timeframe[] = ["1m", "5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"];
 
+/** Market Weather charts (2026-12-20): world / India / sector indices from the end-of-day files only ("@SPX", "@NIFTY",
+ *  "@S_PHARMA") - no API, no live feed, no intraday. */
+export const isEodOnly = (symbol: string | null | undefined): boolean => !!symbol && symbol.startsWith("@");
+export const EOD_TIMEFRAMES: Timeframe[] = ["1D", "1W", "1M"];
+
 export interface OHLCBar {
   /** Unix seconds (UTC) — matches lightweight-charts' UTCTimestamp. */
   time: number;
@@ -74,6 +79,8 @@ export interface CupStructure {
 
 export interface ChartSignalContext {
   strategy: string;
+  /** shown instead of the symbol in the chart header (Market Weather: "S&P 500" for "@SPX") */
+  title?: string;
   daily_rsi: number | null;
   weekly_rsi: number | null;
   monthly_rsi: number | null;

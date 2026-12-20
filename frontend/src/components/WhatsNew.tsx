@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.1",
+    date: "20 Dec 2026",
+    title: "Market Weather: top down, by RSI",
+    subtitle: "World first, then India, then sectors, then trading signals — every level read by its RSI, on one page.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "grid", title: "World, country by country", text: "US, China, Hong Kong, Japan, Korea, Taiwan, UK, Germany, France plus the dollar, US yield, crude, USD/INR and gold — weekly and daily RSI, and a Risk-on / Neutral / Risk-off verdict for India.", to: "/market-weather" },
+      { tag: "New", icon: "chart", title: "India and sectors", text: "Nifty, Bank Nifty, Midcap, Smallcap, VIX and market breadth, then every sector index by weekly RSI. Click any card for its chart.", to: "/market-weather" },
+      { tag: "New", icon: "bolt", title: "Top-down trading signals", text: "Every NSE stock whose daily RSI crossed above 60 — only when India is not Risk-off and its sector is not weak — graded A / B / C by World + India + Sector, with a stop. Stocks falling below RSI 40 show as EXIT.", to: "/market-weather" },
+    ],
+  },
+  {
     id: "2026-12-19.12",
     date: "19 Dec 2026",
     title: "Best pick: New red only",

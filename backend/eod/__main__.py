@@ -60,6 +60,11 @@ def main() -> None:
             numerology.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("numerology stats failed")
+        try:  # Market Weather - world / India / sectors by RSI (2026-12-20)
+            from backend.eod import world
+            world.write(out, ROOT, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("market weather failed")
         print(f"daily: {got} new day files; data to {cup['data_as_of']}; {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     elif cmd == "scan":
@@ -96,6 +101,11 @@ def main() -> None:
             numerology.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("numerology stats failed")
+        try:  # Market Weather - world / India / sectors by RSI (2026-12-20)
+            from backend.eod import world
+            world.write(out, ROOT, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("market weather failed")
         print(f"scan: {cup['stocks_scanned']} stocks, {len(cup['results'])} cups, {len(vb['strategies']['Value Buy'])} value buy -> {out}")
         return
     else:

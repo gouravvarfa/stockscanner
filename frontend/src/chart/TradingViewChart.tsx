@@ -3,7 +3,7 @@ import { fetchCandles, fetchTodayFill, periodStart, samePeriod } from "./chartDa
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { TimeframeSelector } from "./TimeframeSelector";
-import { DEFAULT_INDICATOR_SETTINGS, type ChartDataStatus, type ChartSignalContext, type IndicatorSettings, type OHLCBar, type Timeframe } from "./chartTypes";
+import { DEFAULT_INDICATOR_SETTINGS, EOD_TIMEFRAMES, isEodOnly, type ChartDataStatus, type ChartSignalContext, type IndicatorSettings, type OHLCBar, type Timeframe } from "./chartTypes";
 import { useTradingViewChart, type ChartSeriesType } from "./useTradingViewChart";
 import { useLiveChart, type LiveCandle } from "./useLiveChart";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
@@ -131,7 +131,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   // Chart open -> live subscribe; chart close/unmount -> auto-unsubscribe
   // (see useLiveChart.ts's cleanup and backend/api/live.py's stream
   // lifetime) — the whole point of the 2026-09-25 "chart open flow" spec.
-  const { liveCandles, status: liveStatus } = useLiveChart(symbol, true);
+  const { liveCandles, status: liveStatus } = useLiveChart(symbol, !isEodOnly(symbol));
   const contextItems = signalContextItems(signalContext);
 
   // A page can ask for indicators when it opens the chart (Weekly Sectors turns on RSI, volume and Bollinger
@@ -233,9 +233,9 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
     <div className={isMaximized ? "chart-panel chart-panel-maximized" : "chart-panel"}>
       <div className="chart-panel-header">
         <div className="chart-panel-title">
-          <strong>{symbol}</strong>
+          <strong>{signalContext?.title ?? symbol}</strong>
           {signalContext && <span className="chip chip-pass">{signalContext.strategy}</span>}
-          {LIVE_TIMEFRAME_KEY[timeframe] && (
+          {LIVE_TIMEFRAME_KEY[timeframe] && !isEodOnly(symbol) && (
             <span className={liveStatus === "CONNECTED" ? "chip chip-pass" : "chip"} title="Live Angel One connection status">
               {liveStatus === "CONNECTED" ? "● LIVE" : liveStatus === "RECONNECTING" ? "RECONNECTING…" : "LAST CLOSE"}
             </span>
@@ -261,7 +261,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
 
       <div className="chart-panel-body">
         <div className="chart-toolbar">
-          <TimeframeSelector value={timeframe} onChange={setTimeframe} />
+          <TimeframeSelector value={timeframe} onChange={setTimeframe} options={isEodOnly(symbol) ? EOD_TIMEFRAMES : undefined} />
           <div className="chart-toolbar-right">
             <div className="chart-type-toggle" role="group" aria-label="Chart type">
               <button
@@ -296,7 +296,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
           {/* Price pane legend */}
           <div className="chart-legend-overlay">
             <span className="chart-legend-title">
-              {symbol} <span className="muted">· {timeframe}</span>
+              {signalContext?.title ?? symbol} <span className="muted">· {timeframe}</span>
               {crosshair && !crosshair.isLatest && <span className="muted"> · {fmtLegendTime(crosshair.time, timeframe)}</span>}
             </span>
             <OHLCReadout readout={crosshair} showVolume={!indicators.volume} />
