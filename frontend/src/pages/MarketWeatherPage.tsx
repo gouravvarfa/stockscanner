@@ -38,6 +38,13 @@ type Market = {
   history?: History;
 };
 type LevelKey = "world" | "india" | "sectors" | "stocks";
+type FlowSum = { day: number | null; week: number | null; month: number | null; year: number | null };
+type Flows = {
+  daily: { date: string; fii_net: number | null; dii_net: number | null; fii_buy?: number | null; fii_sell?: number | null; dii_buy?: number | null; dii_sell?: number | null }[];
+  summary?: { date: string; first: string; fii: FlowSum; dii: FlowSum; week_days: number };
+  fpi?: { year: number; months: Record<string, number | null>; upto: string | null } | null;
+  oi: { date: string; fii_long: number; fii_short: number; fii_long_pct: number | null; client_long?: number; client_short?: number }[];
+};
 type HPoint = { date: string; world: Tone; india: Tone; sectors: Tone; stocks: Tone; ups: number; downs: number };
 type History = { weeks: HPoint[]; prev: HPoint; now: HPoint; flips: { level: LevelKey; from: Tone; to: Tone }[] };
 type Sig = {
@@ -233,10 +240,109 @@ function SectorDrill({ sec, rows, onStock, onChart, onClose }: {
   );
 }
 
+const cr = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")} Cr`);
+const flowCls = (v: number | null | undefined) => (v == null ? "" : v >= 0 ? "wk-up" : "wk-down");
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function oiWord(p: number | null | undefined) {
+  if (p == null) return "—";
+  return p < 30 ? "Heavily short" : p < 45 ? "More short than long" : p <= 55 ? "Balanced" : p <= 70 ? "More long than short" : "Heavily long";
+}
+
+/** FII / DII money flow (owner: "FII / DII ka roz ka paisa", "week or month or year ka paisa bhi dikhna chahiye"). */
+function MoneyFlow({ f }: { f: Flows }) {
+  const s = f.summary;
+  const last = f.daily[f.daily.length - 1];
+  const oi = f.oi[f.oi.length - 1];
+  const oiSeries = f.oi.slice(-120);
+  const fpiMonths = f.fpi ? Object.entries(f.fpi.months).filter(([k]) => k.startsWith(String(f.fpi!.year))).sort() : [];
+  const fpiYear = fpiMonths.reduce((a, [, v]) => a + (v ?? 0), 0);
+  const [fpiView, setFpiView] = useState<"months" | "years">("months");
+  const years = useMemo(() => {
+    const by: Record<string, number> = {};
+    for (const [k, v] of Object.entries(f.fpi?.months ?? {})) by[k.slice(0, 4)] = (by[k.slice(0, 4)] ?? 0) + (v ?? 0);
+    return Object.entries(by).sort().slice(-6);
+  }, [f.fpi]);
+  const since = (start: string) => (s && s.first > start ? ` (since ${day(s.first)})` : "");
+  const W = 260, H = 54;
+  const pts = oiSeries.map((r, i) => `${(i / Math.max(1, oiSeries.length - 1)) * W},${H - ((r.fii_long_pct ?? 0) / 100) * H}`).join(" ");
+  return (
+    <section className="card" id="td-flows">
+      <div className="mw-head">
+        <h2><span className="mw-step-n">2</span>Money flow · FII / DII</h2>
+        <span className="muted small">Cash market, ₹ crore · NSE provisional figures after the close{s ? ` · last ${day(s.date)}` : ""}</span>
+      </div>
+      {s && last ? (
+        <div className="mf-grid">
+          {(["fii", "dii"] as const).map((w) => (
+            <div key={w} className="mf-card">
+              <span className="mf-who">{w === "fii" ? "FII / FPI" : "DII"}<small>{w === "fii" ? "Foreign investors" : "Mutual funds, insurers, banks"}</small></span>
+              <b className={`mf-big ${flowCls(s[w].day)}`}>{cr(s[w].day)}</b>
+              <span className="mf-bs">Bought ₹{Math.round((last[`${w}_buy`] ?? 0)).toLocaleString("en-IN")} · Sold ₹{Math.round((last[`${w}_sell`] ?? 0)).toLocaleString("en-IN")} Cr</span>
+              <div className="mf-periods">
+                {([["Week", s[w].week, s.week_days < 5 ? ` (${s.week_days} day${s.week_days > 1 ? "s" : ""})` : ""], ["Month", s[w].month, since(s.date.slice(0, 7) + "-01")], ["Year", s[w].year, since(s.date.slice(0, 4) + "-01-01")]] as const).map(([l, v, note]) => (
+                  <span key={l}><small>{l}{note}</small><b className={flowCls(v)}>{cr(v)}</b></span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : <p className="act-empty">FII / DII figures come with this evening's update.</p>}
+      <div className="mf-grid">
+        {fpiMonths.length > 0 && (
+          <div className="mf-card">
+            <div className="mf-card-top">
+              <span className="mf-who">FPI investment · NSDL<small>Custodian-confirmed equity flow{f.fpi!.upto ? ` · up to ${f.fpi!.upto}` : ""}</small></span>
+              <div className="aw-seg mw-seg mf-seg" role="tablist" aria-label="Period">
+                {([["months", `${f.fpi!.year} by month`], ["years", `Last ${years.length} years`]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={fpiView === k} className={fpiView === k ? "active" : ""} onClick={() => setFpiView(k)}>{l}</button>
+                ))}
+              </div>
+            </div>
+            {(() => {
+              const bars: [string, number, string][] = fpiView === "months"
+                ? fpiMonths.map(([k, v]) => [MON[Number(k.slice(5)) - 1][0], v ?? 0, `${MON[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}`])
+                : years.map(([y, v]) => [`'${y.slice(2)}`, v, `${y}${y === String(f.fpi!.year) ? " so far" : ""}`]);
+              const max = Math.max(1, ...bars.map(([, v]) => Math.abs(v)));
+              return (
+                <div className={`mf-months ${fpiView === "years" ? "mf-years" : ""}`}>
+                  {bars.map(([l, v, t]) => (
+                    <span key={t} className="mf-mon" title={`${t}: ${cr(v)}`}>
+                      {fpiView === "years" && <em className={flowCls(v)}>{v >= 0 ? "+" : "−"}{Math.abs(v) >= 10000 ? `${(Math.abs(v) / 100000).toFixed(2)}L` : `₹${Math.round(Math.abs(v)).toLocaleString("en-IN")} Cr`}</em>}
+                      <span className="mf-mon-bar"><i className={v >= 0 ? "up" : "down"} style={{ height: `${(Math.abs(v) / max) * 50}%`, [v >= 0 ? "bottom" : "top"]: "50%" }} /></span>
+                      <small>{l}</small>
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
+            {fpiView === "months"
+              ? <span className="mf-bs">This month <b className={flowCls(f.fpi!.months[fpiMonths[fpiMonths.length - 1][0]])}>{cr(f.fpi!.months[fpiMonths[fpiMonths.length - 1][0]])}</b> · {f.fpi!.year} so far <b className={flowCls(fpiYear)}>{cr(fpiYear)}</b></span>
+              : <span className="mf-bs">L = ₹ lakh crore · {years.length} years together <b className={flowCls(years.reduce((a, [, v]) => a + v, 0))}>{cr(years.reduce((a, [, v]) => a + v, 0))}</b></span>}
+          </div>
+        )}
+        {oi && (
+          <div className="mf-card">
+            <span className="mf-who">FII index futures<small>Share of FII index-future contracts that are long · {day(oi.date)}</small></span>
+            <b className="mf-big">{num(oi.fii_long_pct, 1)}% long <span className="mf-oi-word">{oiWord(oi.fii_long_pct)}</span></b>
+            <svg className="mf-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="FII long share over the last months">
+              <line x1="0" x2={W} y1={H / 2} y2={H / 2} className="mf-mid" />
+              <polyline points={pts} fill="none" />
+            </svg>
+            <span className="mf-bs">{num(oi.fii_long, 0)} long · {num(oi.fii_short, 0)} short contracts · line = last {oiSeries.length} sessions, middle = 50%</span>
+          </div>
+        )}
+      </div>
+      <p className="muted small mw-foot">FII selling with DII buying is common; what moves the market is a big, steady flow one way. Exchanges publish these figures only after the close — no source has them live.</p>
+    </section>
+  );
+}
+
 const MOOD: Record<string, string> = { strong: "strong", weak: "weak", mixed: "mixed", neutral: "neutral", supportive: "supportive", against: "against", unknown: "—" };
 
 export function MarketWeatherPage() {
   const market = useEodJson<Market>("market.json");
+  const flows = useEodJson<Flows>("flows.json");
   const { openChart } = useChart();
   const [showAll, setShowAll] = useState(false);
   const [gradePick, setGradePick] = useState<"all" | "A" | "AB">("all");
@@ -296,7 +402,7 @@ export function MarketWeatherPage() {
         {hurts.length > 0 && <> · Against India: {names(hurts, (r) => r.label)}</>}{helpers.length > 0 && <> · Helps: {names(helpers, wName)}</>}</> },
     { n: 2, key: "india", view: "Helicopter view", level: "Indian market", tone: iTone, target: "td-india",
       say: iTone === "good" ? "Strong — the Indian market is in an uptrend." : iTone === "bad" ? "Weak — protect capital." : "In between — no clear trend.",
-      sub: <>Nifty weekly RSI {num(nifty?.rsi.w)} · {num(b.w_strong)}% of stocks strong · VIX {num(market.india.rows.find((r) => r.key === "VIX")?.rsi.w)}</> },
+      sub: <>Nifty weekly RSI {num(nifty?.rsi.w)} · {num(b.w_strong)}% of stocks strong · VIX {num(market.india.rows.find((r) => r.key === "VIX")?.rsi.w)}{flows?.summary && <> · FII <span className={flowCls(flows.summary.fii.day)}>{cr(flows.summary.fii.day)}</span>, DII <span className={flowCls(flows.summary.dii.day)}>{cr(flows.summary.dii.day)}</span></>}</> },
     { n: 3, key: "sectors", view: "Aerial view", level: "Sectors", tone: sTone, target: "td-sectors",
       say: `${sStrong.length} of ${secs.length} sectors strong, ${sWeak.length} weak.`,
       sub: <>{sStrong.length > 0 && <>Lead: {names(sStrong.slice(0, 3), (r) => r.label)}</>}{sStrong.length > 0 && sWeak.length > 0 && " · "}{sWeak.length > 0 && <>Avoid: {names(sWeak.slice(-3), (r) => r.label)}</>}</> },
@@ -362,6 +468,8 @@ export function MarketWeatherPage() {
           </div>
         </div>
       </section>
+
+      {flows && <MoneyFlow f={flows} />}
 
       <section className="card" id="td-sectors">
         <div className="mw-head">

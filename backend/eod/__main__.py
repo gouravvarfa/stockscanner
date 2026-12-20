@@ -60,6 +60,11 @@ def main() -> None:
             numerology.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("numerology stats failed")
+        try:  # FII / DII money flow (2026-12-20)
+            from backend.eod import flows
+            flows.write(out)
+        except Exception:  # noqa: BLE001
+            logging.exception("fii / dii flows failed")
         try:  # Market Weather - world / India / sectors by RSI (2026-12-20)
             from backend.eod import world
             world.write(out, ROOT, hist, info)
@@ -101,6 +106,11 @@ def main() -> None:
             numerology.write(out, hist)
         except Exception:  # noqa: BLE001
             logging.exception("numerology stats failed")
+        try:  # FII / DII money flow (2026-12-20)
+            from backend.eod import flows
+            flows.write(out)
+        except Exception:  # noqa: BLE001
+            logging.exception("fii / dii flows failed")
         try:  # Market Weather - world / India / sectors by RSI (2026-12-20)
             from backend.eod import world
             world.write(out, ROOT, hist, info)

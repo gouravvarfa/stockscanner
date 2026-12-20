@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.7",
+    date: "20 Dec 2026",
+    title: "Follow the money — FII and DII",
+    subtitle: "The Top Down page now shows how much foreign and domestic institutions bought or sold — for the day, week, month and year, and FPI flows for the last five years.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "FII / DII every evening", text: "Net buying or selling of FIIs and DIIs in the cash market from NSE, with bought and sold amounts, plus week, month and year totals that build up day by day.", to: "/top-down" },
+      { tag: "New", icon: "grid", title: "FPI month by month and 5 years back", text: "NSDL's confirmed FPI equity flow for each month of this year and for every year since 2021 — see at a glance when foreign money came in and when it left.", to: "/top-down" },
+      { tag: "New", icon: "spark", title: "FII index futures", text: "How much of FIIs' index-future position is long — today 24.7%, heavily short — with a line of the last months.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.6",
     date: "20 Dec 2026",
     title: "The funnel remembers",
