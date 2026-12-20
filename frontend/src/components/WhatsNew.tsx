@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.4",
+    date: "20 Dec 2026",
+    title: "Top down at a glance",
+    subtitle: "The Top Down page now opens with a real funnel — world at the top, stocks at the point — so you see in one look which level is strong and which is weak.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "grid", title: "Satellite → Helicopter → Aerial → Microscopic", text: "Each level of the funnel is coloured by its state — green strong, amber weak, grey mixed — with one plain line beside it: which markets are weak, which work against India, which sectors lead.", to: "/top-down" },
+      { tag: "New", icon: "spark", title: "What to do", text: "Under the funnel, one line turns the World and India verdicts into a plan, like \"India is strong but the world is weak — buy only in the strongest sectors, smaller size\". Click any level for its details.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.3",
     date: "20 Dec 2026",
     title: "Top Down Approach and a live Heatmap",

@@ -83,18 +83,33 @@ type Step = { n: number; view: string; level: string; tone: Tone; say: string; s
 /** The top-down funnel (owner: "top down approach ka ui proper karo or easy karo ki world market abhi acha nhi hai",
  *  with a Satellite / Helicopter / Aerial / Microscopic view picture). One plain sentence per level, widest first,
  *  then a one-line "what to do" from the World + India verdicts. A row scrolls to its detail section. */
-function Funnel({ steps, plan }: { steps: Step[]; plan: { tone: Tone; text: string } }) {
+function Funnel({ steps, plan, asOf }: { steps: Step[]; plan: { tone: Tone; text: string }; asOf: string | null }) {
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const strong = steps.filter((s) => s.tone === "good").length;
+  const K = 11; // each level is K% narrower on both sides - the last one ends almost in a point
   return (
-    <div className="mw-funnel">
-      {steps.map((s, i) => (
-        <button key={s.n} type="button" className={`mw-fn mw-fn-${s.tone}`} style={{ ["--fn-w" as string]: `${100 - i * 9}%` }} onClick={() => go(s.target)} title="Show the details">
-          <span className="mw-fn-view"><span className="mw-step-n">{s.n}</span><span><b>{s.view}</b><small>{s.level}</small></span></span>
-          <span className="mw-fn-say"><span className="mw-fn-word">{TONE_WORD[s.tone]}</span>{s.say}<small>{s.sub}</small></span>
-        </button>
-      ))}
-      <div className={`mw-fn-plan mw-fn-${plan.tone}`}><span className="mw-kpi-tag">What to do</span>{plan.text}</div>
-    </div>
+    <section className="card mw-fn-card" aria-label="Top down at a glance">
+      <div className="mw-fn-top">
+        <div><h2>Top down at a glance</h2><span className="muted small">Read from the top — world first, stocks last · NSE data to {asOf ? day(asOf) : "—"}</span></div>
+        <span className={`mw-fn-score mw-fn-${strong >= 3 ? "good" : strong <= 1 ? "bad" : "mixed"}`}><b>{strong}</b> of 4 levels strong</span>
+      </div>
+      <div className="mw-fn-body">
+        {steps.map((s, i) => (
+          <button key={s.n} type="button" className={`mw-fn-row mw-fn-${s.tone}`} onClick={() => go(s.target)} title="Show the details">
+            <span className="mw-fn-shape" aria-hidden="true">
+              <span className="mw-fn-slice" style={{ clipPath: `polygon(${i * K}% 0, ${100 - i * K}% 0, ${100 - (i + 1) * K}% 100%, ${(i + 1) * K}% 100%)` }}>{s.n}</span>
+            </span>
+            <span className="mw-fn-view"><b>{s.view}</b><small>{s.level}</small></span>
+            <span className="mw-fn-say">
+              <span className="mw-fn-line"><span className="mw-fn-word">{TONE_WORD[s.tone]}</span>{s.say}</span>
+              <small>{s.sub}</small>
+            </span>
+            <span className="mw-fn-go" aria-hidden="true">›</span>
+          </button>
+        ))}
+      </div>
+      <div className={`mw-fn-plan mw-fn-${plan.tone}`}><span className="mw-fn-plan-tag">What to do</span><span>{plan.text}</span></div>
+    </section>
   );
 }
 
@@ -174,24 +189,23 @@ export function MarketWeatherPage() {
   const sStrong = secs.filter((r) => zone(r.rsi.w) === "strong");
   const sWeak = secs.filter((r) => zone(r.rsi.w) === "weak");
   const sTone: Tone = sStrong.length >= 3 && sStrong.length > sWeak.length ? "good" : sWeak.length > sStrong.length ? "bad" : "mixed";
-  const kTone: Tone = buys.length > exits.length ? "good" : exits.length > buys.length * 2 ? "bad" : "mixed";
+  const kTone: Tone = exits.length > buys.length * 1.5 ? "bad" : buys.length > exits.length * 1.5 && counts.A > 0 ? "good" : "mixed";
   const steps: Step[] = [
     { n: 1, view: "Satellite view", level: "World markets", tone: wTone, target: "td-world",
-      say: wTone === "bad"
-        ? `Satellite view is not good right now — only ${helpers.length} of ${world.counted} markets help India${helpers.length ? ` (${names(helpers, wName)})` : ""}, ${world.against} work against it.`
-        : wTone === "good" ? `Satellite view is good — ${helpers.length} of ${world.counted} markets help India.`
-        : `Satellite view is mixed — ${helpers.length} of ${world.counted} markets help India, ${world.against} work against it.`,
-      sub: <>{wStrong.length > 0 && <>Strong: {names(wStrong, wName)}</>}{wStrong.length > 0 && wWeak.length > 0 && " · "}{wWeak.length > 0 && <>Weak: {names(wWeak, wName)}</>}
-        {hurts.length > 0 && <> · Against India: {names(hurts, (r) => r.label)}</>}</> },
+      say: wTone === "bad" ? `Not good right now — ${world.against} of ${world.counted} work against India, only ${helpers.length} helps.`
+        : wTone === "good" ? `Supportive — ${helpers.length} of ${world.counted} help India, ${world.against} against.`
+        : `Mixed — ${helpers.length} of ${world.counted} help India, ${world.against} work against it.`,
+      sub: <>{wWeak.length > 0 && <>Weak: {names(wWeak, wName)}</>}{wStrong.length > 0 && <>{wWeak.length > 0 && " · "}Strong: {names(wStrong, wName)}</>}
+        {hurts.length > 0 && <> · Against India: {names(hurts, (r) => r.label)}</>}{helpers.length > 0 && <> · Helps: {names(helpers, wName)}</>}</> },
     { n: 2, view: "Helicopter view", level: "Indian market", tone: iTone, target: "td-india",
-      say: iTone === "good" ? "The Indian market is strong." : iTone === "bad" ? "The Indian market is weak — protect capital." : "The Indian market is in between.",
+      say: iTone === "good" ? "Strong — the Indian market is in an uptrend." : iTone === "bad" ? "Weak — protect capital." : "In between — no clear trend.",
       sub: <>Nifty weekly RSI {num(nifty?.rsi.w)} · {num(b.w_strong)}% of stocks strong · VIX {num(market.india.rows.find((r) => r.key === "VIX")?.rsi.w)}</> },
     { n: 3, view: "Aerial view", level: "Sectors", tone: sTone, target: "td-sectors",
-      say: `${sStrong.length} sectors strong, ${sWeak.length} weak.`,
+      say: `${sStrong.length} of ${secs.length} sectors strong, ${sWeak.length} weak.`,
       sub: <>{sStrong.length > 0 && <>Lead: {names(sStrong.slice(0, 3), (r) => r.label)}</>}{sStrong.length > 0 && sWeak.length > 0 && " · "}{sWeak.length > 0 && <>Avoid: {names(sWeak.slice(-3), (r) => r.label)}</>}</> },
     { n: 4, view: "Microscopic view", level: "Stocks", tone: kTone, target: "td-stocks",
-      say: `${buys.length} BUY signals, ${exits.length} EXIT.`,
-      sub: <>Best A {counts.A} · Good B {counts.B} · NSE data to {market.as_of ? day(market.as_of) : "—"}</> },
+      say: `${buys.length} BUY signals, ${exits.length} EXIT${counts.A === 0 ? " — no A-grade buy yet" : ""}.`,
+      sub: <>Best A {counts.A} · Good B {counts.B} · C {buys.length - counts.A - counts.B}</> },
   ];
   const plan: { tone: Tone; text: string } =
     iTone === "bad" ? { tone: "bad", text: "India is weak — no new buys; protect open trades and follow the EXIT list." }
@@ -210,7 +224,7 @@ export function MarketWeatherPage() {
         motif={<WeatherMotif />}
       />
 
-      <Funnel steps={steps} plan={plan} />
+      <Funnel steps={steps} plan={plan} asOf={market.as_of} />
 
       <section className="card" id="td-world">
         <div className="mw-head">
