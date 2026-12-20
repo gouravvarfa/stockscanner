@@ -237,6 +237,60 @@ def stock_signals(store: dict[str, pd.DataFrame], members: dict[str, list[dict]]
     return {"buy": buys, "exit": exits, "blocked": blocked}
 
 
+RS_DAYS = 63  # relative strength vs Nifty: the stock's ~3-month return minus Nifty's
+
+
+def _ret(c: pd.Series, n: int) -> float | None:
+    return round((float(c.iloc[-1]) / float(c.iloc[-1 - n]) - 1) * 100, 2) if len(c) > n and c.iloc[-1 - n] else None
+
+
+def sector_members(store: dict[str, pd.DataFrame], members: dict[str, list[dict]], sector_keys: list[str],
+                   nifty: pd.DataFrame | None) -> dict[str, list[dict]]:
+    """Every liquid member stock of each sector for the drill-down (owner: "Aerial se Microscopic tak drill-down - leader
+    aur laggard stocks, RSI, Nifty ke mukable relative strength, D/W/M teeno 60 ke upar hai ya nahi (3/3 alignment)").
+    Per stock: daily / weekly / monthly RSI, how many of the three are 60+, and RS = its 3-month return minus Nifty's
+    (positive = beating the market). Sorted by RS, so the first are the sector's leaders and the last its laggards."""
+    nifty_r = _ret(nifty["close"].astype(float), RS_DAYS) if nifty is not None and len(nifty) > RS_DAYS else None
+    nifty_r1 = _ret(nifty["close"].astype(float), 21) if nifty is not None and len(nifty) > 21 else None
+    wanted = set(sector_keys)
+    by_sector: dict[str, list[str]] = {k: [] for k in sector_keys}
+    for sym, ms in members.items():
+        for m in ms:
+            if m.get("key") in wanted and sym not in by_sector[m["key"]]:
+                by_sector[m["key"]].append(sym)
+    cache: dict[str, dict | None] = {}
+
+    def one(sym: str) -> dict | None:
+        if sym in cache:
+            return cache[sym]
+        df = store.get(sym)
+        row = None
+        if df is not None and len(df) >= 60:
+            tail = df.iloc[-20:]
+            turnover = float((tail["close"] * tail["volume"]).sum() / 20)
+            if turnover >= MIN_TURNOVER and float(df["close"].iloc[-1]) >= MIN_PRICE:
+                c = df["close"].astype(float)
+                rd = _last(_rsi14(c.iloc[-250:].tolist()))
+                rw = _last(_rsi14(resample(df.iloc[-600:], "W-FRI")["close"].tolist()))
+                rm = _last(_rsi14(resample(df, "MS")["close"].tolist()))
+                r3, r1 = _ret(c, RS_DAYS), _ret(c, 21)
+                row = {"symbol": sym, "close": round(float(c.iloc[-1]), 2), "r1d": _ret(c, 1), "r1m": r1, "r3m": r3,
+                       "rsi": {"d": rd, "w": rw, "m": rm},
+                       "align": sum(1 for v in (rd, rw, rm) if v is not None and v >= STRONG),
+                       "rs": round(r3 - nifty_r, 2) if r3 is not None and nifty_r is not None else None,
+                       "rs1m": round(r1 - nifty_r1, 2) if r1 is not None and nifty_r1 is not None else None,
+                       "turnover_cr": round(turnover / 1e7, 1)}
+        cache[sym] = row
+        return row
+
+    out: dict[str, list[dict]] = {}
+    for key, syms in by_sector.items():
+        rows = [r for r in (one(s) for s in syms) if r is not None]
+        rows.sort(key=lambda r: (r["rs"] is None, -(r["rs"] or 0)))
+        out[key] = rows
+    return out
+
+
 def region_mood(rows: list[dict]) -> str:
     """'strong' / 'weak' / 'mixed' from the counted markets of one region (their weekly RSI zones)."""
     zs = [zone(r["rsi"]["w"]) for r in rows if r.get("counted") and r.get("rsi")]
@@ -361,6 +415,13 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
     iscores = [r["favour"] for r in india if r["counted"]] + [breadth_favour(b)]
     dates = [r["as_of"] for r in india if r.get("as_of")]
     w_v, i_v = verdict(wscores, VERDICT_GAP), verdict(iscores, INDIA_GAP)
+    nifty_nse = next(nse for k, _l, nse, _i, _c in INDIA if k == "NIFTY")
+    drill = sector_members(store, members, [r["key"] for r in sectors], idx.get(nifty_nse))
+    for r in sectors:
+        ms = drill.get(r["key"], [])
+        r["stocks"] = len(ms)
+        r["aligned"] = sum(1 for m in ms if m["align"] == 3)
+        r["beating"] = sum(1 for m in ms if (m["rs"] or 0) > 0)
     signals = stock_signals(store, members,
                             {r["key"]: (r["label"], r["rsi"]["w"]) for r in sectors}, w_v, i_v)
     return {
@@ -372,7 +433,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
                   "counted": len(wscores), "regions": regions, "rows": world},
         "india": {"verdict": i_v, "favour": iscores.count(1), "against": iscores.count(-1),
                   "counted": len(iscores), "breadth": b, "breadth_favour": breadth_favour(b), "rows": india},
-        "sectors": {"rows": sectors},
+        "sectors": {"rows": sectors, "members": drill, "rs_days": RS_DAYS},
         "signals": signals,
     }
 

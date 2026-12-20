@@ -24,14 +24,16 @@ type Row = {
   key: string; label: string; chart: string; close: number; as_of: string; r1d: number | null; r1w: number | null; r1m: number | null;
   rsi: Rsi; rsi_w_prev: number | null; favour?: number; inverse?: boolean; counted?: boolean; stale?: boolean;
   country?: string; flag?: string; region?: string; quadrant?: string | null; index?: string;
+  stocks?: number; aligned?: number; beating?: number;
 };
+type Member = { symbol: string; close: number; r1d: number | null; r1m: number | null; r3m: number | null; rsi: Rsi; align: number; rs: number | null; rs1m: number | null; turnover_cr: number };
 type Level = { verdict: Verdict; favour: number; against: number; counted: number; rows: Row[] };
 type Market = {
   as_of: string | null; generated_at: string;
   rules: { strong: number; weak: number };
   world: Level & { regions: Record<string, string> };
   india: Level & { breadth: { stocks: number; d_strong: number | null; d_weak: number | null; w_strong: number | null; w_weak: number | null }; breadth_favour: number };
-  sectors: { rows: Row[] };
+  sectors: { rows: Row[]; members?: Record<string, Member[]>; rs_days?: number };
   signals?: { buy: Sig[]; exit: Sig[]; blocked: number };
 };
 type Sig = {
@@ -142,6 +144,65 @@ function Tile({ r, sub, onOpen }: { r: Row; sub?: string; onOpen: (r: Row) => vo
   );
 }
 
+type DrillTab = "lead" | "lag" | "aligned" | "all";
+
+/** Aerial -> Microscopic drill-down (owner: "kisi strong sector pe click karo to uske andar ke leader aur laggard stocks
+ *  dikhein: RSI, Nifty ke mukable relative strength, D/W/M teeno 60 ke upar hai ya nahi (3/3 alignment)"). */
+function SectorDrill({ sec, rows, onStock, onChart, onClose }: {
+  sec: Row; rows: Member[]; onStock: (m: Member) => void; onChart: () => void; onClose: () => void;
+}) {
+  const [tab, setTab] = useState<DrillTab>("lead");
+  useEffect(() => setTab("lead"), [sec.key]);
+  const lead = rows.filter((m) => (m.rs ?? 0) > 0);
+  const lag = rows.filter((m) => (m.rs ?? 0) < 0).reverse();
+  const aligned = rows.filter((m) => m.align === 3);
+  const list = tab === "lead" ? lead : tab === "lag" ? lag : tab === "aligned" ? aligned : rows;
+  const maxRs = Math.max(1, ...rows.map((m) => Math.abs(m.rs ?? 0)));
+  const z = zone(sec.rsi.w);
+  return (
+    <div className={`mw-dd mw-z-${z}`}>
+      <div className="mw-dd-head">
+        <div>
+          <h3>{sec.label} <span className="mw-dd-rsi">W-RSI <b>{num(sec.rsi.w)}</b></span></h3>
+          <span className="muted small">{rows.length} stocks · <b>{lead.length}</b> beat Nifty over 3 months · <b>{aligned.length}</b> with D, W and M RSI all {STRONG}+</span>
+        </div>
+        <div className="mw-dd-actions">
+          <button type="button" className="mw-dd-chart" onClick={onChart}>Sector chart ›</button>
+          <button type="button" className="mw-dd-x" onClick={onClose} aria-label="Close">×</button>
+        </div>
+      </div>
+      <div className="aw-seg mw-seg" role="tablist" aria-label="Stocks">
+        {([["lead", `Leaders (${lead.length})`], ["lag", `Laggards (${lag.length})`], ["aligned", `3/3 aligned (${aligned.length})`], ["all", `All (${rows.length})`]] as const).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </div>
+      {list.length === 0 ? <p className="act-empty">{tab === "aligned" ? `No stock here has all three RSIs at ${STRONG}+.` : "No stock in this list."}</p> : (
+        <div className="mw-dd-table" role="table">
+          <div className="mw-dd-row mw-dd-th" role="row">
+            <span>Stock</span><span title="Daily · weekly · monthly RSI(14)">RSI D · W · M</span><span>Align</span><span title="3-month return minus Nifty's">vs Nifty 3M</span><span className="mw-dd-hide">1M</span>
+          </div>
+          {list.map((m) => {
+            const rs = m.rs ?? 0;
+            return (
+              <button key={m.symbol} type="button" className="mw-dd-row" role="row" onClick={() => onStock(m)} title="Open the chart">
+                <span className="logo-line"><span className="wk-logo"><StockLogo symbol={m.symbol} /></span><b>{m.symbol}</b></span>
+                <span className="mw-dd-rsis">{(["d", "w", "m"] as const).map((k) => <span key={k} className={`mw-dd-r mw-z-${zone(m.rsi[k])}`}>{num(m.rsi[k])}</span>)}</span>
+                <span className="mw-dd-align" title={`${m.align} of 3 timeframes at ${STRONG}+`}>{[0, 1, 2].map((i) => <i key={i} className={i < m.align ? "on" : ""} />)}<small>{m.align}/3</small></span>
+                <span className="mw-dd-rs">
+                  <span className="mw-dd-rsbar"><i className={rs >= 0 ? "up" : "down"} style={{ width: `${Math.min(50, (Math.abs(rs) / maxRs) * 50)}%`, [rs >= 0 ? "left" : "right"]: "50%" }} /></span>
+                  <b className={rs >= 0 ? "wk-up" : "wk-down"}>{m.rs == null ? "—" : `${rs > 0 ? "+" : ""}${rs.toFixed(1)}%`}</b>
+                </span>
+                <span className={`mw-dd-hide ${(m.r1m ?? 0) >= 0 ? "wk-up" : "wk-down"}`}>{pct(m.r1m)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <p className="muted small mw-foot">Leaders beat Nifty over the last 3 months (stock return minus Nifty's), strongest first; laggards trail it, weakest first. Align = how many of the daily, weekly and monthly RSI are {STRONG} or above.</p>
+    </div>
+  );
+}
+
 const MOOD: Record<string, string> = { strong: "strong", weak: "weak", mixed: "mixed", neutral: "neutral", supportive: "supportive", against: "against", unknown: "—" };
 
 export function MarketWeatherPage() {
@@ -149,9 +210,13 @@ export function MarketWeatherPage() {
   const { openChart } = useChart();
   const [showAll, setShowAll] = useState(false);
   const [gradePick, setGradePick] = useState<"all" | "A" | "AB">("all");
+  const [drillKey, setDrillKey] = useState<string | null>(null);
 
   const openIndex = (r: Row) => openChart(r.chart, {
     strategy: "Top Down", title: r.label, timeframe: "1W", daily_rsi: r.rsi.d, weekly_rsi: r.rsi.w, monthly_rsi: r.rsi.m, signal_date: null,
+  } as ChartSignalContext);
+  const openMember = (m: Member) => openChart(m.symbol, {
+    strategy: "Top-down", timeframe: "1D", daily_rsi: m.rsi.d, weekly_rsi: m.rsi.w, monthly_rsi: m.rsi.m, signal_date: market?.as_of ?? null,
   } as ChartSignalContext);
   const openStock = (s: Sig) => openChart(s.symbol, {
     strategy: "Top-down", timeframe: "1D", daily_rsi: s.rsi_d, weekly_rsi: s.rsi_w, monthly_rsi: null, signal_date: market?.as_of ?? null,
@@ -174,6 +239,8 @@ export function MarketWeatherPage() {
   const hk = world.rows.find((r) => r.key === "HSI");
   const chinaWeak = china && hk && zone(china.rsi.w) === "weak" && zone(hk.rsi.w) === "weak";
   const b = market.india.breadth;
+
+  const drillSec = drillKey ? market.sectors.rows.find((r) => r.key === drillKey) ?? null : null;
 
   // the funnel: one plain sentence per level
   const wMarkets = byW(world.rows.filter((r) => r.region !== "Macro" && (r.counted || r.country === "US")));
@@ -269,18 +336,20 @@ export function MarketWeatherPage() {
       <section className="card" id="td-sectors">
         <div className="mw-head">
           <h2><span className="mw-step-n">3</span>Sectors</h2>
-          <span className="muted small">Strongest weekly RSI first · click for the sector index chart</span>
+          <span className="muted small">Strongest weekly RSI first · click a sector to see its leader and laggard stocks</span>
         </div>
         <div className="mw-sectors">
           {market.sectors.rows.map((s) => (
-            <button key={s.key} type="button" className={`mw-sec mw-z-${zone(s.rsi.w)}`} onClick={() => openIndex(s)} title="Open the chart">
+            <button key={s.key} type="button" className={`mw-sec mw-z-${zone(s.rsi.w)}${drillKey === s.key ? " mw-sec-on" : ""}`} aria-expanded={drillKey === s.key}
+              onClick={() => setDrillKey((k) => (k === s.key ? null : s.key))} title="Show its stocks">
               <span className="mw-sec-name">{s.label}</span>
               <span className="mw-bar"><i style={{ width: `${Math.max(0, Math.min(100, s.rsi.w ?? 0))}%` }} /><em style={{ left: `${STRONG}%` }} /><em style={{ left: `${WEAK}%` }} /></span>
               <span className="mw-sec-rsi"><b>{num(s.rsi.w)}</b>{arrow(s.rsi.w, s.rsi_w_prev)}</span>
-              <span className="mw-sec-meta">D {num(s.rsi.d)}{s.quadrant ? ` · ${s.quadrant}` : ""}</span>
+              <span className="mw-sec-meta">D {num(s.rsi.d)}{s.quadrant ? ` · ${s.quadrant}` : ""}{s.stocks ? ` · ${s.beating}/${s.stocks} beat Nifty` : ""}</span>
             </button>
           ))}
         </div>
+        {drillSec && <SectorDrill sec={drillSec} rows={market.sectors.members?.[drillSec.key] ?? []} onStock={openMember} onChart={() => openIndex(drillSec)} onClose={() => setDrillKey(null)} />}
       </section>
 
       <section className="card" id="td-stocks">

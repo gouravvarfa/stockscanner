@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.5",
+    date: "20 Dec 2026",
+    title: "From a sector to its stocks",
+    subtitle: "Click any sector on the Top Down page to see which of its stocks lead and which lag — with their RSI on three timeframes and how they do against Nifty.",
+    theme: "slate",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "grid", title: "Leaders and laggards", text: "Each sector opens a list of its stocks ranked by relative strength — the 3-month return minus Nifty's. Leaders beat the market, laggards trail it.", to: "/top-down" },
+      { tag: "New", icon: "chart", title: "3/3 alignment", text: "Every stock shows its daily, weekly and monthly RSI side by side, with dots for how many are 60+. The 3/3 tab lists only stocks strong on all three. Click a stock for its chart.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.4",
     date: "20 Dec 2026",
     title: "Top down at a glance",

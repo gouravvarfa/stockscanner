@@ -98,3 +98,19 @@ def test_stock_signals_buy_needs_india_and_sector_and_grades():
     a = out["buy"][0]
     assert a["grade"] == "B" and a["score"] == 1 and a["stop"] <= a["close"] and a["sector"] == "Pharma"
     assert world.stock_signals({"AAA": df}, members, secs, "Neutral", "Risk-off")["buy"] == []  # India Risk-off: no buy
+
+
+def test_sector_members_ranks_by_relative_strength_and_counts_alignment():
+    def liquid(drift):
+        f = _frame(n=700, drift=drift)
+        f["volume"] = 5e6  # well above the turnover floor
+        return f
+    nifty = _frame(n=700, drift=0.001)
+    store = {"FAST": liquid(0.004), "SLOW": liquid(-0.001), "THIN": _frame(n=700, drift=0.004)}
+    members = {"FAST": [{"key": "pharma"}], "SLOW": [{"key": "pharma"}], "THIN": [{"key": "pharma"}], "GONE": [{"key": "pharma"}]}
+    out = world.sector_members(store, members, ["pharma", "metal"], nifty)
+    assert [r["symbol"] for r in out["pharma"]] == ["FAST", "SLOW"]  # illiquid THIN and missing GONE left out
+    fast, slow = out["pharma"]
+    assert fast["rs"] > 0 > slow["rs"]
+    assert 0 <= slow["align"] <= fast["align"] <= 3 and set(fast["rsi"]) == {"d", "w", "m"}
+    assert out["metal"] == []
