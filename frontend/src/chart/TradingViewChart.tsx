@@ -6,6 +6,7 @@ import { TimeframeSelector } from "./TimeframeSelector";
 import { DEFAULT_INDICATOR_SETTINGS, EOD_TIMEFRAMES, isEodOnly, type ChartDataStatus, type ChartSignalContext, type IndicatorSettings, type OHLCBar, type Timeframe } from "./chartTypes";
 import { useTradingViewChart, type ChartSeriesType } from "./useTradingViewChart";
 import { useLiveChart, type LiveCandle } from "./useLiveChart";
+import { MultiTimeframeView } from "./MultiTimeframeView";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
 
 // Live engine (backend/live/candle_builder.py) only builds these five
@@ -100,6 +101,15 @@ function LineIcon() {
     </svg>
   );
 }
+function MultiIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="1.5" y="2.5" width="3.6" height="11" rx="0.8" />
+      <rect x="6.2" y="2.5" width="3.6" height="11" rx="0.8" />
+      <rect x="10.9" y="2.5" width="3.6" height="11" rx="0.8" />
+    </svg>
+  );
+}
 function FitIcon() {
   return (
     <svg {...iconProps}>
@@ -116,6 +126,10 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   // switches an already open chart to it too
   useEffect(() => { if (signalContext?.timeframe) setTimeframe(signalContext.timeframe); }, [signalContext]);
   const [chartType, setChartType] = useState<ChartSeriesType>("candles");
+  // Daily + weekly + monthly side by side over the whole page (2026-12-20, owner: "sab me karna ... jab jab chart open
+  // kare waha yah aaye", then "option hona chahiye na ki kholte hi open hojaye"): a button on every chart; a chart
+  // always opens single
+  const [multi, setMulti] = useState(false);
   const [indicators, setIndicators] = useState<IndicatorSettings>(loadIndicatorPrefs);
   const [status, setStatus] = useState<ChartDataStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -285,6 +299,9 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
                 <LineIcon />
               </button>
             </div>
+            <button type="button" className="chart-toolbar-btn mtf-btn" title="Daily, weekly and monthly side by side" onClick={() => setMulti(true)}>
+              <MultiIcon /> D · W · M
+            </button>
             <IndicatorsMenu value={indicators} onChange={setIndicators} />
             <button type="button" className="chart-toolbar-btn chart-icon-btn" title="Fit all bars" aria-label="Fit all bars" onClick={fitContent}>
               <FitIcon />
@@ -321,6 +338,10 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
             </div>
           )}
           <div ref={containerRef} className="chart-canvas-el" />
+          {multi && (
+            <MultiTimeframeView symbol={symbol} title={signalContext?.title ?? symbol} indicators={indicators} onIndicators={setIndicators}
+              onBack={() => setMulti(false)} onClose={onClose} />
+          )}
 
           {status !== "ready" && (
             <div className="chart-status-overlay">

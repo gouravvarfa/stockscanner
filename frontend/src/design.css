@@ -3448,3 +3448,39 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 }
 .mw-page .act-weak { --act: var(--warning); }
 .mw-flag-img { width: 20px; height: 20px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: var(--logo-ring); background: #fff; }
+/* Market Weather top KPIs (2026-12-20, owner: "uppar kpi ki yah strong hai yah weak hai") */
+.mw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mw-kpi { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); box-shadow: var(--shadow-sm, none); }
+.mw-kpi-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.mw-kpi-head .mw-verdict { margin-left: auto; }
+.mw-kpi-big { font-size: 13px; color: var(--text-secondary); }
+.mw-kpi-big b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.mw-kpi-dot { color: var(--text-muted); margin: 0 4px; }
+.mw-amber { color: var(--warning); }
+.mw-kpi-line { display: grid; grid-template-columns: 50px 1fr; gap: 6px; align-items: start; font-size: 12px; }
+.mw-kpi-tag { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding-top: 3px; }
+.mw-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mw-chip { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--text-secondary); white-space: nowrap; }
+.mw-chip-for { color: var(--success); background: color-mix(in srgb, var(--success) 11%, transparent); }
+.mw-chip-against { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+@media (max-width: 1200px) { .mw-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .mw-kpis { grid-template-columns: 1fr; } }
+
+/* Daily / weekly / monthly side by side over the whole page (2026-12-20) */
+.mtf-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12px; }
+.mtf-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; flex-direction: column; background: var(--bg-page, var(--bg-surface));
+  animation: or-fade .22s ease both; }
+.mtf-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+.mtf-head strong { font-size: 16px; font-weight: 600; }
+.mtf-sub { font-size: 12.5px; color: var(--text-muted); }
+.mtf-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.mtf-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+.mtf-pane { position: relative; min-width: 0; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius-md, 10px); overflow: hidden; background: var(--bg-surface); }
+.mtf-tf { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--rot, #0e7490);
+  background: color-mix(in srgb, var(--rot, #0e7490) 12%, transparent); }
+@media (max-width: 900px) {
+  .mtf-grid { grid-template-columns: 1fr; grid-auto-rows: minmax(340px, 1fr); overflow-y: auto; }
+}
+.mtf-pane-tools { position: absolute; top: 8px; right: 70px; z-index: 3; display: flex; gap: 4px; opacity: .55; transition: opacity .15s; }
+.mtf-pane:hover .mtf-pane-tools { opacity: 1; }
+.mtf-pane-tools .chart-toolbar-btn { padding: 2px 8px; font-size: 11.5px; }

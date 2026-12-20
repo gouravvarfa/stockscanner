@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.2",
+    date: "20 Dec 2026",
+    title: "Three timeframes at once, strong or weak at a glance",
+    subtitle: "Every chart can now show daily, weekly and monthly side by side — and Market Weather says on top what is strong and what is weak.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "D · W · M on every chart", text: "Open any chart and press D · W · M: daily, weekly and monthly side by side over the whole page, each with its RSI. Single chart takes you back; a chart always opens single.", to: "/market-weather" },
+      { tag: "New", icon: "spark", title: "World, India, Sectors, Signals", text: "Each card counts what is strong (weekly RSI 60+) and weak (40 and below) and names them. Green helps an Indian trade, amber works against it — so a strong dollar shows in amber.", to: "/market-weather" },
+    ],
+  },
+  {
     id: "2026-12-20.1",
     date: "20 Dec 2026",
     title: "Market Weather: top down, by RSI",

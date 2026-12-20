@@ -631,7 +631,14 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     chartRef.current?.timeScale().fitContent();
   };
 
-  return { crosshair, setData, fitContent, bollingerLatest, rsiLatest, paneTops };
+  /** Zoom to the last `n` bars (the D · W · M view: three years of daily candles are too thin in a third of the page). */
+  const showLast = (n: number): void => {
+    const len = barsRef.current.length;
+    if (len <= n) return;
+    try { chartRef.current?.timeScale().setVisibleLogicalRange({ from: len - n, to: len + 2 }); } catch { /* chart not ready */ }
+  };
+
+  return { crosshair, setData, fitContent, showLast, bollingerLatest, rsiLatest, paneTops };
 }
 
 /**

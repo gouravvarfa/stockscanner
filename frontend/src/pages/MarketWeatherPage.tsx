@@ -72,6 +72,26 @@ function Flag({ k, emoji }: { k: string; emoji?: string }) {
   return <img className="mw-flag-img" src={`https://flagcdn.com/${iso.toLowerCase()}.svg`} alt="" loading="lazy" onError={() => setBad(true)} />;
 }
 
+/** A top KPI card: which markets of a level are strong (weekly RSI 60+) and which are weak (40 and below). A chip is
+ *  green when it helps an Indian long and amber when it works against it - so a strong dollar sits in amber. */
+function Kpi({ n, title, verdict, rows, name, limit = 6 }: { n: number; title: string; verdict?: Verdict; rows: Row[]; name: (r: Row) => string; limit?: number }) {
+  const strong = rows.filter((r) => zone(r.rsi.w) === "strong").sort((a, b) => (b.rsi.w ?? 0) - (a.rsi.w ?? 0));
+  const weak = rows.filter((r) => zone(r.rsi.w) === "weak").sort((a, b) => (a.rsi.w ?? 0) - (b.rsi.w ?? 0));
+  const chip = (r: Row) => {
+    const good = (zone(r.rsi.w) === "strong") !== !!r.inverse;
+    return <span key={r.key} className={`mw-chip ${r.key === "GOLD" ? "" : good ? "mw-chip-for" : "mw-chip-against"}`}>{name(r)} {num(r.rsi.w)}</span>;
+  };
+  const list = (xs: Row[]) => xs.length ? <>{xs.slice(0, limit).map(chip)}{xs.length > limit && <span className="mw-chip">+{xs.length - limit}</span>}</> : <span className="muted">none</span>;
+  return (
+    <div className="mw-kpi">
+      <div className="mw-kpi-head"><span className="mw-step-n">{n}</span>{title}{verdict && <VerdictPill v={verdict} />}</div>
+      <div className="mw-kpi-big"><b className="wk-up">{strong.length}</b> strong <span className="mw-kpi-dot">·</span> <b className="mw-amber">{weak.length}</b> weak <span className="mw-kpi-dot">·</span> <span className="muted">{rows.length - strong.length - weak.length} neutral</span></div>
+      <div className="mw-kpi-line"><span className="mw-kpi-tag">Strong</span><span className="mw-chips">{list(strong)}</span></div>
+      <div className="mw-kpi-line"><span className="mw-kpi-tag">Weak</span><span className="mw-chips">{list(weak)}</span></div>
+    </div>
+  );
+}
+
 function VerdictPill({ v }: { v: Verdict | undefined }) {
   if (!v) return null;
   return <span className={`mw-verdict mw-v-${v === "Risk-on" ? "on" : v === "Risk-off" ? "off" : "mid"}`}>{v}</span>;
@@ -117,7 +137,6 @@ export function MarketWeatherPage() {
   const counts = { A: buys.filter((s) => s.grade === "A").length, B: buys.filter((s) => s.grade === "B").length };
   const picked = useMemo(() => buys.filter((s) => gradePick === "all" || (gradePick === "A" ? s.grade === "A" : s.grade !== "C")), [buys, gradePick]);
   const shown = showAll ? picked : picked.slice(0, 15);
-  const strongSectors = (market?.sectors.rows ?? []).filter((s) => zone(s.rsi.w) === "strong");
 
   if (market === undefined) return <div className="page mw-page"><p className="muted">Loading Market Weather…</p></div>;
   if (market === null) return <div className="page mw-page"><div className="card"><p>Market Weather has not been built yet — it comes with this evening's update.</p></div></div>;
@@ -142,15 +161,16 @@ export function MarketWeatherPage() {
         motif={<WeatherMotif />}
       />
 
-      <div className="card mw-summary">
-        <div className="mw-step-line"><span className="mw-step-n">1</span>World <VerdictPill v={world.verdict} /></div>
-        <span className="mw-sep">→</span>
-        <div className="mw-step-line"><span className="mw-step-n">2</span>India <VerdictPill v={market.india.verdict} /></div>
-        <span className="mw-sep">→</span>
-        <div className="mw-step-line"><span className="mw-step-n">3</span>Strong sectors <b>{strongSectors.length ? strongSectors.slice(0, 3).map((s) => s.label).join(", ") : "none"}</b></div>
-        <span className="mw-sep">→</span>
-        <div className="mw-step-line"><span className="mw-step-n">4</span>Signals <b>{buys.length}</b> BUY · <b>{exits.length}</b> EXIT</div>
-        <span className="muted small mw-asof">NSE data to {market.as_of ? day(market.as_of) : "—"}</span>
+      <div className="mw-kpis">
+        <Kpi n={1} title="World" verdict={world.verdict} rows={world.rows.filter((r) => r.counted || r.key === "GOLD")} name={(r) => r.region === "Macro" ? r.label : r.country ?? r.label} />
+        <Kpi n={2} title="India" verdict={market.india.verdict} rows={market.india.rows} name={(r) => r.label} />
+        <Kpi n={3} title="Sectors" rows={market.sectors.rows} name={(r) => r.label} limit={5} />
+        <div className="mw-kpi">
+          <div className="mw-kpi-head"><span className="mw-step-n">4</span>Signals</div>
+          <div className="mw-kpi-big"><b className="wk-up">{buys.length}</b> BUY <span className="mw-kpi-dot">·</span> <b className="mw-amber">{exits.length}</b> EXIT</div>
+          <div className="mw-kpi-line"><span className="mw-kpi-tag">Grades</span><span>A {counts.A} · B {counts.B} · C {buys.length - counts.A - counts.B}</span></div>
+          <div className="mw-kpi-line"><span className="mw-kpi-tag">Data</span><span>NSE to {market.as_of ? day(market.as_of) : "—"}</span></div>
+        </div>
       </div>
 
       <section className="card">
