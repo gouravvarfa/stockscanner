@@ -552,7 +552,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     bbUpperRef.current = upper;
     bbMiddleRef.current = middle;
     bbLowerRef.current = lower;
-    const fill = new BandFill(upper, lower, hexAlpha(colors.muted, 0.14));
+    const fill = new BandFill(upper, lower, hexAlpha(colors.muted, 0.08));
     upper.attachPrimitive(fill);
     recalcIndicators();
     return () => {
