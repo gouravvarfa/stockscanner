@@ -131,3 +131,19 @@ def test_funnel_history_reads_each_week_and_flags_a_flip():
     assert h["now"]["sectors"] == "good" and h["now"]["downs"] == 1
     assert h["prev"]["stocks"] == "mixed" and h["now"]["stocks"] == "bad"
     assert h["flips"] == [{"level": "stocks", "from": "mixed", "to": "bad"}]
+
+
+def test_leaders_rank_by_return_and_check_rsi_and_range():
+    def liquid(drift, n=700):
+        f = _frame(n=n, drift=drift)
+        f["volume"] = 5e6
+        return f
+    store = {f"S{i}": liquid(-0.002 + i * 0.0005) for i in range(10)}
+    out = world.leaders(store, {"S9": "Pharma"})
+    assert out["universe"] == 10 and out["ratings"]["S9"] == 99 and out["ratings"]["S0"] == 1
+    top = out["rows"][0]
+    assert top["symbol"] == "S9" and top["sector"] == "Pharma" and top["passed"] == 6 and top["stage"] == 2
+    assert all(r["passed"] >= 5 for r in out["rows"]) and out["leaders"] >= 1
+    only = world.leaders(store, {"S9": "Pharma"}, only={"S9"})
+    assert [r["symbol"] for r in only["rows"]] == ["S9"] and only["ratings"]["S0"] == 1 and only["universe"] == 10
+    assert world.rsi_stage(65, 70) == 2 and world.rsi_stage(45, 65) == 3 and world.rsi_stage(35, 45) == 4 and world.rsi_stage(50, 50) == 1

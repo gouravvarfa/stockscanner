@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.8",
+    date: "20 Dec 2026",
+    title: "Leaders of the strongest sectors",
+    subtitle: "A short list of the market's strongest stocks — ranked by an RS rating from their % gains, checked by RSI, and taken only from sectors that are strong and leading.",
+    theme: "ocean",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "chart", title: "RS rating 1–99", text: "Every liquid stock is ranked against all others by its % gain over 3, 6, 9 and 12 months — 99 beat everyone. Trading signals now show it too.", to: "/top-down" },
+      { tag: "New", icon: "grid", title: "Six checks, by RSI and %", text: "A leader has RS 70+, monthly and weekly RSI 60+, daily RSI 50+, is within 25% of its 52-week high and 30%+ above its low — and belongs to a strong, leading sector.", to: "/top-down" },
+      { tag: "New", icon: "spark", title: "Stages by RSI", text: "Each stock is labelled Stage 1 base, 2 uptrend, 3 topping or 4 downtrend from its weekly and monthly RSI.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.7",
     date: "20 Dec 2026",
     title: "Follow the money — FII and DII",

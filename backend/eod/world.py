@@ -387,6 +387,79 @@ def funnel_history(world_dfs: dict[str, tuple[pd.DataFrame | None, bool]], india
     return {"weeks": rows[:len(wk_dates)], "prev": before, "now": now, "flips": flips}
 
 
+LEAD_RS = 70  # leaders: RS rating 70+ (O'Neil / Minervini), the rest read by RSI and % (owner: "rsi ke based par karna hai or percentage")
+LEAD_FROM_HIGH = 25.0  # within 25% of the 52-week high
+LEAD_ABOVE_LOW = 30.0  # at least 30% above the 52-week low
+LEAD_CHECKS = ("rs", "rsi_m", "rsi_w", "rsi_d", "near_high", "above_low")
+
+
+def rsi_stage(w: float | None, m: float | None) -> int | None:
+    """Weinstein's stages read by RSI instead of the 30-week average: 2 = weekly and monthly 60+ (uptrend),
+    3 = monthly still 60+ but weekly lost 50 (topping), 4 = weekly 40 or below with monthly under 50 (downtrend),
+    1 = the rest (base / no trend)."""
+    if w is None or m is None:
+        return None
+    if w >= STRONG and m >= STRONG:
+        return 2
+    if m >= STRONG and w < 50:
+        return 3
+    if w <= WEAK and m < 50:
+        return 4
+    return 1
+
+
+def leaders(store: dict[str, pd.DataFrame], sector_of: dict[str, str], only: set[str] | None = None) -> dict:
+    """RS rating 1-99 for every liquid stock (40% the 3-month return + 20% each the 6, 9 and 12-month returns, ranked
+    against all of them) and the leader checks: RS 70+, monthly and weekly RSI 60+, daily RSI 50+, within 25% of the
+    52-week high, 30%+ above the 52-week low. Returns the stocks passing 5 or 6 of the 6, and every stock's RS rating.
+    `only`: list only stocks of these symbols (owner, 20 Dec 2026: "strong sector ke hi chahiye, or leading sector ke hi") -
+    the RS rating is still ranked against every stock."""
+    rows = []
+    for sym, df in store.items():
+        if df is None or len(df) < 260:
+            continue
+        tail = df.iloc[-20:]
+        turnover = float((tail["close"] * tail["volume"]).sum() / 20)
+        if turnover < MIN_TURNOVER or float(df["close"].iloc[-1]) < MIN_PRICE:
+            continue
+        c = df["close"].astype(float)
+        r = {n: _ret(c, n) for n in (63, 126, 189, 252)}
+        if any(v is None for v in r.values()):
+            continue
+        y = df.iloc[-252:]
+        hi, lo, last = float(y["high"].max()), float(y["low"].min()), float(c.iloc[-1])
+        rd = _last(_rsi14(c.iloc[-250:].tolist()))
+        rw = _last(_rsi14(resample(df.iloc[-600:], "W-FRI")["close"].tolist()))
+        rm = _last(_rsi14(resample(df, "MS")["close"].tolist()))
+        rows.append({"symbol": sym, "close": round(last, 2), "score_raw": 0.4 * r[63] + 0.2 * (r[126] + r[189] + r[252]),
+                     "r3m": r[63], "r6m": r[126], "r12m": r[252], "rsi": {"d": rd, "w": rw, "m": rm},
+                     "from_high": round((last / hi - 1) * 100, 1) if hi else None,
+                     "above_low": round((last / lo - 1) * 100, 1) if lo else None,
+                     "sector": sector_of.get(sym), "turnover_cr": round(turnover / 1e7, 1)})
+    rows.sort(key=lambda x: x["score_raw"])
+    n = len(rows)
+    for i, x in enumerate(rows):
+        x["rs"] = max(1, min(99, int(i * 99 / max(1, n - 1)) or 1))
+        rsi = x["rsi"]
+        x["checks"] = {
+            "rs": x["rs"] >= LEAD_RS,
+            "rsi_m": rsi["m"] is not None and rsi["m"] >= STRONG,
+            "rsi_w": rsi["w"] is not None and rsi["w"] >= STRONG,
+            "rsi_d": rsi["d"] is not None and rsi["d"] >= 50,
+            "near_high": x["from_high"] is not None and x["from_high"] >= -LEAD_FROM_HIGH,
+            "above_low": x["above_low"] is not None and x["above_low"] >= LEAD_ABOVE_LOW,
+        }
+        x["passed"] = sum(x["checks"].values())
+        x["stage"] = rsi_stage(rsi["w"], rsi["m"])
+        del x["score_raw"]
+    pool = [x for x in rows if only is None or x["symbol"] in only]
+    keep = sorted((x for x in pool if x["passed"] >= len(LEAD_CHECKS) - 1), key=lambda x: (-x["passed"], -x["rs"]))
+    stages = {str(k): sum(1 for x in rows if x["stage"] == k) for k in (1, 2, 3, 4)}
+    return {"rows": keep, "ratings": {x["symbol"]: x["rs"] for x in rows}, "universe": n, "stages": stages,
+            "leaders": sum(1 for x in pool if x["passed"] == len(LEAD_CHECKS)),
+            "rules": {"rs": LEAD_RS, "from_high": LEAD_FROM_HIGH, "above_low": LEAD_ABOVE_LOW}}
+
+
 def region_mood(rows: list[dict]) -> str:
     """'strong' / 'weak' / 'mixed' from the counted markets of one region (their weekly RSI zones)."""
     zs = [zone(r["rsi"]["w"]) for r in rows if r.get("counted") and r.get("rsi")]
@@ -528,6 +601,18 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         r["beating"] = sum(1 for m in ms if (m["rs"] or 0) > 0)
     signals = stock_signals(store, members,
                             {r["key"]: (r["label"], r["rsi"]["w"]) for r in sectors}, w_v, i_v)
+    # leaders only from sectors that are both strong (weekly RSI 60+) and Leading in Sector Rotation
+    lead_secs = {r["key"]: (r["label"], r["rsi"]["w"] or 0) for r in sectors
+                 if (r["rsi"]["w"] or 0) >= STRONG and (r.get("quadrant") or "").lower() == "leading"}
+    sector_of = {}
+    for sym, ms in members.items():  # the stock's strongest such sector
+        best = max((lead_secs[m["key"]] for m in ms if m.get("key") in lead_secs), key=lambda t: t[1], default=None)
+        if best:
+            sector_of[sym] = best[0]
+    lead = leaders(store, sector_of, only=set(sector_of))
+    lead["sectors"] = [v[0] for v in sorted(lead_secs.values(), key=lambda t: -t[1])]
+    for row in signals["buy"] + signals["exit"]:
+        row["rs"] = lead["ratings"].get(row["symbol"])
     nifty_df = india_dfs.get("NIFTY", (None, False))[0]
     history: dict = {}
     if nifty_df is not None:
@@ -547,6 +632,7 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         "sectors": {"rows": sectors, "members": drill, "rs_days": RS_DAYS},
         "signals": signals,
         "history": history,
+        "leaders": {k: v for k, v in lead.items() if k != "ratings"},
     }
 
 

@@ -36,7 +36,12 @@ type Market = {
   sectors: { rows: Row[]; members?: Record<string, Member[]>; rs_days?: number };
   signals?: { buy: Sig[]; exit: Sig[]; blocked: number };
   history?: History;
+  leaders?: Leaders;
 };
+type LeadCheck = "rs" | "rsi_m" | "rsi_w" | "rsi_d" | "near_high" | "above_low";
+type Leader = { symbol: string; close: number; r3m: number; r6m: number; r12m: number; rsi: Rsi; from_high: number | null; above_low: number | null;
+  sector: string | null; turnover_cr: number; rs: number; checks: Record<LeadCheck, boolean>; passed: number; stage: number | null };
+type Leaders = { rows: Leader[]; universe: number; sectors?: string[]; stages: Record<string, number>; leaders: number; rules: { rs: number; from_high: number; above_low: number } };
 type LevelKey = "world" | "india" | "sectors" | "stocks";
 type FlowSum = { day: number | null; week: number | null; month: number | null; year: number | null };
 type Flows = {
@@ -50,7 +55,7 @@ type History = { weeks: HPoint[]; prev: HPoint; now: HPoint; flips: { level: Lev
 type Sig = {
   symbol: string; close: number; change_pct: number; rsi_d: number; rsi_d_prev: number; rsi_w: number | null; sector: string | null;
   sector_rsi_w: number | null; turnover_cr: number; grade?: "A" | "B" | "C"; score?: number; stop?: number; risk_pct?: number | null;
-  checks?: { world: number; india: number; sector: number };
+  checks?: { world: number; india: number; sector: number }; rs?: number | null;
 };
 
 function useEodJson<T>(name: string): T | null | undefined {
@@ -338,6 +343,55 @@ function MoneyFlow({ f }: { f: Flows }) {
   );
 }
 
+const STAGE_NAME: Record<number, string> = { 1: "Stage 1 · base", 2: "Stage 2 · uptrend", 3: "Stage 3 · topping", 4: "Stage 4 · downtrend" };
+
+/** Leaders (owner: Minervini / O'Neil leaders, "apne ko rsi ke based par karna hai or percentage"): RS rating 1-99 from
+ *  % returns, then RSI and % checks in place of moving averages. */
+function LeadersSection({ L, onStock }: { L: Leaders; onStock: (r: Leader) => void }) {
+  const [tab, setTab] = useState<"6" | "5">("6");
+  const [all, setAll] = useState(false);
+  const full = L.rows.filter((r) => r.passed === 6);
+  const near = L.rows.filter((r) => r.passed === 5);
+  const list = tab === "6" ? full : near;
+  const shown = all ? list : list.slice(0, 25);
+  const CHECK: [LeadCheck, string][] = [["rs", `RS ${L.rules.rs}+`], ["rsi_m", "M-RSI 60+"], ["rsi_w", "W-RSI 60+"], ["rsi_d", "D-RSI 50+"], ["near_high", `≤${L.rules.from_high}% off high`], ["above_low", `${L.rules.above_low}%+ above low`]];
+  return (
+    <section className="card" id="td-leaders">
+      <div className="mw-head">
+        <h2><span className="mw-step-n">4</span>Leaders · RS rating</h2>
+        <div className="aw-seg mw-seg" role="tablist" aria-label="Leaders">
+          {([["6", `Leaders 6/6 (${full.length})`], ["5", `Almost 5/6 (${near.length})`]] as const).map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => { setTab(k); setAll(false); }}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <p className="ld-secs">Only stocks of sectors that are <b>strong</b> (weekly RSI 60+) and <b>Leading</b>: {L.sectors?.length ? L.sectors.join(", ") : "none today"}</p>
+      <p className="muted small mw-foot"><b>RS rating</b> ranks all {L.universe} liquid stocks 1–99 by their % gain (last 3 months counted twice, plus 6, 9 and 12 months) — 99 beat everyone.
+        A leader passes all six: {CHECK.map(([, l]) => l).join(" · ")}.
+        Stages by RSI: {[1, 2, 3, 4].map((k) => `${STAGE_NAME[k].split(" · ")[1]} ${L.stages[String(k)] ?? 0}`).join(" · ")}.</p>
+      {list.length === 0 ? <p className="act-empty">No stock in this list today.</p> : (
+        <div className="ld-table" role="table">
+          <div className="ld-row ld-th" role="row"><span>Stock</span><span>RS</span><span>RSI D · W · M</span><span>Off high</span><span className="ld-hide">3M · 12M</span><span className="ld-hide">Checks</span></div>
+          {shown.map((r) => (
+            <button key={r.symbol} type="button" className="ld-row" role="row" onClick={() => onStock(r)} title="Open the chart">
+              <span className="ld-stock">
+                <span className="logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span><b>{r.symbol}</b></span>
+                <small>{r.sector ?? "—"}{r.stage ? ` · ${STAGE_NAME[r.stage]}` : ""}</small>
+              </span>
+              <span className="ld-rs"><b>{r.rs}</b><span className="ld-rsbar"><i style={{ width: `${r.rs}%` }} /></span></span>
+              <span className="mw-dd-rsis">{(["d", "w", "m"] as const).map((k) => <span key={k} className={`mw-dd-r mw-z-${zone(r.rsi[k])}`}>{num(r.rsi[k])}</span>)}</span>
+              <span className="ld-num">{r.from_high == null ? "—" : `${r.from_high.toFixed(1)}%`}</span>
+              <span className="ld-num ld-hide"><span className={r.r3m >= 0 ? "wk-up" : "wk-down"}>{pct(r.r3m)}</span> · <span className={r.r12m >= 0 ? "wk-up" : "wk-down"}>{pct(r.r12m)}</span></span>
+              <span className="ld-checks ld-hide">{CHECK.map(([k, l]) => <i key={k} className={r.checks[k] ? "on" : ""} title={`${l}: ${r.checks[k] ? "yes" : "no"}`} />)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {list.length > 25 && <button type="button" className="btn-link mw-more" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
+    </section>
+  );
+}
+
 const MOOD: Record<string, string> = { strong: "strong", weak: "weak", mixed: "mixed", neutral: "neutral", supportive: "supportive", against: "against", unknown: "—" };
 
 export function MarketWeatherPage() {
@@ -408,7 +462,7 @@ export function MarketWeatherPage() {
       sub: <>{sStrong.length > 0 && <>Lead: {names(sStrong.slice(0, 3), (r) => r.label)}</>}{sStrong.length > 0 && sWeak.length > 0 && " · "}{sWeak.length > 0 && <>Avoid: {names(sWeak.slice(-3), (r) => r.label)}</>}</> },
     { n: 4, key: "stocks", view: "Microscopic view", level: "Stocks", tone: kTone, target: "td-stocks",
       say: `${buys.length} BUY signals, ${exits.length} EXIT${counts.A === 0 ? " — no A-grade buy yet" : ""}.`,
-      sub: <>Best A {counts.A} · Good B {counts.B} · C {buys.length - counts.A - counts.B}</> },
+      sub: <>Best A {counts.A} · Good B {counts.B} · C {buys.length - counts.A - counts.B}{market.leaders && <> · <b>{market.leaders.leaders}</b> leaders in strong, leading sectors</>}</> },
   ];
   const plan: { tone: Tone; text: string } =
     iTone === "bad" ? { tone: "bad", text: "India is weak — no new buys; protect open trades and follow the EXIT list." }
@@ -490,6 +544,10 @@ export function MarketWeatherPage() {
         {drillSec && <SectorDrill sec={drillSec} rows={market.sectors.members?.[drillSec.key] ?? []} onStock={openMember} onChart={() => openIndex(drillSec)} onClose={() => setDrillKey(null)} />}
       </section>
 
+      {market.leaders && <LeadersSection L={market.leaders} onStock={(r) => openChart(r.symbol, {
+        strategy: "Top-down", timeframe: "1D", daily_rsi: r.rsi.d, weekly_rsi: r.rsi.w, monthly_rsi: r.rsi.m, signal_date: market.as_of ?? null,
+      } as ChartSignalContext)} />}
+
       <section className="card" id="td-stocks">
         <div className="mw-head">
           <h2><span className="mw-step-n">4</span>Trading signals · BUY</h2>
@@ -509,7 +567,8 @@ export function MarketWeatherPage() {
                 <span className="mw-grade">{s.grade}</span>
                 <span className="mw-sig-main">
                   <span className="logo-line"><span className="wk-logo"><StockLogo symbol={s.symbol} /></span><b>{s.symbol}</b>
-                    {s.sector && <span className="mw-tag">{s.sector} · W-RSI {num(s.sector_rsi_w)}</span>}</span>
+                    {s.sector && <span className="mw-tag">{s.sector} · W-RSI {num(s.sector_rsi_w)}</span>}
+                    {s.rs != null && <span className={`mw-tag ${s.rs >= 70 ? "mw-tag-rs" : ""}`} title="RS rating 1-99">RS {s.rs}</span>}</span>
                   <span className="mw-checks">
                     {s.checks && ([["World", s.checks.world], ["India", s.checks.india], ["Sector", s.checks.sector]] as const).map(([l, v]) => (
                       <span key={l} className={`mw-check mw-c${v}`}>{v > 0 ? "✓" : v < 0 ? "✗" : "–"} {l}</span>
