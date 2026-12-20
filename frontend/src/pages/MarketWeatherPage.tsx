@@ -63,10 +63,15 @@ function useEodJson<T>(name: string): T | null | undefined {
   const tick = useEodTick();
   useEffect(() => {
     let alive = true;
-    eodFetch(`${name}?${eodBust()}`, { cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (alive) setData((cur) => (j ?? (tick ? cur : null))); })
-      .catch(() => { if (alive) setData((cur) => (tick ? cur : null)); });
+    // GitHub's copy is the fresh one after the evening job, but GitHub serves a cached copy for ~5 minutes after a
+    // push - so the site's own copy is read too and the newer of the two (by generated_at) is shown.
+    const read = (p: Promise<Response>) => p.then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    Promise.all([read(eodFetch(`${name}?${eodBust()}`, { cache: "no-cache" })), read(fetch(`/eod/${name}?${eodBust()}`, { cache: "no-cache" }))])
+      .then(([a, b]) => {
+        const at = (j: { generated_at?: string } | null) => j?.generated_at ?? "";
+        const j = a && b ? (at(b) > at(a) ? b : a) : a ?? b;
+        if (alive) setData((cur) => (j ?? (tick ? cur : null)));
+      });
     return () => { alive = false; };
   }, [name, tick]);
   return data;
@@ -83,8 +88,27 @@ const arrow = (now: number | null, prev: number | null) => (now == null || prev 
 // country flags from flagcdn.com (Windows shows flag emoji as two letters)
 const ISO: Record<string, string> = { SPX: "US", NDX: "US", DJI: "US", SHCOMP: "CN", HSI: "HK", NIKKEI: "JP", KOSPI: "KR", TAIEX: "TW", FTSE: "GB", DAX: "DE", CAC: "FR", NIFTY: "IN", SENSEX: "IN", BANKNIFTY: "IN", MIDCAP: "IN", SMALLCAP: "IN", VIX: "IN" };
 
+// macro drivers: one line-icon set in a tinted tile instead of emoji (owner: "macro ke logo ko ache karo", "proffesional")
+const MACRO: Record<string, { c: string; d: ReactNode }> = {
+  DXY: { c: "#15803d", d: <><circle cx="12" cy="12" r="8.5" /><path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2 0 2.8 5.4 1.5 5.4 4.3 0 1.2-1.2 2.1-2.8 2.1-1.2 0-2.3-.6-2.8-1.5M12 6.2v1.6M12 16.2v1.6" /></> },
+  US10Y: { c: "#2563eb", d: <><path d="M4 19h16" /><path d="M5 15.5l4-4 3 2.5 6.5-7" /><path d="M14.5 7h4v4" /></> },
+  CRUDE: { c: "#334155", d: <><path d="M12 3.5c3 3.8 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6.2 5.5-10z" /><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.4" /></> },
+  USDINR: { c: "#0e7490", d: <><path d="M7 5.5h10M7 9.5h10M9.5 5.5c3.6 0 5 1.6 5 4s-1.9 4-5 4H8l7 5.5" /></> },
+  GOLD: { c: "#b45309", d: <><path d="M3.5 18.5l2.2-6h12.6l2.2 6z" /><path d="M8 12.5l1.4-5h5.2l1.4 5" /></> },
+  SILVER: { c: "#64748b", d: <><path d="M3.5 18.5l2.2-6h12.6l2.2 6z" /><path d="M8 12.5l1.4-5h5.2l1.4 5" /></> },
+  BTC: { c: "#c2410c", d: <><circle cx="12" cy="12" r="8.5" /><path d="M9.5 7.5v9M9.5 7.5h3.3a2 2 0 0 1 0 4.2H9.5M9.5 11.7h3.8a2.2 2.2 0 0 1 0 4.8H9.5M11 6v1.5M11 16.5V18M13 6v1.5M13 16.5V18" /></> },
+};
+
 function Flag({ k, emoji }: { k: string; emoji?: string }) {
   const [bad, setBad] = useState(false);
+  const m = MACRO[k];
+  if (m) {
+    return (
+      <span className="mw-macro-ic" style={{ ["--mc" as string]: m.c }} aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{m.d}</svg>
+      </span>
+    );
+  }
   const iso = ISO[k];
   if (!iso || bad) return emoji ? <span className="mw-flag" aria-hidden="true">{emoji}</span> : null;
   return <img className="mw-flag-img" src={`https://flagcdn.com/${iso.toLowerCase()}.svg`} alt="" loading="lazy" onError={() => setBad(true)} />;
@@ -175,7 +199,7 @@ function Tile({ r, sub, onOpen }: { r: Row; sub?: string; onOpen: (r: Row) => vo
         <span className="mw-tile-name">{r.country && r.region !== "Macro" ? r.country : r.label}</span>
         {r.stale && <span className="mw-stale" title="Could not be updated today - last known values">old</span>}
       </span>
-      <span className="mw-tile-label">{r.country && r.region !== "Macro" ? r.label : r.inverse ? "Up is bad for India" : " "}</span>
+      <span className="mw-tile-label">{r.country && r.region !== "Macro" ? r.label : r.inverse ? "Up is bad for India" : r.counted ? " " : "Shown, not counted"}</span>
       <span className="mw-rsi">
         <b>{num(r.rsi.w)}</b><span className="mw-arrow">{arrow(r.rsi.w, r.rsi_w_prev)}</span>
         <span className="mw-rsi-tag">W-RSI</span>
