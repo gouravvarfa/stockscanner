@@ -20,8 +20,12 @@ class FakeAngelOneProvider:
         self._symbols = symbols  # symbol -> token
 
     async def resolve_equity(self, symbol: str):
+        self.single_calls = getattr(self, "single_calls", 0) + 1
         token = self._symbols.get(symbol)
         return FakeMatch(token=token, trading_symbol=symbol) if token else None
+
+    async def resolve_equities(self, symbols):
+        return {s: FakeMatch(token=self._symbols[s], trading_symbol=s) for s in symbols if s in self._symbols}
 
     async def get_session(self) -> AngelOneSession:
         return AngelOneSession(api_key="k", jwt_token="j", feed_token="f", refresh_token="r", client_code="c")
@@ -219,4 +223,62 @@ async def test_multiple_symbols_are_isolated_from_each_other():
     reliance_candles = service.get_candles("RELIANCE")
     assert bhel_candles is not None and bhel_candles["1D"]["close"] == 250.0
     assert reliance_candles == {}  # subscribed, but no tick received for it yet
+    await service.stop()
+
+
+async def test_acquire_many_subscribes_in_bulk_and_keeps_day_change_quotes():
+    import datetime as dt
+
+    from backend.live.market_hours import IST
+
+    syms = {f"S{i}": str(1000 + i) for i in range(450)}
+    provider = FakeAngelOneProvider(syms)
+    transport = FakeTransport()
+    service = MarketDataService(provider, transport=transport)
+    await service.subscriptions.acquire("S0")  # a chart already open on S0
+    await asyncio.sleep(0.05)
+    transport.subscribe_calls.clear()
+
+    await service.acquire_many(list(syms) + ["NOPE"])
+    assert getattr(provider, "single_calls", 0) == 1  # only the chart's own lookup - the heatmap used one bulk pass
+    sent = [t for _, tokens in transport.subscribe_calls for t in tokens]
+    assert len(sent) == 449 and len(transport.subscribe_calls) == 3  # S0 was already subscribed; chunks of 200
+
+    await transport.push_tick(Tick(token="1005", exchange_type=1, ltp=110.0,
+                                   exchange_timestamp=dt.datetime(2026, 12, 21, 10, 0, tzinfo=IST), day_volume=1.0, prev_close=100.0))
+    await asyncio.sleep(0.05)
+    assert service.quotes(["S5", "S6"]) == {"S5": (110.0, 100.0)}
+
+    await service.release_many(list(syms))
+    dropped = [t for _, tokens in transport.unsubscribe_calls for t in tokens]
+    assert len(dropped) == 449 and "1000" not in dropped  # the chart still holds S0
+    assert service.connection_state == "CONNECTED"
+    await service.subscriptions.release("S0")
+    await asyncio.sleep(0.02)
+    assert service.connection_state == "STOPPED"
+
+
+async def test_a_heatmap_only_symbol_updates_its_price_but_builds_no_candles():
+    import datetime as dt
+
+    from backend.live.market_hours import IST
+
+    provider = FakeAngelOneProvider({"AAA": "1", "BBB": "2"})
+    transport = FakeTransport()
+    service = MarketDataService(provider, transport=transport)
+    received = []
+
+    async def listener(symbol, candles):
+        received.append(symbol)
+
+    service.add_listener(listener)
+    await service.acquire_many(["AAA", "BBB"])
+    await service.subscriptions.acquire("BBB")  # a chart is open on BBB too
+    await asyncio.sleep(0.05)
+    for tok in ("1", "2"):
+        await transport.push_tick(Tick(token=tok, exchange_type=1, ltp=10.0, prev_close=9.0,
+                                       exchange_timestamp=dt.datetime(2026, 12, 21, 10, 0, tzinfo=IST), day_volume=1.0))
+    await asyncio.sleep(0.05)
+    assert received == ["BBB"]  # AAA (heatmap only) went to no chart listener
+    assert set(service.quotes()) == {"AAA", "BBB"}
     await service.stop()

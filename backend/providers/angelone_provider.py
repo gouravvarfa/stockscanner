@@ -178,5 +178,8 @@ class AngelOneProvider:
     async def resolve_equity(self, symbol: str) -> scrip_master.ScripMatch | None:
         return await scrip_master.resolve_equity(symbol)
 
+    async def resolve_equities(self, symbols: list[str]) -> dict[str, scrip_master.ScripMatch]:
+        return await scrip_master.resolve_equities(symbols)
+
     async def resolve_stock_future(self, symbol: str) -> scrip_master.ScripMatch | None:
         return await scrip_master.resolve_stock_future(symbol)

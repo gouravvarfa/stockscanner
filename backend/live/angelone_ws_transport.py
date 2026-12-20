@@ -81,6 +81,7 @@ class Tick:
     ltp: float  # rupees
     exchange_timestamp: dt.datetime  # IST, tz-aware
     day_volume: float | None  # cumulative today, None if unavailable/unparsed
+    prev_close: float | None = None  # previous session's close (live Heatmap's day change), None if unparsed
 
 
 def build_subscribe_message(correlation_id: str, exchange_type: int, tokens: list[str], mode: int = MODE_QUOTE) -> str:
@@ -112,10 +113,12 @@ def parse_tick(frame: bytes) -> Tick | None:
         exch_ts_ms = struct.unpack_from("<q", frame, _OFF_EXCHANGE_TIMESTAMP_MS)[0]
         ltp_paise = struct.unpack_from("<q", frame, _OFF_LTP)[0]
         day_volume = struct.unpack_from("<q", frame, _OFF_VOLUME_TRADED_TODAY)[0]
+        close_paise = struct.unpack_from("<q", frame, _OFF_CLOSE_PRICE)[0]
         exchange_timestamp = dt.datetime.fromtimestamp(exch_ts_ms / 1000.0, tz=IST)
         return Tick(
             token=token, exchange_type=exchange_type, ltp=ltp_paise / 100.0,
             exchange_timestamp=exchange_timestamp, day_volume=float(day_volume),
+            prev_close=close_paise / 100.0 if close_paise > 0 else None,
         )
     except (struct.error, ValueError, UnicodeDecodeError, OSError, OverflowError) as exc:
         logger.warning("Live tick frame failed to parse (dropped, not fabricated): %s", exc)

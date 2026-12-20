@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
@@ -11,7 +11,7 @@ type Verdict = "Risk-on" | "Neutral" | "Risk-off";
 type Rsi = { d: number | null; w: number | null; m: number | null };
 
 /**
- * Market Weather (2026-12-20, owner: "top down approach ... pehle world market kya behave kar rahe hai, fir hamara
+ * Top Down Approach (2026-12-20, first called Market Weather; owner: "top down approach ... pehle world market kya behave kar rahe hai, fir hamara
  * indices, fir sector, fir stocks", "hame rsi se hi pehchanna hai", "world me china us ese", "trading signals chahiye").
  * Four levels, top to bottom, each read by its RSI(14): World (country by country + the macro drivers), India
  * (indices + breadth), Sectors, then the trading signals: a stock's daily RSI crossing above 60 while India is not
@@ -63,7 +63,7 @@ const fav = (f: number | undefined) => (f === 1 ? "for" : f === -1 ? "against" :
 const arrow = (now: number | null, prev: number | null) => (now == null || prev == null ? "" : now - prev >= 2 ? "↑" : prev - now >= 2 ? "↓" : "→");
 
 // country flags from flagcdn.com (Windows shows flag emoji as two letters)
-const ISO: Record<string, string> = { SPX: "US", NDX: "US", DJI: "US", SHCOMP: "CN", HSI: "HK", NIKKEI: "JP", KOSPI: "KR", TAIEX: "TW", FTSE: "GB", DAX: "DE", CAC: "FR", NIFTY: "IN", BANKNIFTY: "IN", MIDCAP: "IN", SMALLCAP: "IN", VIX: "IN" };
+const ISO: Record<string, string> = { SPX: "US", NDX: "US", DJI: "US", SHCOMP: "CN", HSI: "HK", NIKKEI: "JP", KOSPI: "KR", TAIEX: "TW", FTSE: "GB", DAX: "DE", CAC: "FR", NIFTY: "IN", SENSEX: "IN", BANKNIFTY: "IN", MIDCAP: "IN", SMALLCAP: "IN", VIX: "IN" };
 
 function Flag({ k, emoji }: { k: string; emoji?: string }) {
   const [bad, setBad] = useState(false);
@@ -72,24 +72,34 @@ function Flag({ k, emoji }: { k: string; emoji?: string }) {
   return <img className="mw-flag-img" src={`https://flagcdn.com/${iso.toLowerCase()}.svg`} alt="" loading="lazy" onError={() => setBad(true)} />;
 }
 
-/** A top KPI card: which markets of a level are strong (weekly RSI 60+) and which are weak (40 and below). A chip is
- *  green when it helps an Indian long and amber when it works against it - so a strong dollar sits in amber. */
-function Kpi({ n, title, verdict, rows, name, limit = 6 }: { n: number; title: string; verdict?: Verdict; rows: Row[]; name: (r: Row) => string; limit?: number }) {
-  const strong = rows.filter((r) => zone(r.rsi.w) === "strong").sort((a, b) => (b.rsi.w ?? 0) - (a.rsi.w ?? 0));
-  const weak = rows.filter((r) => zone(r.rsi.w) === "weak").sort((a, b) => (a.rsi.w ?? 0) - (b.rsi.w ?? 0));
-  const chip = (r: Row) => {
-    const good = (zone(r.rsi.w) === "strong") !== !!r.inverse;
-    return <span key={r.key} className={`mw-chip ${r.key === "GOLD" ? "" : good ? "mw-chip-for" : "mw-chip-against"}`}>{name(r)} {num(r.rsi.w)}</span>;
-  };
-  const list = (xs: Row[]) => xs.length ? <>{xs.slice(0, limit).map(chip)}{xs.length > limit && <span className="mw-chip">+{xs.length - limit}</span>}</> : <span className="muted">none</span>;
+
+type Tone = "good" | "mixed" | "bad";
+const TONE_WORD: Record<Tone, string> = { good: "Strong", mixed: "Mixed", bad: "Weak" };
+const toneOf = (v: Verdict | undefined): Tone => (v === "Risk-on" ? "good" : v === "Risk-off" ? "bad" : "mixed");
+const byW = (rows: Row[]) => [...rows].filter((r) => r.rsi.w != null).sort((x, y) => (y.rsi.w ?? 0) - (x.rsi.w ?? 0));
+
+type Step = { n: number; view: string; level: string; tone: Tone; say: string; sub: ReactNode; target: string };
+
+/** The top-down funnel (owner: "top down approach ka ui proper karo or easy karo ki world market abhi acha nhi hai",
+ *  with a Satellite / Helicopter / Aerial / Microscopic view picture). One plain sentence per level, widest first,
+ *  then a one-line "what to do" from the World + India verdicts. A row scrolls to its detail section. */
+function Funnel({ steps, plan }: { steps: Step[]; plan: { tone: Tone; text: string } }) {
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
-    <div className="mw-kpi">
-      <div className="mw-kpi-head"><span className="mw-step-n">{n}</span>{title}{verdict && <VerdictPill v={verdict} />}</div>
-      <div className="mw-kpi-big"><b className="wk-up">{strong.length}</b> strong <span className="mw-kpi-dot">·</span> <b className="mw-amber">{weak.length}</b> weak <span className="mw-kpi-dot">·</span> <span className="muted">{rows.length - strong.length - weak.length} neutral</span></div>
-      <div className="mw-kpi-line"><span className="mw-kpi-tag">Strong</span><span className="mw-chips">{list(strong)}</span></div>
-      <div className="mw-kpi-line"><span className="mw-kpi-tag">Weak</span><span className="mw-chips">{list(weak)}</span></div>
+    <div className="mw-funnel">
+      {steps.map((s, i) => (
+        <button key={s.n} type="button" className={`mw-fn mw-fn-${s.tone}`} style={{ ["--fn-w" as string]: `${100 - i * 9}%` }} onClick={() => go(s.target)} title="Show the details">
+          <span className="mw-fn-view"><span className="mw-step-n">{s.n}</span><span><b>{s.view}</b><small>{s.level}</small></span></span>
+          <span className="mw-fn-say"><span className="mw-fn-word">{TONE_WORD[s.tone]}</span>{s.say}<small>{s.sub}</small></span>
+        </button>
+      ))}
+      <div className={`mw-fn-plan mw-fn-${plan.tone}`}><span className="mw-kpi-tag">What to do</span>{plan.text}</div>
     </div>
   );
+}
+
+function names(rows: Row[], name: (r: Row) => string) {
+  return rows.map(name).join(", ");
 }
 
 function VerdictPill({ v }: { v: Verdict | undefined }) {
@@ -126,7 +136,7 @@ export function MarketWeatherPage() {
   const [gradePick, setGradePick] = useState<"all" | "A" | "AB">("all");
 
   const openIndex = (r: Row) => openChart(r.chart, {
-    strategy: "Market Weather", title: r.label, timeframe: "1W", daily_rsi: r.rsi.d, weekly_rsi: r.rsi.w, monthly_rsi: r.rsi.m, signal_date: null,
+    strategy: "Top Down", title: r.label, timeframe: "1W", daily_rsi: r.rsi.d, weekly_rsi: r.rsi.w, monthly_rsi: r.rsi.m, signal_date: null,
   } as ChartSignalContext);
   const openStock = (s: Sig) => openChart(s.symbol, {
     strategy: "Top-down", timeframe: "1D", daily_rsi: s.rsi_d, weekly_rsi: s.rsi_w, monthly_rsi: null, signal_date: market?.as_of ?? null,
@@ -138,42 +148,71 @@ export function MarketWeatherPage() {
   const picked = useMemo(() => buys.filter((s) => gradePick === "all" || (gradePick === "A" ? s.grade === "A" : s.grade !== "C")), [buys, gradePick]);
   const shown = showAll ? picked : picked.slice(0, 15);
 
-  if (market === undefined) return <div className="page mw-page"><p className="muted">Loading Market Weather…</p></div>;
-  if (market === null) return <div className="page mw-page"><div className="card"><p>Market Weather has not been built yet — it comes with this evening's update.</p></div></div>;
+  if (market === undefined) return <div className="page mw-page"><p className="muted">Loading Top Down Approach…</p></div>;
+  if (market === null) return <div className="page mw-page"><div className="card"><p>Top Down Approach has not been built yet — it comes with this evening's update.</p></div></div>;
 
   const world = market.world;
+  // US: S&P 500, Nasdaq 100 and Dow Jones each in its own card (owner: "dow jones bhi add karo"); only the S&P counts
   const us = world.rows.filter((r) => r.country === "US");
-  const usMain = us.find((r) => r.counted);
-  const usSub = us.filter((r) => !r.counted).map((r) => `${r.label} ${num(r.rsi.w)}`).join(" · ");
   const regionRows = (reg: string) => world.rows.filter((r) => r.region === reg && r.country !== "US");
   const china = world.rows.find((r) => r.key === "SHCOMP");
   const hk = world.rows.find((r) => r.key === "HSI");
   const chinaWeak = china && hk && zone(china.rsi.w) === "weak" && zone(hk.rsi.w) === "weak";
   const b = market.india.breadth;
 
+  // the funnel: one plain sentence per level
+  const wMarkets = byW(world.rows.filter((r) => r.region !== "Macro" && (r.counted || r.country === "US")));
+  const wName = (r: Row) => (r.country === "US" ? `US ${r.label}` : r.country ?? r.label);
+  const wStrong = wMarkets.filter((r) => zone(r.rsi.w) === "strong");
+  const wWeak = wMarkets.filter((r) => zone(r.rsi.w) === "weak");
+  const wTone = toneOf(world.verdict);
+  const helpers = world.rows.filter((r) => r.counted && (r.favour ?? 0) > 0);
+  const hurts = world.rows.filter((r) => r.counted && r.region === "Macro" && (r.favour ?? 0) < 0);
+  const nifty = market.india.rows.find((r) => r.key === "NIFTY");
+  const iTone = toneOf(market.india.verdict);
+  const secs = byW(market.sectors.rows);
+  const sStrong = secs.filter((r) => zone(r.rsi.w) === "strong");
+  const sWeak = secs.filter((r) => zone(r.rsi.w) === "weak");
+  const sTone: Tone = sStrong.length >= 3 && sStrong.length > sWeak.length ? "good" : sWeak.length > sStrong.length ? "bad" : "mixed";
+  const kTone: Tone = buys.length > exits.length ? "good" : exits.length > buys.length * 2 ? "bad" : "mixed";
+  const steps: Step[] = [
+    { n: 1, view: "Satellite view", level: "World markets", tone: wTone, target: "td-world",
+      say: wTone === "bad"
+        ? `Satellite view is not good right now — only ${helpers.length} of ${world.counted} markets help India${helpers.length ? ` (${names(helpers, wName)})` : ""}, ${world.against} work against it.`
+        : wTone === "good" ? `Satellite view is good — ${helpers.length} of ${world.counted} markets help India.`
+        : `Satellite view is mixed — ${helpers.length} of ${world.counted} markets help India, ${world.against} work against it.`,
+      sub: <>{wStrong.length > 0 && <>Strong: {names(wStrong, wName)}</>}{wStrong.length > 0 && wWeak.length > 0 && " · "}{wWeak.length > 0 && <>Weak: {names(wWeak, wName)}</>}
+        {hurts.length > 0 && <> · Against India: {names(hurts, (r) => r.label)}</>}</> },
+    { n: 2, view: "Helicopter view", level: "Indian market", tone: iTone, target: "td-india",
+      say: iTone === "good" ? "The Indian market is strong." : iTone === "bad" ? "The Indian market is weak — protect capital." : "The Indian market is in between.",
+      sub: <>Nifty weekly RSI {num(nifty?.rsi.w)} · {num(b.w_strong)}% of stocks strong · VIX {num(market.india.rows.find((r) => r.key === "VIX")?.rsi.w)}</> },
+    { n: 3, view: "Aerial view", level: "Sectors", tone: sTone, target: "td-sectors",
+      say: `${sStrong.length} sectors strong, ${sWeak.length} weak.`,
+      sub: <>{sStrong.length > 0 && <>Lead: {names(sStrong.slice(0, 3), (r) => r.label)}</>}{sStrong.length > 0 && sWeak.length > 0 && " · "}{sWeak.length > 0 && <>Avoid: {names(sWeak.slice(-3), (r) => r.label)}</>}</> },
+    { n: 4, view: "Microscopic view", level: "Stocks", tone: kTone, target: "td-stocks",
+      say: `${buys.length} BUY signals, ${exits.length} EXIT.`,
+      sub: <>Best A {counts.A} · Good B {counts.B} · NSE data to {market.as_of ? day(market.as_of) : "—"}</> },
+  ];
+  const plan: { tone: Tone; text: string } =
+    iTone === "bad" ? { tone: "bad", text: "India is weak — no new buys; protect open trades and follow the EXIT list." }
+    : iTone === "mixed" ? { tone: "mixed", text: "Be choosy — take only A-grade signals in strong sectors, with a smaller size." }
+    : wTone === "bad" ? { tone: "mixed", text: "India is strong but the world is weak — buy only in the strongest sectors, smaller size, tight stops." }
+    : wTone === "good" ? { tone: "good", text: "Everything lines up — A and B signals in strong sectors are fair game." }
+    : { tone: "good", text: "India is strong — prefer A and B signals in strong sectors." };
+
   return (
     <div className="page mw-page">
       <PageHero
         tone="rotation"
         eyebrow="Top down · World → India → Sectors → Signals"
-        title="Market Weather"
+        title="Top Down Approach"
         subtitle={<>Every level read by its RSI(14): <b>{STRONG}+ strong</b>, <b>{WEAK} and below weak</b>. Green means it helps an Indian long trade, amber means it works against it.</>}
         motif={<WeatherMotif />}
       />
 
-      <div className="mw-kpis">
-        <Kpi n={1} title="World" verdict={world.verdict} rows={world.rows.filter((r) => r.counted || r.key === "GOLD")} name={(r) => r.region === "Macro" ? r.label : r.country ?? r.label} />
-        <Kpi n={2} title="India" verdict={market.india.verdict} rows={market.india.rows} name={(r) => r.label} />
-        <Kpi n={3} title="Sectors" rows={market.sectors.rows} name={(r) => r.label} limit={5} />
-        <div className="mw-kpi">
-          <div className="mw-kpi-head"><span className="mw-step-n">4</span>Signals</div>
-          <div className="mw-kpi-big"><b className="wk-up">{buys.length}</b> BUY <span className="mw-kpi-dot">·</span> <b className="mw-amber">{exits.length}</b> EXIT</div>
-          <div className="mw-kpi-line"><span className="mw-kpi-tag">Grades</span><span>A {counts.A} · B {counts.B} · C {buys.length - counts.A - counts.B}</span></div>
-          <div className="mw-kpi-line"><span className="mw-kpi-tag">Data</span><span>NSE to {market.as_of ? day(market.as_of) : "—"}</span></div>
-        </div>
-      </div>
+      <Funnel steps={steps} plan={plan} />
 
-      <section className="card">
+      <section className="card" id="td-world">
         <div className="mw-head">
           <h2><span className="mw-step-n">1</span>World</h2>
           <VerdictPill v={world.verdict} />
@@ -186,17 +225,17 @@ export function MarketWeatherPage() {
         </p>
         {chinaWeak && <p className="mw-note">China and Hong Kong are both weak — Asia and metal stocks can feel it.</p>}
         <div className="mw-region"><span className="mw-region-name">America</span>
-          <div className="mw-grid">{usMain && <Tile r={usMain} sub={usSub} onOpen={openIndex} />}</div></div>
+          <div className="mw-grid">{us.map((r) => <Tile key={r.key} r={r} onOpen={openIndex} />)}</div></div>
         <div className="mw-region"><span className="mw-region-name">Asia</span>
           <div className="mw-grid">{regionRows("Asia").map((r) => <Tile key={r.key} r={r} onOpen={openIndex} />)}</div></div>
         <div className="mw-region"><span className="mw-region-name">Europe</span>
           <div className="mw-grid">{regionRows("Europe").map((r) => <Tile key={r.key} r={r} onOpen={openIndex} />)}</div></div>
         <div className="mw-region"><span className="mw-region-name">Macro</span>
           <div className="mw-grid">{regionRows("Macro").map((r) => <Tile key={r.key} r={r} onOpen={openIndex} />)}</div></div>
-        <p className="muted small mw-foot">Dollar, US yield, crude, USD/INR: a <b>low</b> RSI is good for India. Gold is shown, not counted. World closes are from the last session of each market (the US closes after our evening update).</p>
+        <p className="muted small mw-foot">Dollar, US yield, crude, USD/INR: a <b>low</b> RSI is good for India. Gold, silver and bitcoin are shown, not counted; of the US indices only the S&P 500 counts. World closes are from the last session of each market (the US closes after our evening update).</p>
       </section>
 
-      <section className="card">
+      <section className="card" id="td-india">
         <div className="mw-head">
           <h2><span className="mw-step-n">2</span>India</h2>
           <VerdictPill v={market.india.verdict} />
@@ -213,7 +252,7 @@ export function MarketWeatherPage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="td-sectors">
         <div className="mw-head">
           <h2><span className="mw-step-n">3</span>Sectors</h2>
           <span className="muted small">Strongest weekly RSI first · click for the sector index chart</span>
@@ -230,11 +269,11 @@ export function MarketWeatherPage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="td-stocks">
         <div className="mw-head">
           <h2><span className="mw-step-n">4</span>Trading signals · BUY</h2>
-          <div className="or-market" role="tablist" aria-label="Grade">
-            {([["all", `All (${buys.length})`], ["AB", `A + B (${counts.A + counts.B})`], ["A", `A only (${counts.A})`]] as const).map(([k, l]) => (
+          <div className="aw-seg mw-seg" role="tablist" aria-label="Grade">
+            {([["all", `All (${buys.length})`], ["AB", `Best + Good · A+B (${counts.A + counts.B})`], ["A", `Best · A (${counts.A})`]] as const).map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={gradePick === k} className={gradePick === k ? "active" : ""} onClick={() => setGradePick(k)}>{l}</button>
             ))}
           </div>

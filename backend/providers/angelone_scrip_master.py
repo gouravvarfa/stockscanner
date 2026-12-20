@@ -177,6 +177,28 @@ async def resolve_equity(symbol: str) -> ScripMatch | None:
     return None
 
 
+async def resolve_equities(symbols: list[str]) -> dict[str, ScripMatch]:
+    """Many symbols at once (live Heatmap, 2026-12-20: ~660 stocks) in ONE pass over the scrip master, the same
+    EQ / BE / BZ preference as resolve_equity - instead of one full scan per symbol."""
+    want = set(symbols)
+    by_name: dict[str, dict[str, dict]] = {}
+    for row in await _fetch_scrip_master():
+        name = row.get("name")
+        if row.get("instrumenttype") != "" or name not in want:
+            continue
+        series = str(row.get("symbol", "")).rpartition("-")[2]
+        if series in EQUITY_SERIES:
+            by_name.setdefault(name, {}).setdefault(series, row)
+    out: dict[str, ScripMatch] = {}
+    for name, rows in by_name.items():
+        for series in EQUITY_SERIES:
+            row = rows.get(series)
+            if row is not None:
+                out[name] = ScripMatch(token=row["token"], trading_symbol=row["symbol"], exch_seg="NSE")
+                break
+    return out
+
+
 async def resolve_stock_future(symbol: str) -> ScripMatch | None:
     """
     symbol e.g. 'RELIANCE' -> resolves the NEAREST-EXPIRY NFO stock future

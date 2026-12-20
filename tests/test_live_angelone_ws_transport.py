@@ -60,3 +60,14 @@ def test_parse_tick_returns_none_for_garbage_without_raising():
     # deterministic or returns None, never crashes the tick-handling loop.
     result = parse_tick(garbage)
     assert result is None or result.token is not None
+
+
+def test_parse_tick_reads_the_previous_close():
+    import datetime as _dt
+
+    from backend.live.angelone_ws_transport import _OFF_CLOSE_PRICE
+
+    frame = bytearray(_fake_quote_frame("3045", 250.75, _dt.datetime(2026, 12, 21, 10, 0, tzinfo=IST), 1))
+    struct.pack_into("<q", frame, _OFF_CLOSE_PRICE, 24500)
+    assert parse_tick(bytes(frame)).prev_close == 245.0
+    assert parse_tick(_fake_quote_frame("3045", 250.75, _dt.datetime(2026, 12, 21, 10, 0, tzinfo=IST), 1)).prev_close is None

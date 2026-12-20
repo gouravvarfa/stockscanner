@@ -58,7 +58,12 @@ WORLD = [
     ("CRUDE", "Crude oil", "Crude", "🛢️", "Macro", "CL=F", True, True),
     ("USDINR", "USD/INR", "Rupee", "₹", "Macro", "INR=X", True, True),
     ("GOLD", "Gold", "Gold", "🥇", "Macro", "GC=F", False, False),
+    ("SILVER", "Silver", "Silver", "🥈", "Macro", "SI=F", False, False),  # 2026-12-20 owner: "macro me bitcoin or silver"
+    ("BTC", "Bitcoin", "Bitcoin", "₿", "Macro", "BTC-USD", False, False),
 ]
+# India indices that NSE's files do not carry (owner: "india me sensex"): from Yahoo, shown but not counted - Sensex
+# moves with the Nifty, counting both would count the same market twice
+INDIA_YAHOO = [("SENSEX", "Sensex", "^BSESN")]
 # key, label, NSE index name, inverse, counted (Nifty / Bank Nifty charts open live from Angel One, see LIVE_CHART)
 INDIA = [
     ("NIFTY", "Nifty 50", "Nifty 50", False, True),
@@ -295,6 +300,24 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         row["favour"] = favour(row["rsi"]["w"], inverse)
         write_candle_file(cdir, key, df)
         india.append(row)
+    for key, label, ysym in INDIA_YAHOO:
+        cl = httpx.Client(headers={"User-Agent": UA, "Accept": "application/json"}, timeout=30.0, follow_redirects=True) if own else client
+        try:
+            df = yahoo_daily(cl, ysym)
+        finally:
+            if own:
+                cl.close()
+        row = {"key": key, "label": label, "inverse": False, "counted": False, "chart": f"@{key}"}
+        if df is not None:
+            row.update(measure(df))
+            write_candle_file(cdir, key, df)
+        elif key in old:
+            row.update({k: old[key].get(k) for k in ("close", "as_of", "r1d", "r1w", "r1m", "rsi", "rsi_w_prev")})
+            row["stale"] = True
+        else:
+            continue
+        row["favour"] = favour((row.get("rsi") or {}).get("w"), False)
+        india.insert(1, row)
     b = breadth(store)
 
     quadrant: dict[str, str] = {}

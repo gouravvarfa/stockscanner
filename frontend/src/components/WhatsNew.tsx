@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.3",
+    date: "20 Dec 2026",
+    title: "Top Down Approach and a live Heatmap",
+    subtitle: "Market Weather is now called Top Down Approach, it opens with a Satellite-to-Microscopic funnel that says plainly what is strong and what is weak — and the Heatmap can go live.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "bolt", title: "Live Heatmap", text: "Switch on Live on the Heatmap: during market hours the 1 Day colours follow Angel One's ticks, refreshed every 2 seconds. It stays off until you switch it on, and switching off ends it.", to: "/heatmap" },
+      { tag: "Improved", icon: "chart", title: "Any timeframe in D · W · M", text: "The three-chart view still opens on daily, weekly and monthly — now each chart has its own menu to switch it to 15 min, 1 hour or any other timeframe.", to: "/top-down" },
+      { tag: "New", icon: "grid", title: "Dow Jones, Nasdaq, Sensex, silver, bitcoin", text: "The US now shows S&P 500, Nasdaq 100 and Dow Jones in their own cards, India adds the Sensex, and Macro adds silver and bitcoin — each with its RSI and chart.", to: "/top-down" },
+      { tag: "Improved", icon: "spark", title: "Satellite to Microscopic view", text: "The page now opens with a funnel — Satellite (world), Helicopter (India), Aerial (sectors), Microscopic (stocks) — each saying in one line whether it is strong or weak, which markets help India, and what to do.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.2",
     date: "20 Dec 2026",
     title: "Three timeframes at once, strong or weak at a glance",
@@ -27,8 +41,8 @@ export const RELEASES: Release[] = [
     theme: "ocean",
     art: "chart",
     features: [
-      { tag: "New", icon: "chart", title: "D · W · M on every chart", text: "Open any chart and press D · W · M: daily, weekly and monthly side by side over the whole page, each with its RSI. Single chart takes you back; a chart always opens single.", to: "/market-weather" },
-      { tag: "New", icon: "spark", title: "World, India, Sectors, Signals", text: "Each card counts what is strong (weekly RSI 60+) and weak (40 and below) and names them. Green helps an Indian trade, amber works against it — so a strong dollar shows in amber.", to: "/market-weather" },
+      { tag: "New", icon: "chart", title: "D · W · M on every chart", text: "Open any chart and press D · W · M: daily, weekly and monthly side by side over the whole page, each with its RSI. Single chart takes you back; a chart always opens single.", to: "/top-down" },
+      { tag: "New", icon: "spark", title: "World, India, Sectors, Signals", text: "Each card counts what is strong (weekly RSI 60+) and weak (40 and below) and names them. Green helps an Indian trade, amber works against it — so a strong dollar shows in amber.", to: "/top-down" },
     ],
   },
   {
@@ -39,9 +53,9 @@ export const RELEASES: Release[] = [
     theme: "ocean",
     art: "chart",
     features: [
-      { tag: "New", icon: "grid", title: "World, country by country", text: "US, China, Hong Kong, Japan, Korea, Taiwan, UK, Germany, France plus the dollar, US yield, crude, USD/INR and gold — weekly and daily RSI, and a Risk-on / Neutral / Risk-off verdict for India.", to: "/market-weather" },
-      { tag: "New", icon: "chart", title: "India and sectors", text: "Nifty, Bank Nifty, Midcap, Smallcap, VIX and market breadth, then every sector index by weekly RSI. Click any card for its chart.", to: "/market-weather" },
-      { tag: "New", icon: "bolt", title: "Top-down trading signals", text: "Every NSE stock whose daily RSI crossed above 60 — only when India is not Risk-off and its sector is not weak — graded A / B / C by World + India + Sector, with a stop. Stocks falling below RSI 40 show as EXIT.", to: "/market-weather" },
+      { tag: "New", icon: "grid", title: "World, country by country", text: "US, China, Hong Kong, Japan, Korea, Taiwan, UK, Germany, France plus the dollar, US yield, crude, USD/INR and gold — weekly and daily RSI, and a Risk-on / Neutral / Risk-off verdict for India.", to: "/top-down" },
+      { tag: "New", icon: "chart", title: "India and sectors", text: "Nifty, Bank Nifty, Midcap, Smallcap, VIX and market breadth, then every sector index by weekly RSI. Click any card for its chart.", to: "/top-down" },
+      { tag: "New", icon: "bolt", title: "Top-down trading signals", text: "Every NSE stock whose daily RSI crossed above 60 — only when India is not Risk-off and its sector is not weak — graded A / B / C by World + India + Sector, with a stop. Stocks falling below RSI 40 show as EXIT.", to: "/top-down" },
     ],
   },
   {

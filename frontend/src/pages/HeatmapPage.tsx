@@ -5,6 +5,7 @@ import { HeatmapIcon } from "../components/icons";
 import { useWeeklyReport } from "../context/WeeklyReportContext";
 import { type SectorStock } from "../services/weeklySectorsApi";
 import { StockLogo } from "../components/StockLogo";
+import { useLiveHeatmap } from "../hooks/useLiveHeatmap";
 
 /**
  * Heatmap (2026-11-22): every sector and its stocks in one coloured grid - green up, red down - for one day, one week
@@ -129,6 +130,21 @@ export function HeatmapPage() {
   const { openChart } = useChart();
   const hasDay = report?.benchmark.r1d !== undefined;
   const conf = PERIODS.find((p) => p.key === period) ?? PERIODS[1];
+  // Live (2026-12-20): off until switched on; 1 Day then follows Angel One's ticks (see useLiveHeatmap)
+  const [live, setLive] = useState(false);
+  const lh = useLiveHeatmap(live);
+  const liveOn = live && period === "r1d" && lh.status === "live";
+  type Sector = NonNullable<typeof report>["sectors"][number];
+  const stockVal = (st: SectorStock): number | null | undefined => {
+    const q = liveOn ? lh.quotes[st.symbol]?.[1] : undefined;
+    return q != null ? q : st[period];
+  };
+  // a sector's live 1 Day = the average day change of its stocks that have ticked (the index itself is not streamed)
+  const sectorVal = (sec: Sector): number | null | undefined => {
+    if (!liveOn) return sec[period];
+    const vs = sec.stocks.map((x) => lh.quotes[x.symbol]?.[1]).filter((v): v is number => v != null);
+    return vs.length ? Math.round((vs.reduce((a, b) => a + b, 0) / vs.length) * 100) / 100 : sec[period];
+  };
 
   // STRONG sectors always on top (2026-11-22, by the chosen period's return), then every other sector
   const groups = useMemo(() => {
@@ -136,7 +152,7 @@ export function HeatmapPage() {
     const val = (v: number | null | undefined) =>
       v === null || v === undefined ? -Infinity : v;
     const byReturn = (list: typeof report.sectors) =>
-      [...list].sort((a, b) => val(b[period]) - val(a[period]));
+      [...list].sort((a, b) => val(sectorVal(b)) - val(sectorVal(a)));
     const strong = byReturn(
       report.sectors.filter((s) => s.verdict === "STRONG"),
     );
@@ -151,7 +167,8 @@ export function HeatmapPage() {
       },
       { title: "Other sectors", note: "", list: others },
     ].filter((g) => g.list.length > 0);
-  }, [report, period, strongOnly]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, period, strongOnly, liveOn, lh.quotes]);
 
   // The stocks to look at first (2026-11-22: boxes at the bottom of the page in the Weekly action-list style, ★ in
   // the grid): the leaders of the STRONG sectors (beat their own sector over 1W and 1M, above the 50-day average) and
@@ -250,6 +267,22 @@ export function HeatmapPage() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={`hm-live${live ? " on" : ""}`}
+          aria-pressed={live}
+          onClick={() => { setLive((v) => !v); if (!live) setPeriod("r1d"); }}
+          title="Live 1 Day colours from Angel One while switched on (market hours only)"
+        >
+          <span className="hm-live-dot" aria-hidden="true" />
+          {!live ? "Live off" : lh.status === "live" ? "Live" : lh.status === "closed" ? "Market closed" : lh.status === "error" ? "Live unavailable" : "Connecting…"}
+        </button>
+        {live && (
+          <span className="hm-live-note">
+            {lh.status === "live" && lh.updatedAt ? `${Object.keys(lh.quotes).length} stocks · ${lh.updatedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}${period !== "r1d" ? " · live colours show on 1 Day" : ""}`
+              : lh.status === "closed" ? "Showing the last close" : lh.status === "connecting" ? "Subscribing on Angel One…" : ""}
+          </span>
+        )}
         <label className="hm-check">
           <input
             type="checkbox"
@@ -343,9 +376,10 @@ export function HeatmapPage() {
                     <header className="hm-sector-head">
                       <span className="hm-sector-name">{s.label}</span>
                       <span
-                        className={`hm-sector-ret ${colourClass(s[period], conf.steps)}`}
+                        className={`hm-sector-ret ${colourClass(sectorVal(s), conf.steps)}`}
+                        title={liveOn ? "Live: average day change of its stocks" : undefined}
                       >
-                        {pct(s[period])}
+                        {pct(sectorVal(s))}
                       </span>
                       {s.verdict !== "N/A" && (
                         <span
@@ -359,13 +393,13 @@ export function HeatmapPage() {
                       {[...s.stocks]
                         .sort(
                           (a, b) =>
-                            (b[period] ?? -Infinity) - (a[period] ?? -Infinity),
+                            (stockVal(b) ?? -Infinity) - (stockVal(a) ?? -Infinity),
                         )
                         .map((st) => (
                           <button
                             key={st.symbol}
                             type="button"
-                            className={`hm-tile ${colourClass(st[period], conf.steps)}${watchSet.has(st.symbol) ? " hm-tile-focus" : ""}`}
+                            className={`hm-tile ${colourClass(stockVal(st), conf.steps)}${watchSet.has(st.symbol) ? " hm-tile-focus" : ""}`}
                             onClick={() => showChart(st, s.label)}
                             title={`${st.name ?? st.symbol}${watchSet.has(st.symbol) ? " (stock to watch)" : ""}\n1D ${pct(st.r1d)} · 1W ${pct(st.r1w)} · 1M ${pct(st.r1m)}`}
                           >
@@ -376,7 +410,7 @@ export function HeatmapPage() {
                               <StockLogo symbol={st.symbol} />
                             </span>
                             <span className="hm-sym">{st.symbol}</span>
-                            <span className="hm-val">{pct(st[period])}</span>
+                            <span className="hm-val">{pct(stockVal(st))}</span>
                           </button>
                         ))}
                     </div>

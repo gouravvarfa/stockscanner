@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { fetchCandles, fetchTodayFill } from "./chartDatafeed";
 import { OHLCReadout } from "./OHLCReadout";
 import { IndicatorsMenu } from "./IndicatorsMenu";
-import type { ChartDataStatus, IndicatorSettings, Timeframe } from "./chartTypes";
+import { EOD_TIMEFRAMES, TIMEFRAMES, isEodOnly, type ChartDataStatus, type IndicatorSettings, type Timeframe } from "./chartTypes";
 import { useTradingViewChart } from "./useTradingViewChart";
 
 /**
@@ -13,16 +13,18 @@ import { useTradingViewChart } from "./useTradingViewChart";
  * volume is left out to give the price room. Same data as the main chart (end-of-day files, then the API).
  */
 
-const PANES: { tf: Timeframe; label: string }[] = [
-  { tf: "1D", label: "Daily" },
-  { tf: "1W", label: "Weekly" },
-  { tf: "1M", label: "Monthly" },
-];
+// the three panes open on daily / weekly / monthly; each can be switched to any timeframe (owner: "15 minute hai hourly
+// hai wah hmm choose kar sake") - an index from the end-of-day files ("@SPX") only has 1D / 1W / 1M
+const DEFAULT_TFS: Timeframe[] = ["1D", "1W", "1M"];
+const TF_NAME: Record<Timeframe, string> = { "1m": "1 min", "5m": "5 min", "15m": "15 min", "30m": "30 min", "1H": "1 hour", "4H": "4 hour", "1D": "Daily", "1W": "Weekly", "1M": "Monthly" };
 
 // bars in view when a pane opens: about 7 months of days, 3 years of weeks, every month
-const VISIBLE: Partial<Record<Timeframe, number>> = { "1D": 150, "1W": 156 };
+const VISIBLE: Partial<Record<Timeframe, number>> = { "1m": 150, "5m": 150, "15m": 150, "30m": 150, "1H": 150, "4H": 150, "1D": 150, "1W": 156 };
 
-function Pane({ symbol, title, tf, label, indicators }: { symbol: string; title: string; tf: Timeframe; label: string; indicators: IndicatorSettings }) {
+function Pane({ symbol, title, start, indicators }: { symbol: string; title: string; start: Timeframe; indicators: IndicatorSettings }) {
+  const [tf, setTf] = useState<Timeframe>(start);
+  const label = TF_NAME[tf];
+  const options = isEodOnly(symbol) ? EOD_TIMEFRAMES : TIMEFRAMES;
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ChartDataStatus>("loading");
   const { crosshair, setData, showLast, fitContent, rsiLatest, paneTops } = useTradingViewChart(containerRef, { indicators, chartType: "candles", timeframe: tf });
@@ -51,7 +53,11 @@ function Pane({ symbol, title, tf, label, indicators }: { symbol: string; title:
   return (
     <div className="mtf-pane">
       <div className="chart-legend-overlay">
-        <span className="chart-legend-title">{title} <span className="mtf-tf">{label}</span></span>
+        <span className="chart-legend-title">{title}
+          <select className="mtf-tf-select" value={tf} onChange={(e) => setTf(e.target.value as Timeframe)} aria-label="Timeframe of this chart">
+            {options.map((o) => <option key={o} value={o}>{TF_NAME[o]}</option>)}
+          </select>
+        </span>
         <OHLCReadout readout={crosshair} showVolume={false} />
       </div>
       {indicators.rsi && paneTops.rsi !== null && (
@@ -91,7 +97,7 @@ export function MultiTimeframeView({ symbol, title, indicators, onIndicators, on
     <div className="mtf-overlay" role="dialog" aria-label={`${title} daily, weekly and monthly`}>
       <div className="mtf-head">
         <strong>{title}</strong>
-        <span className="mtf-sub">Daily · Weekly · Monthly · scroll to zoom, drag to move</span>
+        <span className="mtf-sub">Three timeframes · pick each one from its menu · scroll to zoom, drag to move</span>
         <div className="mtf-actions">
           <IndicatorsMenu value={ind} onChange={(next) => onIndicators({ ...next, volume: indicators.volume })} />
           <button type="button" className="chart-toolbar-btn" onClick={onBack}>Single chart</button>
@@ -99,7 +105,7 @@ export function MultiTimeframeView({ symbol, title, indicators, onIndicators, on
         </div>
       </div>
       <div className="mtf-grid">
-        {PANES.map((p) => <Pane key={p.tf} symbol={symbol} title={title} tf={p.tf} label={p.label} indicators={ind} />)}
+        {DEFAULT_TFS.map((t, i) => <Pane key={`${symbol}-${i}`} symbol={symbol} title={title} start={t} indicators={ind} />)}
       </div>
     </div>,
     document.body,

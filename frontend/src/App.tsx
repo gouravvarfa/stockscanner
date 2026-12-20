@@ -121,6 +121,7 @@ export default function App() {
             <Route path="/top-bottom-scanner" element={<TopBottomScannerPage />} />
             <Route path="/sector-rotation" element={<SectorRotationPage />} />
             <Route path="/usd-inr" element={<UsdInrPage />} />
+            <Route path="/top-down" element={<MarketWeatherPage />} />
             <Route path="/market-weather" element={<MarketWeatherPage />} />
             <Route path="/stocks" element={<StockScanner />} />
             <Route path="/breakout-15" element={<Breakout15Page />} />

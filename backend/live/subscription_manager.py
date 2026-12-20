@@ -66,3 +66,7 @@ class SubscriptionManager:
 
     def subscribed_symbols(self) -> list[str]:
         return list(self._refcounts.keys())
+
+    def count(self, symbol: str) -> int:
+        """How many references currently hold `symbol`."""
+        return self._refcounts.get(symbol, 0)

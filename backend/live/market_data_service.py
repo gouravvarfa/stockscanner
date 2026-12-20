@@ -82,6 +82,11 @@ class MarketDataService:
         self._listeners: list[TickListener] = []
         self._run_task: asyncio.Task | None = None
         self._stopped = asyncio.Event()
+        # live Heatmap (2026-12-20): last price + previous close per symbol, and bulk subscribe / unsubscribe
+        self._quotes: dict[str, tuple[float, float | None]] = {}
+        self._batching = False
+        self._premapped: dict[str, object] = {}
+        self._bulk_refs: dict[str, int] = {}  # references held by acquire_many (the Heatmap) per symbol
 
         self.subscriptions = SubscriptionManager(
             on_first_subscribe=self._subscribe_symbol, on_last_unsubscribe=self._unsubscribe_symbol,
@@ -118,8 +123,71 @@ class MarketDataService:
 
     # ---- subscription callbacks (invoked by SubscriptionManager) ------
 
+    def quotes(self, symbols: list[str] | None = None) -> dict[str, tuple[float, float | None]]:
+        """symbol -> (last price, previous close) for every subscribed symbol that has ticked."""
+        if symbols is None:
+            return dict(self._quotes)
+        return {s: self._quotes[s] for s in symbols if s in self._quotes}
+
+    async def acquire_many(self, symbols: list[str]) -> None:
+        """One reference on each symbol (the live Heatmap's ~660 stocks): tokens resolved in one scrip-master pass and
+        sent to Angel One in a few bulk messages, not one per stock."""
+        before = set(self._symbols_by_token)
+        self._premapped = dict(await self._angelone.resolve_equities(symbols))
+        self._batching = True
+        try:
+            for s in symbols:
+                await self.subscriptions.acquire(s)
+                self._bulk_refs[s] = self._bulk_refs.get(s, 0) + 1
+        finally:
+            self._batching = False
+            self._premapped = {}
+        new = [i for t, i in self._symbols_by_token.items() if t not in before]
+        await self._send_bulk(new, subscribe=True)
+
+    async def release_many(self, symbols: list[str]) -> None:
+        want = set(symbols)
+        gone = [i for i in self._symbols_by_token.values() if i.symbol in want]
+        self._batching = True
+        try:
+            for s in symbols:
+                await self.subscriptions.release(s)
+                left = self._bulk_refs.get(s, 0) - 1
+                if left > 0:
+                    self._bulk_refs[s] = left
+                else:
+                    self._bulk_refs.pop(s, None)
+        finally:
+            self._batching = False
+        dropped = [i for i in gone if i.token not in self._symbols_by_token]
+        if self._state == "CONNECTED":
+            await self._send_bulk(dropped, subscribe=False)
+        if not self._symbols_by_token:
+            await self.stop()
+
+    async def _send_bulk(self, infos: list[_SymbolInfo], subscribe: bool) -> None:
+        if self._state != "CONNECTED" or not infos:
+            return  # not connected yet: _restore_subscriptions sends every token on connect
+        by_exchange: dict[int, list[str]] = {}
+        for info in infos:
+            ex = EXCHANGE_TYPE_BY_EXCH_SEG.get(info.exch_seg)
+            if ex is not None:
+                by_exchange.setdefault(ex, []).append(info.token)
+        for ex, tokens in by_exchange.items():
+            for i in range(0, len(tokens), 200):
+                try:
+                    if subscribe:
+                        await self._transport.subscribe(ex, tokens[i:i + 200])
+                    else:
+                        await self._transport.unsubscribe(ex, tokens[i:i + 200])
+                except Exception:
+                    logger.exception("Live bulk %s failed for %d tokens.", "subscribe" if subscribe else "unsubscribe", len(tokens[i:i + 200]))
+
     async def _subscribe_symbol(self, symbol: str) -> None:
-        match = await self._angelone.resolve_equity(symbol)
+        if self._batching:  # bulk (Heatmap): only the one-pass lookup - a symbol it missed is skipped, never rescanned
+            match = self._premapped.get(symbol)
+        else:
+            match = await self._angelone.resolve_equity(symbol)
         if match is None:
             logger.warning("Live subscribe: %s has no Angel One equity listing — skipped, not fatal.", symbol)
             return
@@ -129,7 +197,7 @@ class MarketDataService:
             return
         self._symbols_by_token[match.token] = _SymbolInfo(symbol=symbol, token=match.token, exch_seg=match.exch_seg)
         await self._ensure_running()
-        if self._state == "CONNECTED":
+        if self._state == "CONNECTED" and not self._batching:
             try:
                 await self._transport.subscribe(exchange_type, [match.token])
             except Exception:
@@ -141,6 +209,9 @@ class MarketDataService:
             return
         token, info = entry
         del self._symbols_by_token[token]
+        self._quotes.pop(symbol, None)
+        if self._batching:
+            return  # release_many sends one bulk unsubscribe and stops the connection when nothing is left
         exchange_type = EXCHANGE_TYPE_BY_EXCH_SEG.get(info.exch_seg)
         if self._state == "CONNECTED" and exchange_type is not None:
             try:
@@ -226,6 +297,9 @@ class MarketDataService:
             return  # a tick for a token we've since unsubscribed — harmless, drop it
         try:
             self._last_tick_at = tick.exchange_timestamp
+            self._quotes[info.symbol] = (tick.ltp, tick.prev_close)
+            if self.subscriptions.count(info.symbol) <= self._bulk_refs.get(info.symbol, 0):
+                return  # only the Heatmap wants it: the price is enough, no candles to build or charts to tell
             candles = info.candles.on_tick(tick.exchange_timestamp, tick.ltp, tick.day_volume)
             payload = {tf: c.as_dict() for tf, c in candles.items()}
             for listener in list(self._listeners):

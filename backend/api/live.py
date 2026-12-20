@@ -70,3 +70,73 @@ async def stream_symbol(symbol: str) -> StreamingResponse:
             await service.subscriptions.release(symbol)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+# ---- live Heatmap (2026-12-20, owner: "heatmap automatically or live chale ... subscribe hokar ... jab hmm onn kare
+# bus tab on ho") -------------------------------------------------------------------------------------------------
+# One SSE connection = one reference on every Heatmap stock for as long as the page has Live switched on; switching it
+# off (or closing the page) drops the connection and with it the subscriptions. Every HEATMAP_EVERY seconds the stream
+# sends the day change of each stock whose price moved since the last message.
+HEATMAP_EVERY = 2.0
+HEATMAP_MAX = 900  # Angel One allows 1000 tokens on one connection; charts opened alongside need a few
+_WEEKLY_URL = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/weekly.json"
+_heatmap_syms: dict = {"at": 0.0, "list": []}
+
+
+async def heatmap_symbols() -> list[str]:
+    """The Heatmap's stocks: every sector member of the evening Weekly Sectors report (read from GitHub, kept 30 min)."""
+    import time
+
+    import httpx
+
+    if _heatmap_syms["list"] and time.time() - _heatmap_syms["at"] < 1800:
+        return _heatmap_syms["list"]
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            data = (await client.get(_WEEKLY_URL)).json()
+        syms = sorted({st["symbol"] for sec in data.get("sectors", []) for st in sec.get("stocks", [])})
+    except Exception:  # noqa: BLE001
+        return _heatmap_syms["list"]
+    _heatmap_syms.update(at=time.time(), list=syms[:HEATMAP_MAX])
+    return _heatmap_syms["list"]
+
+
+@router.get("/heatmap")
+async def stream_heatmap() -> StreamingResponse:
+    from backend.live import market_hours
+
+    service = get_live_market_data_service()
+
+    def msg(event: str, payload: dict) -> str:
+        return f"event: {event}\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
+
+    async def event_generator():
+        state = market_hours.market_state()
+        if state != "MARKET_OPEN":
+            yield msg("status", {"market": state})  # nothing to subscribe to: the page keeps the closing values
+            return
+        symbols = await heatmap_symbols()
+        if not symbols:
+            yield msg("status", {"market": state, "error": "stock list unavailable"})
+            return
+        await service.acquire_many(symbols)
+        sent: dict[str, float] = {}
+        try:
+            yield msg("status", {"market": state, "symbols": len(symbols), "connection": service.connection_state})
+            while True:
+                await asyncio.sleep(HEATMAP_EVERY)
+                changed = {}
+                for sym, (ltp, prev) in service.quotes(symbols).items():
+                    if sent.get(sym) == ltp:
+                        continue
+                    sent[sym] = ltp
+                    changed[sym] = [ltp, round((ltp / prev - 1) * 100, 2) if prev else None]
+                if changed:
+                    yield msg("quotes", {"q": changed})
+                if market_hours.market_state() != "MARKET_OPEN":
+                    yield msg("status", {"market": market_hours.market_state()})
+                    return
+        finally:
+            await service.release_many(symbols)
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
