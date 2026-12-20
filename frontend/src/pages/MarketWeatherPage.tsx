@@ -40,8 +40,10 @@ type Market = {
 };
 type LeadCheck = "rs" | "rsi_m" | "rsi_w" | "rsi_d" | "near_high" | "above_low";
 type Leader = { symbol: string; close: number; r3m: number; r6m: number; r12m: number; rsi: Rsi; from_high: number | null; above_low: number | null;
-  sector: string | null; turnover_cr: number; rs: number; checks: Record<LeadCheck, boolean>; passed: number; stage: number | null };
-type Leaders = { rows: Leader[]; universe: number; sectors?: string[]; stages: Record<string, number>; leaders: number; rules: { rs: number; from_high: number; above_low: number } };
+  sector: string | null; turnover_cr: number; rs: number; checks: Record<LeadCheck, boolean>; passed: number; stage: number | null;
+  groups?: Partial<Record<LeadGroup, string>> };
+type LeadGroup = "strong" | "leading";
+type Leaders = { rows: Leader[]; universe: number; sectors?: Record<LeadGroup, string[]> | string[]; stages: Record<string, number>; leaders: number | Record<LeadGroup, number>; rules: { rs: number; from_high: number; above_low: number } };
 type LevelKey = "world" | "india" | "sectors" | "stocks";
 type FlowSum = { day: number | null; week: number | null; month: number | null; year: number | null };
 type Flows = {
@@ -90,13 +92,13 @@ const ISO: Record<string, string> = { SPX: "US", NDX: "US", DJI: "US", SHCOMP: "
 
 // macro drivers: one line-icon set in a tinted tile instead of emoji (owner: "macro ke logo ko ache karo", "proffesional")
 const MACRO: Record<string, { c: string; d: ReactNode }> = {
-  DXY: { c: "#15803d", d: <><circle cx="12" cy="12" r="8.5" /><path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2 0 2.8 5.4 1.5 5.4 4.3 0 1.2-1.2 2.1-2.8 2.1-1.2 0-2.3-.6-2.8-1.5M12 6.2v1.6M12 16.2v1.6" /></> },
+  DXY: { c: "#16a34a", d: <><circle cx="12" cy="12" r="8.5" /><path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2 0 2.8 5.4 1.5 5.4 4.3 0 1.2-1.2 2.1-2.8 2.1-1.2 0-2.3-.6-2.8-1.5M12 6.2v1.6M12 16.2v1.6" /></> },
   US10Y: { c: "#2563eb", d: <><path d="M4 19h16" /><path d="M5 15.5l4-4 3 2.5 6.5-7" /><path d="M14.5 7h4v4" /></> },
-  CRUDE: { c: "#334155", d: <><path d="M12 3.5c3 3.8 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6.2 5.5-10z" /><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.4" /></> },
-  USDINR: { c: "#0e7490", d: <><path d="M7 5.5h10M7 9.5h10M9.5 5.5c3.6 0 5 1.6 5 4s-1.9 4-5 4H8l7 5.5" /></> },
-  GOLD: { c: "#b45309", d: <><path d="M3.5 18.5l2.2-6h12.6l2.2 6z" /><path d="M8 12.5l1.4-5h5.2l1.4 5" /></> },
-  SILVER: { c: "#64748b", d: <><path d="M3.5 18.5l2.2-6h12.6l2.2 6z" /><path d="M8 12.5l1.4-5h5.2l1.4 5" /></> },
-  BTC: { c: "#c2410c", d: <><circle cx="12" cy="12" r="8.5" /><path d="M9.5 7.5v9M9.5 7.5h3.3a2 2 0 0 1 0 4.2H9.5M9.5 11.7h3.8a2.2 2.2 0 0 1 0 4.8H9.5M11 6v1.5M11 16.5V18M13 6v1.5M13 16.5V18" /></> },
+  CRUDE: { c: "#1f2937", d: <><path d="M12 3.5c3 3.8 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6.2 5.5-10z" /><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.4" /></> },
+  USDINR: { c: "#0891b2", d: <><path d="M7 5.5h10M7 9.5h10M9.5 5.5c3.6 0 5 1.6 5 4s-1.9 4-5 4H8l7 5.5" /></> },
+  GOLD: { c: "#d97706", d: <><path d="M3.5 18.5l2.2-6h12.6l2.2 6z" /><path d="M8 12.5l1.4-5h5.2l1.4 5" /></> },
+  SILVER: { c: "#7c8aa0", d: <><path d="M3.5 18.5l2.2-6h12.6l2.2 6z" /><path d="M8 12.5l1.4-5h5.2l1.4 5" /></> },
+  BTC: { c: "#f7931a", d: <><circle cx="12" cy="12" r="8.5" /><path d="M9.5 7.5v9M9.5 7.5h3.3a2 2 0 0 1 0 4.2H9.5M9.5 11.7h3.8a2.2 2.2 0 0 1 0 4.8H9.5M11 6v1.5M11 16.5V18M13 6v1.5M13 16.5V18" /></> },
 };
 
 function Flag({ k, emoji }: { k: string; emoji?: string }) {
@@ -372,24 +374,42 @@ const STAGE_NAME: Record<number, string> = { 1: "Stage 1 · base", 2: "Stage 2 �
 /** Leaders (owner: Minervini / O'Neil leaders, "apne ko rsi ke based par karna hai or percentage"): RS rating 1-99 from
  *  % returns, then RSI and % checks in place of moving averages. */
 function LeadersSection({ L, onStock }: { L: Leaders; onStock: (r: Leader) => void }) {
+  const [group, setGroup] = useState<LeadGroup>("strong");
   const [tab, setTab] = useState<"6" | "5">("6");
   const [all, setAll] = useState(false);
-  const full = L.rows.filter((r) => r.passed === 6);
-  const near = L.rows.filter((r) => r.passed === 5);
+  const grouped = Array.isArray(L.sectors) || !L.sectors ? null : L.sectors;
+  const inGroup = L.rows.filter((r) => !grouped || r.groups?.[group]);
+  const full = inGroup.filter((r) => r.passed === 6);
+  const near = inGroup.filter((r) => r.passed === 5);
   const list = tab === "6" ? full : near;
   const shown = all ? list : list.slice(0, 25);
+  const secName = (r: Leader) => (grouped ? r.groups?.[group] : r.sector) ?? "—";
+  const GROUP_TEXT: Record<LeadGroup, ReactNode> = {
+    strong: <>Stocks of <b>strong</b> sectors — weekly RSI 60+</>,
+    leading: <>Stocks of <b>Leading</b> sectors — Sector Rotation's leading quadrant</>,
+  };
   const CHECK: [LeadCheck, string][] = [["rs", `RS ${L.rules.rs}+`], ["rsi_m", "M-RSI 60+"], ["rsi_w", "W-RSI 60+"], ["rsi_d", "D-RSI 50+"], ["near_high", `≤${L.rules.from_high}% off high`], ["above_low", `${L.rules.above_low}%+ above low`]];
   return (
     <section className="card" id="td-leaders">
       <div className="mw-head">
         <h2><span className="mw-step-n">4</span>Leaders · RS rating</h2>
-        <div className="aw-seg mw-seg" role="tablist" aria-label="Leaders">
-          {([["6", `Leaders 6/6 (${full.length})`], ["5", `Almost 5/6 (${near.length})`]] as const).map(([k, l]) => (
+        {grouped && (
+          <div className="aw-seg mw-seg" role="tablist" aria-label="Sector group">
+            {([["strong", "Strong sectors"], ["leading", "Leading sectors"]] as const).map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={group === k} className={group === k ? "active" : ""} onClick={() => { setGroup(k); setAll(false); }}>
+                {l} ({L.rows.filter((r) => r.groups?.[k] && r.passed === 6).length})</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="ld-bar">
+        <p className="ld-secs">{grouped ? <>{GROUP_TEXT[group]}: {grouped[group].length ? grouped[group].join(", ") : "none today"}</> : <>Strong and leading sectors: {(L.sectors as string[] | undefined)?.join(", ")}</>}</p>
+        <div className="aw-seg mw-seg" role="tablist" aria-label="Checks passed">
+          {([["6", `All 6 checks (${full.length})`], ["5", `5 of 6 (${near.length})`]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => { setTab(k); setAll(false); }}>{l}</button>
           ))}
         </div>
       </div>
-      <p className="ld-secs">Only stocks of sectors that are <b>strong</b> (weekly RSI 60+) and <b>Leading</b>: {L.sectors?.length ? L.sectors.join(", ") : "none today"}</p>
       <p className="muted small mw-foot"><b>RS rating</b> ranks all {L.universe} liquid stocks 1–99 by their % gain (last 3 months counted twice, plus 6, 9 and 12 months) — 99 beat everyone.
         A leader passes all six: {CHECK.map(([, l]) => l).join(" · ")}.
         Stages by RSI: {[1, 2, 3, 4].map((k) => `${STAGE_NAME[k].split(" · ")[1]} ${L.stages[String(k)] ?? 0}`).join(" · ")}.</p>
@@ -400,7 +420,7 @@ function LeadersSection({ L, onStock }: { L: Leaders; onStock: (r: Leader) => vo
             <button key={r.symbol} type="button" className="ld-row" role="row" onClick={() => onStock(r)} title="Open the chart">
               <span className="ld-stock">
                 <span className="logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span><b>{r.symbol}</b></span>
-                <small>{r.sector ?? "—"}{r.stage ? ` · ${STAGE_NAME[r.stage]}` : ""}</small>
+                <small>{secName(r)}{r.stage ? ` · ${STAGE_NAME[r.stage]}` : ""}</small>
               </span>
               <span className="ld-rs"><b>{r.rs}</b><span className="ld-rsbar"><i style={{ width: `${r.rs}%` }} /></span></span>
               <span className="mw-dd-rsis">{(["d", "w", "m"] as const).map((k) => <span key={k} className={`mw-dd-r mw-z-${zone(r.rsi[k])}`}>{num(r.rsi[k])}</span>)}</span>
@@ -486,7 +506,7 @@ export function MarketWeatherPage() {
       sub: <>{sStrong.length > 0 && <>Lead: {names(sStrong.slice(0, 3), (r) => r.label)}</>}{sStrong.length > 0 && sWeak.length > 0 && " · "}{sWeak.length > 0 && <>Avoid: {names(sWeak.slice(-3), (r) => r.label)}</>}</> },
     { n: 4, key: "stocks", view: "Microscopic view", level: "Stocks", tone: kTone, target: "td-stocks",
       say: `${buys.length} BUY signals, ${exits.length} EXIT${counts.A === 0 ? " — no A-grade buy yet" : ""}.`,
-      sub: <>Best A {counts.A} · Good B {counts.B} · C {buys.length - counts.A - counts.B}{market.leaders && <> · <b>{market.leaders.leaders}</b> leaders in strong, leading sectors</>}</> },
+      sub: <>Best A {counts.A} · Good B {counts.B} · C {buys.length - counts.A - counts.B}{market.leaders && <> · leaders: <b>{typeof market.leaders.leaders === "number" ? market.leaders.leaders : market.leaders.leaders.strong}</b> in strong sectors{typeof market.leaders.leaders === "number" ? "" : <>, <b>{market.leaders.leaders.leading}</b> in leading</>}</>}</> },
   ];
   const plan: { tone: Tone; text: string } =
     iTone === "bad" ? { tone: "bad", text: "India is weak — no new buys; protect open trades and follow the EXIT list." }

@@ -3681,7 +3681,11 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   .ld-hide { display: none; }
   .ld-rsbar { display: none; }
 }
-.ld-secs { margin: 0 0 6px; padding: 8px 12px; border-radius: 8px; background: var(--success-soft); font-size: 13px; color: var(--text-primary); }
+.ld-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.ld-bar .ld-secs { flex: 1; min-width: 260px; }
+.ld-secs { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--success-soft); font-size: 13px; color: var(--text-primary); }
 .ld-secs b { font-weight: 600; color: var(--success); }
-.mw-macro-ic { width: 22px; height: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px;
-  color: var(--mc); background: color-mix(in srgb, var(--mc) 13%, var(--bg-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 22%, transparent); }
+.mw-macro-ic { width: 26px; height: 26px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;
+  color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--mc) 72%, #fff), var(--mc));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--mc) 35%, transparent); }
+.mw-macro-ic svg { width: 16px; height: 16px; stroke-width: 2.1; }

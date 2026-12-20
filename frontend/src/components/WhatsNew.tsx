@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20.9",
+    date: "20 Dec 2026",
+    title: "Leaders by strong and by leading sectors",
+    subtitle: "The Leaders list now has two tabs — stocks of strong sectors and stocks of leading sectors — and the macro cards wear proper colour icons.",
+    theme: "slate",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "grid", title: "Strong sectors · Leading sectors", text: "Pick Strong sectors (weekly RSI 60+, banks included) or Leading sectors (Sector Rotation's leading quadrant, FMCG and chemicals included); each shows its own leaders and sectors.", to: "/top-down" },
+      { tag: "Improved", icon: "spark", title: "Colour icons for macro", text: "Dollar, US yield, crude, rupee, gold, silver and bitcoin now have their own colour icons instead of emoji.", to: "/top-down" },
+    ],
+  },
+  {
     id: "2026-12-20.8",
     date: "20 Dec 2026",
     title: "Leaders of the strongest sectors",

@@ -601,16 +601,23 @@ def build(out: Path, root: Path, store: dict[str, pd.DataFrame], client: httpx.C
         r["beating"] = sum(1 for m in ms if (m["rs"] or 0) > 0)
     signals = stock_signals(store, members,
                             {r["key"]: (r["label"], r["rsi"]["w"]) for r in sectors}, w_v, i_v)
-    # leaders only from sectors that are both strong (weekly RSI 60+) and Leading in Sector Rotation
-    lead_secs = {r["key"]: (r["label"], r["rsi"]["w"] or 0) for r in sectors
-                 if (r["rsi"]["w"] or 0) >= STRONG and (r.get("quadrant") or "").lower() == "leading"}
-    sector_of = {}
-    for sym, ms in members.items():  # the stock's strongest such sector
-        best = max((lead_secs[m["key"]] for m in ms if m.get("key") in lead_secs), key=lambda t: t[1], default=None)
-        if best:
-            sector_of[sym] = best[0]
-    lead = leaders(store, sector_of, only=set(sector_of))
-    lead["sectors"] = [v[0] for v in sorted(lead_secs.values(), key=lambda t: -t[1])]
+    # leaders from strong sectors (weekly RSI 60+) and from Leading sectors (Sector Rotation), shown as two lists
+    # (owner, 20 Dec 2026: "strong or leading sector ke alag se karo")
+    groups = {
+        "strong": {r["key"]: (r["label"], r["rsi"]["w"] or 0) for r in sectors if (r["rsi"]["w"] or 0) >= STRONG},
+        "leading": {r["key"]: (r["label"], r["rsi"]["w"] or 0) for r in sectors if (r.get("quadrant") or "").lower() == "leading"},
+    }
+    tags: dict[str, dict[str, str]] = {}
+    for sym, ms in members.items():  # in each group, the stock's strongest sector
+        for g, secs in groups.items():
+            best = max((secs[m["key"]] for m in ms if m.get("key") in secs), key=lambda t: t[1], default=None)
+            if best:
+                tags.setdefault(sym, {})[g] = best[0]
+    lead = leaders(store, {sym: t.get("strong") or t.get("leading") for sym, t in tags.items()}, only=set(tags))
+    for row in lead["rows"]:
+        row["groups"] = tags.get(row["symbol"], {})
+    lead["leaders"] = {g: sum(1 for r in lead["rows"] if r["passed"] == len(LEAD_CHECKS) and g in r["groups"]) for g in groups}
+    lead["sectors"] = {g: [v[0] for v in sorted(secs.values(), key=lambda t: -t[1])] for g, secs in groups.items()}
     for row in signals["buy"] + signals["exit"]:
         row["rs"] = lead["ratings"].get(row["symbol"])
     nifty_df = india_dfs.get("NIFTY", (None, False))[0]
