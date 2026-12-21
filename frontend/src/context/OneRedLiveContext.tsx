@@ -1,0 +1,125 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+
+const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
+const ENABLED_KEY = "oneRedLiveAlerts";
+
+export type OneRedTrigger = {
+  key: string; symbol: string; tf: string; entry: number; stop: number; ltp: number; at: string;
+  red_date?: string; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean; sector?: string | null;
+};
+export type OneRedLiveStatus = "off" | "connecting" | "live" | "closed" | "error";
+
+type Value = {
+  enabled: boolean;
+  setEnabled: (on: boolean) => void;
+  status: OneRedLiveStatus;
+  setups: number;
+  /** symbol -> last price, for the stocks of the One Red list */
+  quotes: Record<string, number>;
+  /** "SYMBOL:tf" -> the trigger, everything seen today */
+  triggers: Record<string, OneRedTrigger>;
+  /** triggers that arrived while this page was open, newest last - the popups */
+  alerts: OneRedTrigger[];
+  dismiss: (key: string) => void;
+};
+
+const OneRedLiveContext = createContext<Value | null>(null);
+
+function readEnabled(): boolean {
+  try {
+    return localStorage.getItem(ENABLED_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Live One Red entry alerts (2026-12-21, owner: "Entry ka trigger ... zaroor live hona chahiye ... alret tayar karo ...
+ * pop up bhi scanner me"). App-wide, so the popup comes on any page: in market hours one SSE connection to
+ * /api/live/one-red, which watches the evening list's waiting setups on Angel One's WebSocket and sends a trigger the
+ * moment a price reaches the entry (red high + 5 paise). Switched off on the One Red page, it closes the connection and
+ * the server drops the subscriptions. Outside market hours the server says so and the connection is closed here.
+ */
+export function OneRedLiveProvider({ children }: { children: ReactNode }) {
+  const [enabled, setEnabledState] = useState(readEnabled);
+  const [status, setStatus] = useState<OneRedLiveStatus>("off");
+  const [setups, setSetups] = useState(0);
+  const [quotes, setQuotes] = useState<Record<string, number>>({});
+  const [triggers, setTriggers] = useState<Record<string, OneRedTrigger>>({});
+  const [alerts, setAlerts] = useState<OneRedTrigger[]>([]);
+
+  const setEnabled = useCallback((on: boolean) => {
+    setEnabledState(on);
+    try {
+      localStorage.setItem(ENABLED_KEY, on ? "on" : "off");
+    } catch {
+      /* storage blocked: the switch still works for this visit */
+    }
+  }, []);
+  const dismiss = useCallback((key: string) => setAlerts((cur) => cur.filter((a) => a.key !== key)), []);
+
+  useEffect(() => {
+    if (!enabled) {
+      setStatus("off");
+      setQuotes({});
+      setAlerts([]);
+      return;
+    }
+    setStatus("connecting");
+    const source = new EventSource(`${API_BASE}/api/live/one-red`);
+    source.addEventListener("status", (event) => {
+      try {
+        const s = JSON.parse((event as MessageEvent).data) as { market: string; error?: string; setups?: number };
+        if (s.market !== "MARKET_OPEN") {
+          setStatus("closed");
+          source.close();
+        } else if (s.error) {
+          setStatus("error");
+          source.close();
+        } else {
+          setSetups(s.setups ?? 0);
+          setStatus("live");
+        }
+      } catch {
+        /* a bad status message never breaks the app */
+      }
+    });
+    source.addEventListener("quotes", (event) => {
+      try {
+        const { q } = JSON.parse((event as MessageEvent).data) as { q: Record<string, number> };
+        setQuotes((cur) => ({ ...cur, ...q }));
+        setStatus("live");
+      } catch {
+        /* skip a bad packet */
+      }
+    });
+    source.addEventListener("triggers", (event) => {
+      try {
+        const { t, earlier } = JSON.parse((event as MessageEvent).data) as { t: OneRedTrigger[]; earlier?: boolean };
+        setTriggers((cur) => {
+          const next = { ...cur };
+          for (const x of t) next[x.key] = x;
+          return next;
+        });
+        // the ones from before this page opened are marked in the list, without a popup each
+        if (!earlier) setAlerts((cur) => [...cur.filter((a) => !t.some((x) => x.key === a.key)), ...t].slice(-6));
+      } catch {
+        /* skip a bad packet */
+      }
+    });
+    source.onerror = () => setStatus((cur) => (cur === "closed" || cur === "error" ? cur : "connecting"));
+    return () => source.close();
+  }, [enabled]);
+
+  return (
+    <OneRedLiveContext.Provider value={{ enabled, setEnabled, status, setups, quotes, triggers, alerts, dismiss }}>
+      {children}
+    </OneRedLiveContext.Provider>
+  );
+}
+
+export function useOneRedLive(): Value {
+  const v = useContext(OneRedLiveContext);
+  if (!v) throw new Error("useOneRedLive must be used inside OneRedLiveProvider");
+  return v;
+}

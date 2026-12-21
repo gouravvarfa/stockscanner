@@ -4,6 +4,7 @@ import { useChart } from "../../chart/ChartContext";
 import { StockLogo } from "../../components/StockLogo";
 import type { ChartSignalContext } from "../../chart/chartTypes";
 import { NSE_HOLIDAYS, istToday } from "../../data/nseHolidays";
+import { useOneRedLive } from "../../context/OneRedLiveContext";
 
 /**
  * One Red scanner (owner, 19 Dec 2026: "scanner me one red lao jaise ki bhot acha badi rally chal rahi ho or fir one
@@ -167,6 +168,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           A big rally of {data.rules.min_greens} or more green candles in a row, then the first red candle. Buy above the red high, stop at the
           red low. Stocks trading at least ₹{data.rules.min_turnover_cr} crore a day. Filters are at the bottom of the page.
         </p>
+        <LiveAlertsBar />
         <div className="or-tabs-row">
           <div className="aw-seg or-market or-tf" role="tablist" aria-label="Timeframe">
             {(["1d", "1w", "1M"] as const).map((k) => (
@@ -309,7 +311,31 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   );
 }
 
+/** Live entry alerts for the list (2026-12-21, owner: "Entry ka trigger ... live ... alret tayar karo"): the switch,
+ * what the stream is doing, and the browser's desktop-notification permission. */
+function LiveAlertsBar() {
+  const live = useOneRedLive();
+  const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  const text = !live.enabled ? "Off — no popups"
+    : live.status === "live" ? `Watching ${live.setups} setups — a popup comes the moment a price crosses its entry`
+    : live.status === "closed" ? "Market closed — alerts start at 9:15 on the next trading day"
+    : live.status === "error" ? "The One Red list could not be loaded for live alerts"
+    : "Connecting…";
+  return (
+    <div className="or-live-bar">
+      <button type="button" className={`ors-chip${live.enabled ? " on" : ""}`} aria-pressed={live.enabled} onClick={() => live.setEnabled(!live.enabled)}>
+        <span className="ors-check" aria-hidden="true">{live.enabled ? "✓" : ""}</span>Live entry alerts
+      </button>
+      <span className={`or-live-state or-live-${live.enabled ? live.status : "off"}`}><span className="or-live-dot" aria-hidden="true" />{text}</span>
+      {live.enabled && perm === "default" && (
+        <button type="button" className="ors-link" onClick={() => void Notification.requestPermission().then(setPerm)}>Allow desktop notifications</button>
+      )}
+    </div>
+  );
+}
+
 function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onBacktest: (symbol: string) => void; onChart: (r: Signal) => void; empty: string }) {
+  const live = useOneRedLive();
   return (
     <div className="table-wrap">
       <table>
@@ -333,11 +359,19 @@ function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onB
                 </div>
               </td>
               <td><span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
-                {r.status === "waiting" && <div className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</div>}</td>
+                {r.status === "waiting" && <div className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</div>}
+                {live.triggers[`${r.symbol}:${r.tf ?? "1d"}`] && r.status !== "triggered" && (
+                  <div><span className="or-live-hit" title="Price reached the entry today (live)">Triggered {live.triggers[`${r.symbol}:${r.tf ?? "1d"}`].at.slice(0, 5)}</span></div>
+                )}</td>
               <td>{redLabel(r)}<div className="muted small">H {price(r.red[1])} · L {price(r.red[2])}</div></td>
               <td className="num-cell">{r.greens}</td>
               <td className="num-cell">+{r.rally_pct}%<div className="muted small">from {day(r.rally_from)}</div></td>
-              <td className="num-cell"><b>{price(r.entry)}</b></td>
+              <td className="num-cell"><b>{price(r.entry)}</b>
+                {r.status !== "triggered" && live.quotes[r.symbol] != null && (
+                  <div className={`small ${live.quotes[r.symbol] >= r.entry ? "or-live-up" : "muted"}`} title="Live price">
+                    Live {price(live.quotes[r.symbol])}{live.quotes[r.symbol] < r.entry ? ` · ${((r.entry / live.quotes[r.symbol] - 1) * 100).toFixed(1)}% away` : ""}
+                  </div>
+                )}</td>
               <td className="num-cell">{price(r.stop)}</td>
               <td className="num-cell">{r.risk_pct.toFixed(1)}%</td>
               <td className="num-cell">{r.rsi_at_red == null ? "—" : r.rsi_at_red.toFixed(0)}</td>

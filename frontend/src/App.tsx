@@ -6,6 +6,8 @@ import { useChart } from "./chart/ChartContext";
 import { ActiveScansPanel } from "./components/ActiveScansPanel";
 import { PositionCalc } from "./components/PositionCalc";
 import { WhatsNew } from "./components/WhatsNew";
+import { OneRedAlerts } from "./components/OneRedAlerts";
+import { OneRedLiveProvider } from "./context/OneRedLiveContext";
 import { NAV_ITEMS } from "./components/Sidebar";
 
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
@@ -93,6 +95,7 @@ export default function App() {
   }, [location.pathname]);
 
   return (
+    <OneRedLiveProvider>
     <div className="app-shell">
       {updating && <div className="update-toast" role="status">Updating to the new version…</div>}
       <WhatsNew hold={updating} />
@@ -150,6 +153,8 @@ export default function App() {
       <ActiveScansPanel />
       <PositionCalc />
       <BottomNav />
+      <OneRedAlerts />
     </div>
+    </OneRedLiveProvider>
   );
 }

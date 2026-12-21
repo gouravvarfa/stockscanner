@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.1",
+    date: "21 Dec 2026",
+    title: "One Red entry alerts, live",
+    subtitle: "In market hours the moment a One Red stock trades above its red candle's high, a popup tells you — on any page.",
+    theme: "forest",
+    art: "power",
+    features: [
+      { tag: "New", icon: "bell", title: "Popup the moment it triggers", text: "Every waiting One Red setup from the evening list is watched live. When the price reaches the entry (red high + 5 paise) a card comes up with the price, the stop and a chime — open the chart from it in one click.", to: "/one-red" },
+      { tag: "New", icon: "bolt", title: "Live prices in the One Red list", text: "New and Waiting rows show the live price and how far it is from the entry; a setup that triggered today is marked with its time.", to: "/one-red" },
+      { tag: "New", icon: "spark", title: "Desktop notifications, your choice", text: "Allow desktop notifications on the One Red page to get the alert even when the tab is in the background. Live entry alerts can be switched off there too.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-20.11",
     date: "20 Dec 2026",
     title: "Faster, smoother charts",

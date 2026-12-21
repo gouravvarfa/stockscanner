@@ -1,0 +1,113 @@
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { useChart } from "../chart/ChartContext";
+import { useOneRedLive, type OneRedTrigger } from "../context/OneRedLiveContext";
+
+const TF_LABEL: Record<string, string> = { "1d": "Daily", "1w": "Weekly", "1M": "Monthly" };
+const CHART_TF: Record<string, "1D" | "1W" | "1M"> = { "1d": "1D", "1w": "1W", "1M": "1M" };
+const price = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const AUTO_CLOSE_MS = 60_000;
+
+/** A short two-note chime made in the browser (no sound file to load). Silent when the browser blocks audio. */
+function chime() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [660, 880].forEach((hz, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = hz;
+      osc.type = "sine";
+      const t = ctx.currentTime + i * 0.18;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    });
+    setTimeout(() => void ctx.close(), 1200);
+  } catch {
+    /* no audio: the popup still shows */
+  }
+}
+
+function desktopNotice(t: OneRedTrigger) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    new Notification(`One Red entry: ${t.symbol}`, {
+      body: `${TF_LABEL[t.tf] ?? t.tf} · price ${price(t.ltp)} crossed the entry ${price(t.entry)} · stop ${price(t.stop)}`,
+      tag: `one-red-${t.key}`,
+    });
+  } catch {
+    /* some browsers allow notifications only from a service worker - the popup is enough */
+  }
+}
+
+/**
+ * The live One Red entry popups (2026-12-21, owner: "alret tayar karo ... pop up bhi scanner me"): bottom-right, on
+ * every page, one card per setup whose price reached its entry while the app was open - with a chime and, when the
+ * browser allows it, a desktop notification. Each card opens the chart, goes to the One Red list, or closes; it closes
+ * by itself after a minute.
+ */
+export function OneRedAlerts() {
+  const { alerts, dismiss } = useOneRedLive();
+  const { openChart } = useChart();
+  const navigate = useNavigate();
+  const announced = useRef(new Set<string>());
+
+  useEffect(() => {
+    const fresh = alerts.filter((a) => !announced.current.has(a.key));
+    if (!fresh.length) return;
+    for (const a of fresh) {
+      announced.current.add(a.key);
+      desktopNotice(a);
+    }
+    chime();
+  }, [alerts]);
+
+  useEffect(() => {
+    if (!alerts.length) return;
+    const timers = alerts.map((a) => setTimeout(() => dismiss(a.key), AUTO_CLOSE_MS));
+    return () => timers.forEach(clearTimeout);
+  }, [alerts, dismiss]);
+
+  if (!alerts.length) return null;
+  return (
+    <div className="ora-stack" role="region" aria-label="One Red entry alerts" aria-live="polite">
+      {alerts.map((a) => (
+        <div key={a.key} className="ora-card">
+          <div className="ora-head">
+            <span className="ora-dot" aria-hidden="true" />
+            <span className="ora-kicker">One Red entry · {TF_LABEL[a.tf] ?? a.tf}</span>
+            <span className="ora-time">{a.at.slice(0, 5)}</span>
+            <button type="button" className="ora-x" aria-label={`Close the ${a.symbol} alert`} onClick={() => dismiss(a.key)}>×</button>
+          </div>
+          <div className="ora-sym">{a.symbol}</div>
+          <div className="ora-text">
+            Price <b>{price(a.ltp)}</b> crossed the entry {price(a.entry)}. Stop {price(a.stop)}
+            {a.sector ? ` · ${a.sector}` : ""}{a.fno ? " · F&O" : ""}
+          </div>
+          <div className="ora-actions">
+            <button
+              type="button"
+              className="ora-btn ora-btn-main"
+              onClick={() => {
+                openChart(a.symbol, {
+                  strategy: "One Red", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: a.red_date ?? null,
+                  timeframe: CHART_TF[a.tf] ?? "1D", divergence_timeframe: TF_LABEL[a.tf] ?? "Daily",
+                  explanation: `One Red entry triggered at ${a.at.slice(0, 5)}: price ${price(a.ltp)} crossed ${price(a.entry)}. Stop ${price(a.stop)}.`,
+                });
+                dismiss(a.key);
+              }}
+            >
+              Open chart
+            </button>
+            <button type="button" className="ora-btn" onClick={() => { navigate("/one-red"); dismiss(a.key); }}>One Red list</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
