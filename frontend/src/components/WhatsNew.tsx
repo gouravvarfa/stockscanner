@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.2",
+    date: "21 Dec 2026",
+    title: "Live Strategies",
+    subtitle: "Strategy One, GFS, Advanced GFS and 50 GFS now move with the live price — for stocks of strong and leading sectors, each in its own tab.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "bolt", title: "Live RSI, no scan", text: "Daily, weekly and monthly RSI are worked out from the live price as the market moves — the same numbers the scanner gives, with nothing to run and nothing slowing down.", to: "/live-strategies" },
+      { tag: "New", icon: "grid", title: "A tab for every strategy", text: "Strategy One, GFS, Advanced GFS, 50 GFS, PRD and NRD each have their own tab. Every stock shows whether it is new today or in since the last close, and below are New today, Close to it and Dropped today.", to: "/live-strategies" },
+      { tag: "New", icon: "bell", title: "Alerts on any page", text: "When a stock newly qualifies for a strategy, a popup comes with a chime and — if you allow it — a desktop notification. Once a day per stock; switch it off on the page.", to: "/live-strategies" },
+      { tag: "New", icon: "chart", title: "PRD and NRD from the evening scan", text: "Confirmed and forming divergences of the last close, in their own tabs. Cup, Value Buy, Weekly Sectors and Top Down stay end-of-day.", to: "/live-strategies?tab=PRD" },
+    ],
+  },
+  {
     id: "2026-12-21.1",
     date: "21 Dec 2026",
     title: "One Red entry alerts, live",

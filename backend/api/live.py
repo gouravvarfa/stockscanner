@@ -259,3 +259,72 @@ async def stream_one_red() -> StreamingResponse:
             await service.release_many(symbols)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+# ---- live strategy preview (2026-12-21, owner: "Strategy One, GFS, Advanced GFS, 50 GFS ... live ... leading or strong
+# sector ke chahiye ... inka bhi alret aye ... slow kuch bhi nhi hona chahiye") ---------------------------------------
+# The browser does the strategy maths itself (eod/live_base.json holds each stock's RSI state); this stream only sends
+# the live prices of those stocks - strong and leading sector members, all of them Heatmap stocks too, so they add no
+# new subscriptions to Angel One's WebSocket when the Heatmap is open. No REST calls, no scan.
+STRATEGIES_EVERY = 2.0
+STRATEGIES_MAX = 400
+_LIVE_BASE_URL = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/live_base.json"
+_live_base_syms: dict = {"at": 0.0, "as_of": None, "list": []}
+
+
+async def live_base_symbols() -> tuple[str | None, list[str]]:
+    """(data_as_of, symbols) of the evening live strategy base on GitHub, kept 10 minutes."""
+    import time
+
+    import httpx
+
+    if _live_base_syms["list"] and time.time() - _live_base_syms["at"] < 600:
+        return _live_base_syms["as_of"], _live_base_syms["list"]
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            data = (await client.get(_LIVE_BASE_URL)).json()
+        syms = sorted(data.get("stocks", {}))[:STRATEGIES_MAX]
+    except Exception:  # noqa: BLE001 - keep the last good list
+        return _live_base_syms["as_of"], _live_base_syms["list"]
+    _live_base_syms.update(at=time.time(), as_of=data.get("data_as_of"), list=syms)
+    return _live_base_syms["as_of"], syms
+
+
+@router.get("/strategies")
+async def stream_strategies() -> StreamingResponse:
+    from backend.live import market_hours
+
+    service = get_live_market_data_service()
+
+    def msg(event: str, payload: dict) -> str:
+        return f"event: {event}\ndata: {json.dumps(payload, separators=(',', ':'))}\n\n"
+
+    async def event_generator():
+        state = market_hours.market_state()
+        if state != "MARKET_OPEN":
+            yield msg("status", {"market": state})
+            return
+        as_of, symbols = await live_base_symbols()
+        if not symbols:
+            yield msg("status", {"market": state, "error": "stock list unavailable"})
+            return
+        await service.acquire_many(symbols)
+        sent: dict[str, float] = {}
+        try:
+            yield msg("status", {"market": state, "as_of": as_of, "symbols": len(symbols)})
+            while True:
+                await asyncio.sleep(STRATEGIES_EVERY)
+                changed = {}
+                for sym, (ltp, _prev) in service.quotes(symbols).items():
+                    if sent.get(sym) != ltp:
+                        sent[sym] = ltp
+                        changed[sym] = ltp
+                if changed:
+                    yield msg("quotes", {"q": changed})
+                if market_hours.market_state() != "MARKET_OPEN":
+                    yield msg("status", {"market": market_hours.market_state()})
+                    return
+        finally:
+            await service.release_many(symbols)
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")

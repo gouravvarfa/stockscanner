@@ -15,6 +15,15 @@ import {
   ValueTagIcon,
 } from "./icons";
 
+/** Live Strategies menu icon: a pulse line (live). */
+function PulseIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
+    </svg>
+  );
+}
+
 /** USD/INR menu icon: two arrows, one each way (an exchange rate). */
 function CurrencyIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -34,6 +43,7 @@ type NavItem = { to: string; label: string; end?: boolean; icon: typeof Dashboar
 // stay reachable by their address; only the menu items are gone. 2026-12-20 owner: "top bottom scanner ko hata do abhi" - same.
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Setup Scanner", end: true, icon: DashboardIcon, tone: "#2563eb" },
+  { to: "/live-strategies", label: "Live Strategies", icon: PulseIcon, tone: "#15803d" }, // 2026-12-21 owner: Strategy One / GFS / Advanced GFS / 50 GFS live, PRD / NRD tabs
   { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" }, // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks 2nd in the menu (owner, 19 Dec 2026: "one red ko dusre number par lao")
   { to: "/top-down", label: "Top Down Approach", icon: HeatmapIcon, tone: "#0e7490" }, // 2026-12-20 owner: top-down World -> India -> Sectors -> Signals, by RSI
   { to: "/strategies", label: "Backtesting", icon: TargetIcon, tone: "#0f766e" },

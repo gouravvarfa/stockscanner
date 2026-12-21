@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useChart } from "../chart/ChartContext";
 import { useOneRedLive, type OneRedTrigger } from "../context/OneRedLiveContext";
+import { useLiveStrategies, type StrategyAlert } from "../context/LiveStrategiesContext";
 
 const TF_LABEL: Record<string, string> = { "1d": "Daily", "1w": "Weekly", "1M": "Monthly" };
 const CHART_TF: Record<string, "1D" | "1W" | "1M"> = { "1d": "1D", "1w": "1W", "1M": "1M" };
@@ -33,6 +34,20 @@ function chime() {
   }
 }
 
+const rsi = (v: number | null) => (v == null ? "—" : v.toFixed(1));
+
+function strategyNotice(a: StrategyAlert) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    new Notification(`${a.strategy}: ${a.symbol}`, {
+      body: `Qualifies live now · RSI D ${rsi(a.d)} · W ${rsi(a.w)} · M ${rsi(a.m)}${a.ltp != null ? ` · price ${price(a.ltp)}` : ""}`,
+      tag: `live-strategy-${a.key}`,
+    });
+  } catch {
+    /* the popup is enough */
+  }
+}
+
 function desktopNotice(t: OneRedTrigger) {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -53,19 +68,25 @@ function desktopNotice(t: OneRedTrigger) {
  */
 export function OneRedAlerts() {
   const { alerts, dismiss } = useOneRedLive();
+  const strat = useLiveStrategies();
   const { openChart } = useChart();
   const navigate = useNavigate();
   const announced = useRef(new Set<string>());
 
   useEffect(() => {
     const fresh = alerts.filter((a) => !announced.current.has(a.key));
-    if (!fresh.length) return;
+    const freshS = strat.alerts.filter((a) => !announced.current.has(`s:${a.key}`));
+    if (!fresh.length && !freshS.length) return;
     for (const a of fresh) {
       announced.current.add(a.key);
       desktopNotice(a);
     }
+    for (const a of freshS) {
+      announced.current.add(`s:${a.key}`);
+      strategyNotice(a);
+    }
     chime();
-  }, [alerts]);
+  }, [alerts, strat.alerts]);
 
   useEffect(() => {
     if (!alerts.length) return;
@@ -73,9 +94,48 @@ export function OneRedAlerts() {
     return () => timers.forEach(clearTimeout);
   }, [alerts, dismiss]);
 
-  if (!alerts.length) return null;
+  const sDismiss = strat.dismiss;
+  useEffect(() => {
+    if (!strat.alerts.length) return;
+    const timers = strat.alerts.map((a) => setTimeout(() => sDismiss(a.key), AUTO_CLOSE_MS));
+    return () => timers.forEach(clearTimeout);
+  }, [strat.alerts, sDismiss]);
+
+  if (!alerts.length && !strat.alerts.length) return null;
   return (
-    <div className="ora-stack" role="region" aria-label="One Red entry alerts" aria-live="polite">
+    <div className="ora-stack" role="region" aria-label="Live alerts" aria-live="polite">
+      {strat.alerts.map((a) => (
+        <div key={`s:${a.key}`} className="ora-card ora-card-strategy">
+          <div className="ora-head">
+            <span className="ora-dot" aria-hidden="true" />
+            <span className="ora-kicker">{a.strategy} · qualifies live</span>
+            <span className="ora-time">{a.at}</span>
+            <button type="button" className="ora-x" aria-label={`Close the ${a.symbol} alert`} onClick={() => sDismiss(a.key)}>×</button>
+          </div>
+          <div className="ora-sym">{a.symbol}</div>
+          <div className="ora-text">
+            RSI D <b>{rsi(a.d)}</b> · W <b>{rsi(a.w)}</b> · M <b>{rsi(a.m)}</b>
+            {a.ltp != null ? ` · ${price(a.ltp)}` : ""}{a.sector ? ` · ${a.sector}` : ""}{a.fno ? " · F&O" : ""}
+          </div>
+          <div className="ora-actions">
+            <button
+              type="button"
+              className="ora-btn ora-btn-main"
+              onClick={() => {
+                openChart(a.symbol, {
+                  strategy: a.strategy, daily_rsi: a.d, weekly_rsi: a.w, monthly_rsi: a.m, signal_date: null,
+                  timeframe: "1D", divergence_timeframe: "Daily",
+                  explanation: `${a.strategy} qualifies live at ${a.at}: RSI D ${rsi(a.d)} · W ${rsi(a.w)} · M ${rsi(a.m)}.`,
+                });
+                sDismiss(a.key);
+              }}
+            >
+              Open chart
+            </button>
+            <button type="button" className="ora-btn" onClick={() => { navigate(`/live-strategies?tab=${encodeURIComponent(a.strategy)}`); sDismiss(a.key); }}>Live list</button>
+          </div>
+        </div>
+      ))}
       {alerts.map((a) => (
         <div key={a.key} className="ora-card">
           <div className="ora-head">

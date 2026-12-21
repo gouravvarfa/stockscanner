@@ -55,6 +55,11 @@ def main() -> None:
             one_red_scan.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("one red scan failed")
+        try:  # Live strategy preview base: RSI states of strong / leading sector stocks (2026-12-21)
+            from backend.eod import live_base
+            live_base.write(out, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("live strategy base failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)
@@ -101,6 +106,11 @@ def main() -> None:
             one_red_scan.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("one red scan failed")
+        try:  # Live strategy preview base: RSI states of strong / leading sector stocks (2026-12-21)
+            from backend.eod import live_base
+            live_base.write(out, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("live strategy base failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)
