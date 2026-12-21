@@ -160,13 +160,14 @@ export function LiveStrategiesBoard() {
       <div className="ls-tabs" role="tablist" aria-label="Strategy">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ls-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-            <span>{t}</span>
+            <span className="ls-tab-top"><span className="ls-tab-name">{t}</span>
+            {isLive(t) ? <span className="ls-mode ls-mode-live" title="Moves with the live price">Live</span> : <span className="ls-mode" title="Evening result">EOD</span>}</span>
             <span className="ls-count">{counts[t] ?? "·"}</span>
-            {isLive(t) ? <span className="ls-mode ls-mode-live" title="Moves with the live price">Live</span> : <span className="ls-mode" title="Evening result">EOD</span>}
           </button>
         ))}
       </div>
 
+      <div className="ls-filter-row">
       <MarketTabs value={market} onChange={setMarket} symbols={base ? (isLive(tab) && live.lists ? live.lists[tab].now : [...(base.eod[tab] ?? []), ...(base.eod[`${tab} Forming`] ?? [])]).map((r) => r.symbol) : []} />
       <div className="ls-bar">
         {stateText && <span className={`or-live-state or-live-${live.status}`}><span className="or-live-dot" aria-hidden="true" />{stateText}</span>}
@@ -177,6 +178,7 @@ export function LiveStrategiesBoard() {
         {live.enabled && perm === "default" && (
           <button type="button" className="ors-link" onClick={() => void Notification.requestPermission().then(setPerm)}>Allow desktop notifications</button>
         )}
+      </div>
       </div>
 
       {base === undefined && <div className="card ls-empty">Loading…</div>}
