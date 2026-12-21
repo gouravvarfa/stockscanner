@@ -171,7 +171,9 @@ export function OptionSimulatorPage() {
     const base = chain?.strikes ?? [];
     if (!sahiNow) return base;
     const have = new Set(base.map((r) => r.strike));
-    const more = Object.keys(sahiNow.rows).map(Number).filter((k) => Number.isFinite(k) && !have.has(k)).map((strike) => ({ strike }));
+    const more = Object.entries(sahiNow.rows)
+      .filter(([, legs]) => legs.some((l) => l && (l[0] || l[3])))  // strikes nobody trades or holds stay out
+      .map(([k]) => Number(k)).filter((k) => Number.isFinite(k) && !have.has(k)).map((strike) => ({ strike }));
     return more.length ? [...base, ...more].sort((a, b) => a.strike - b.strike) : base;
   }, [chain, sahiNow]);
   const atm = spot != null && rows.length ? rows.reduce((b, r) => (Math.abs(r.strike - spot) < Math.abs(b.strike - spot) ? r : b), rows[0]).strike : null;
@@ -209,39 +211,90 @@ export function OptionSimulatorPage() {
   // a full-screen trading screen, like the D · W · M chart (owner, 2026-12-21: "chain choti side me rahe or poora page cover
   // karle ... jaise apna multi time frame karta hai"; "ui ko thoda proffesional karo"): the chain in a narrow panel on the
   // left, the account, payoff, positions and orders on the right; each side scrolls on its own
-  // portalled to <body>: the page-in animation's transform would otherwise trap position: fixed inside the content area
   if (!full) {
     const open = Object.values(acc.positions);
+    const enterWith = (n?: string) => { if (n && n !== name) pickUnderlying(n); setFull(true); };
+    const steps = [
+      ["Pick the underlying and expiry", "NIFTY, BANKNIFTY or any F&O stock; expiries are tabs with days left."],
+      ["Press B or S on a strike", "Buy or write at the live price; lots, stop loss and target in the ticket."],
+      ["Read the payoff", "P&L on expiry and today, max profit and loss, breakevens and chance of profit."],
+      ["Manage the trade", "Live P&L, exit any time; stop losses and targets close on their own."],
+    ];
     return (
       <div className="page os-landing">
-        <section className="card os-land-card">
+        <section className="card os-land-hero">
           <div className="os-land-head">
             <span className="os-land-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 17c4 0 5-10 9-10s5 10 9 10" /><path d="M12 4v16" strokeDasharray="2 3" /></svg>
             </span>
-            <div>
+            <div className="os-land-title">
+              <span className="os-land-kicker">Paper trading · live prices</span>
               <h1>Option Simulator</h1>
-              <p>Buy and write NIFTY, BANKNIFTY and stock options at live prices with practice money — full option chain, payoff chart, stop loss and target.</p>
+              <p>Buy and write NIFTY, BANKNIFTY and stock options with practice money — the full option chain, payoff chart, stop loss and target, as on a broker's screen.</p>
             </div>
-            <span className={`os-live os-live-${status}`}><span className="or-live-dot" aria-hidden="true" />{liveText}</span>
+            <div className="os-land-cta">
+              <button type="button" className="primary-button os-enter" onClick={() => enterWith()}>Enter simulator <span aria-hidden="true">→</span></button>
+              <span className={`os-live os-live-${status}`}><span className="or-live-dot" aria-hidden="true" />{liveText}</span>
+            </div>
           </div>
           <div className="os-land-stats">
+            <div><span>Capital</span><b>{rs(acc.capital)}</b></div>
             <div><span>Available</span><b>{rs(sum.available)}</b></div>
             <div><span>Margin used</span><b>{rs(sum.used)}</b></div>
-            <div><span>Open positions</span><b>{open.length}</b></div>
             <div><span>Open P&amp;L</span><b className={tone(sum.unrealised)}>{rs(sum.unrealised)}</b></div>
             <div><span>Total P&amp;L</span><b className={tone(sum.total)}>{rs(sum.total)}</b></div>
           </div>
-          {open.length > 0 && <p className="os-land-note">Your stop losses and targets keep running while this page is open.</p>}
-          <div className="os-land-actions">
-            <button type="button" className="primary-button os-enter" onClick={() => setFull(true)}>Enter Option Simulator</button>
-            <span className="muted small">Opens full screen · ← at the top left brings you back here</span>
-          </div>
         </section>
+
+        <div className="os-land-grid">
+          <section className="card os-land-box">
+            <h2>Start with</h2>
+            <div className="os-land-picks">
+              {(unders?.indices ?? ["NIFTY", "BANKNIFTY"]).map((n) => (
+                <button key={n} type="button" className="os-land-pick" onClick={() => enterWith(n)}>
+                  <b>{n}</b><span>{n === "NIFTY" ? "Weekly and monthly expiries" : "Monthly expiries"}</span>
+                </button>
+              ))}
+            </div>
+            <label className="os-land-search">
+              <span>Stock options</span>
+              <input list="os-stocks-l" placeholder="Type a stock, e.g. RELIANCE" value={stockQuery}
+                onChange={(e) => {
+                  const v = e.target.value.toUpperCase();
+                  setStockQuery(v);
+                  if (unders?.stocks.includes(v)) { setStockQuery(""); enterWith(v); }
+                }} />
+              <datalist id="os-stocks-l">{unders?.stocks.map((x) => <option key={x} value={x} />)}</datalist>
+            </label>
+          </section>
+          <section className="card os-land-box">
+            <h2>How it works</h2>
+            <ol className="os-land-steps">
+              {steps.map(([t, d], k) => <li key={t}><span className="os-step-n">{k + 1}</span><div><b>{t}</b><p>{d}</p></div></li>)}
+            </ol>
+          </section>
+        </div>
+
+        {open.length > 0 && (
+          <section className="card os-land-box">
+            <h2>Open positions <span className="os-land-count">{open.length}</span></h2>
+            <div className="os-land-pos">
+              {open.map((p) => (
+                <div key={p.symbol}>
+                  <span>{label(p)}</span>
+                  <span className="muted">{p.qty > 0 ? "Bought" : "Written"} {Math.abs(p.qty)} @ {num(p.avg)}</span>
+                  <b className={tone(p.ltp != null ? (p.ltp - p.avg) * p.qty : null)}>{p.ltp != null ? rs((p.ltp - p.avg) * p.qty) : "—"}</b>
+                </div>
+              ))}
+            </div>
+            <p className="os-land-note">Stop losses and targets keep running while this page is open.</p>
+          </section>
+        )}
       </div>
     );
   }
 
+  // portalled to <body>: the page-in animation's transform would otherwise trap position: fixed inside the content area
   return createPortal(
     <div className="os-page os-term" role="region" aria-label="Option Simulator">
       <header className="os-top">
@@ -469,7 +522,7 @@ type Leg = { sym?: string; ltp: number | null; chg: number | null; vol: number |
 /** One side of a strike: the Angel tick for the price when it has one (the fastest), SAHI's chain for OI change (from
  *  the previous day's OI), IV and delta, and for everything when Angel has no tick for the contract. */
 function legOf(sym: string | undefined, q: Quote | undefined, kind: "CE" | "PE", strike: number, spot: number | null, t: number, s?: SahiLeg | null): Leg {
-  if (s && s[0] != null) {
+  if (s && s[0]) {
     const ltp = q?.[0] ?? s[0];
     const prev = q?.[1] ?? s[1];
     const oi = s[3] ?? q?.[3] ?? null;

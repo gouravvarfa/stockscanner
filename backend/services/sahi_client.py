@@ -242,7 +242,7 @@ class SahiClient:
 
 
 def _leg(l: dict | None) -> list | None:
-    if not l:
+    if not l or not (l.get("last_trade_price") or l.get("open_interest")):  # never traded, nobody holds it: no data
         return None
     g = l.get("greeks") if isinstance(l.get("greeks"), dict) else {}
     iv = l.get("implied_volatility")

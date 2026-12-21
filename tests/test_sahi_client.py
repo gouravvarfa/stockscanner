@@ -53,3 +53,8 @@ def test_chain_mints_once_and_caches(monkeypatch, tmp_path):
     assert a == b == {"spot": 1.0, "strikes": {}}
     assert calls == {"mint": 1, "chain": 1}
     assert json.loads((tmp_path / "t.json").read_text())["token"] == "tok"
+
+
+def test_untraded_leg_is_no_data():
+    d = {"last_price": 100, "strikes": [{"strike": 2000000, "ce": {"last_trade_price": 0, "open_interest": 0}, "pe": {}}]}
+    assert sc.parse_chain(d)["strikes"][20000.0] == {"CE": None, "PE": None}
