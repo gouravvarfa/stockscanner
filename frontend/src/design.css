@@ -4441,3 +4441,9 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .tp-guide-grid p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 @media (max-width: 1000px) { .tp-guide-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .tp-guide-grid { grid-template-columns: 1fr; } }
+
+.tp-guide-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.tp-guide-head h2 { margin: 0; }
+.tp-score-explain { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, #ea580c 7%, transparent); border: 1px solid color-mix(in srgb, #ea580c 20%, transparent); margin-bottom: 12px; }
+.tp-score-explain p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+.tp-score-explain p:last-child { margin-bottom: 0; }

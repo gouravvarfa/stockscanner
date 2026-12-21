@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   NAKSHATRAS, PLANETS, RASHIS, RASHI_SHORT, dayScore, hhmm, istDate, keyTimes, nakshatraOf, rashiOf, sessionSlots, sidereal,
   todayIst, type Birth, type Planet,
@@ -57,10 +57,44 @@ function SkyWheel({ day, birth }: { day: string; birth: Birth }) {
   );
 }
 
+
+const GUIDE_EN = {
+  score: [
+    "The score (0-100) is a quick reading of how supportive the day's sky is. It starts at 60 and each factor adds or takes away points: 70+ is a good day, 50-69 mixed, below 50 careful.",
+    "Without birth details it is a general market score: the Moon's nakshatra, waxing or waning Moon, the Moon with Saturn, and Jupiter's place from the Moon. With your birth date and time it becomes personal: Chandrabalam (today's Moon from your Moon sign), Tarabalam (today's nakshatra from your birth nakshatra), Saturn (Sade Sati) and Jupiter.",
+    "In Market hours each stretch starts from the score at that time, then Abhijit adds 15, Rahu Kaal takes 25, Yamaganda 15, Gulika 10 and the first 15 minutes 10. Above 62 is favourable, below 45 is a stretch to avoid.",
+  ],
+  tips: [
+    ["1 · Plan the day", "Check the score before 9:15. A good day (70+) suits your normal plan; a mixed or careful day is a cue to trade smaller, take fewer trades and stick strictly to stop losses."],
+    ["2 · Pick your timing", "Take fresh entries in the best window or the green stretches. Avoid new positions in Rahu Kaal and red stretches - manage open trades there, don't add."],
+    ["3 · Watch the Moon change", "When the Moon moves to a new nakshatra (the blue line) the mood often shifts. Be ready for a change in direction or volatility around that time."],
+    ["4 · Make it yours", "Add your birth date and time. Chandrabalam and Tarabalam then show whether today supports you personally - keep your size lower on your weak days."],
+    ["5 · Use it with your setups", "This is timing only. Take trades from your scanner setups (Live Strategies, One Red, Cup, Value Buy) and use the panchang to decide when and how much - never as a buy or sell signal on its own."],
+    ["6 · Keep a record", "Note the score next to your trades for a few weeks. If your results are better on high-score days and windows, lean on it more; if not, give it less weight."],
+  ] as [string, string][],
+};
+const GUIDE_HI = {
+  score: [
+    "स्कोर (0-100) बताता है कि आज का आकाश (ग्रहों की स्थिति) कितना साथ दे रहा है। यह 60 से शुरू होता है और हर कारण अंक जोड़ता या घटाता है: 70+ अच्छा दिन, 50-69 मिला-जुला, 50 से कम सावधानी का दिन।",
+    "जन्म विवरण के बिना यह सबके लिए एक सामान्य मार्केट स्कोर है: चंद्रमा का नक्षत्र, शुक्ल या कृष्ण पक्ष, चंद्रमा के साथ शनि, और चंद्रमा से गुरु का स्थान। अपनी जन्म तारीख और समय डालने पर यह आपका निजी स्कोर बन जाता है: चंद्रबल (आपकी चंद्र राशि से आज का चंद्रमा), ताराबल (आपके जन्म नक्षत्र से आज का नक्षत्र), शनि (साढ़े साती) और गुरु।",
+    "मार्केट आवर्स में हर हिस्सा उस समय के स्कोर से शुरू होता है, फिर अभिजीत +15, राहु काल −25, यमगंड −15, गुलिक −10 और पहले 15 मिनट −10। 62 से ऊपर अनुकूल समय, 45 से नीचे वाले हिस्से से बचें।",
+  ],
+  tips: [
+    ["1 · दिन की योजना", "9:15 से पहले स्कोर देखें। अच्छे दिन (70+) पर अपनी सामान्य योजना रखें; मिले-जुले या सावधानी वाले दिन छोटा साइज़, कम ट्रेड और स्टॉप लॉस का सख़्ती से पालन करें।"],
+    ["2 · सही समय चुनें", "नई एंट्री बेस्ट विंडो या हरे हिस्सों में लें। राहु काल और लाल हिस्सों में नई पोज़ीशन न बनाएँ - वहाँ सिर्फ़ चल रहे ट्रेड संभालें।"],
+    ["3 · चंद्रमा के बदलाव पर नज़र", "जब चंद्रमा नए नक्षत्र में जाता है (नीली लाइन), बाज़ार का मूड अक्सर बदलता है। उस समय दिशा या उतार-चढ़ाव बदलने के लिए तैयार रहें।"],
+    ["4 · इसे अपना बनाएँ", "अपनी जन्म तारीख और समय डालें। चंद्रबल और ताराबल बताएँगे कि आज का दिन आपके लिए कैसा है - कमज़ोर दिनों में साइज़ कम रखें।"],
+    ["5 · अपने सेटअप के साथ इस्तेमाल करें", "यह सिर्फ़ समय का संकेत है। ट्रेड स्कैनर के सेटअप (Live Strategies, One Red, Cup, Value Buy) से लें और पंचांग से तय करें कि कब और कितना - इसे अकेले कभी खरीद या बिक्री का संकेत न मानें।"],
+    ["6 · रिकॉर्ड रखें", "कुछ हफ़्ते अपने ट्रेड के साथ स्कोर लिखें। अगर ऊँचे स्कोर वाले दिनों और समय में नतीजे बेहतर हैं तो इस पर ज़्यादा भरोसा करें, नहीं तो कम।"],
+  ] as [string, string][],
+};
+
 export function TradingPanchangPage() {
   const [day, setDay] = useState(todayIst);
   const [birth, setBirthState] = useState<Birth>(readBirth);
   const [editing, setEditing] = useState(false);
+  const [lang, setLang] = useState<"en" | "hi">(() => (localStorage.getItem("panchang.lang") === "hi" ? "hi" : "en"));
+  useEffect(() => { localStorage.setItem("panchang.lang", lang); }, [lang]);
   const [dob, setDob] = useState(() => birth?.dob ?? "");
   const [tob, setTob] = useState(() => birth?.tob ?? "");
   const setBirth = (b: Birth) => { setBirthState(b); localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); };
@@ -178,22 +212,20 @@ export function TradingPanchangPage() {
         </div>
         <div className="tp-axis"><span>09:15</span><span>10:30</span><span>11:45</span><span>13:00</span><span>14:15</span><span>15:30</span></div>
       </section>
-      {/* owner, 2026-12-21: "niche iska likha hua bhi aana chahiye ki yah kaise kam aayega apki trading me" */}
+      {/* owner, 2026-12-21: "niche iska likha hua bhi aana chahiye ki yah kaise kam aayega apki trading me" + "hindi me bhi or score kya hai" */}
       <section className="card tp-guide">
-        <h2>How this helps your trading</h2>
+        <div className="tp-guide-head">
+          <h2>{lang === "hi" ? "स्कोर क्या है और यह ट्रेडिंग में कैसे काम आएगा" : "What the score is and how it helps your trading"}</h2>
+          <div className="aw-seg" role="tablist" aria-label="Language">
+            <button type="button" className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>English</button>
+            <button type="button" className={lang === "hi" ? "active" : ""} onClick={() => setLang("hi")}>हिंदी</button>
+          </div>
+        </div>
+        <div className="tp-score-explain">
+          {(lang === "hi" ? GUIDE_HI : GUIDE_EN).score.map((x) => <p key={x}>{x}</p>)}
+        </div>
         <div className="tp-guide-grid">
-          <div><b>1 · Plan the day</b><p>Check the score before 9:15. A good day (70+) suits your normal plan; a mixed or careful day is a cue
-            to trade smaller, take fewer trades and stick strictly to stop losses.</p></div>
-          <div><b>2 · Pick your timing</b><p>Take fresh entries in the best window or the green stretches of Market hours. Avoid new
-            positions in Rahu Kaal and red stretches - manage open trades there, don't add.</p></div>
-          <div><b>3 · Watch the Moon change</b><p>When the Moon moves to a new nakshatra (the blue line) the mood often shifts. Be ready
-            for a change in direction or volatility around that time.</p></div>
-          <div><b>4 · Make it yours</b><p>Add your birth date and time. Chandrabalam and Tarabalam then show whether today supports you
-            personally - many traders keep their size lower on their weak days.</p></div>
-          <div><b>5 · Use it with your setups</b><p>This is timing only. Take trades from your scanner setups (Live Strategies, One Red,
-            Cup, Value Buy) and use the panchang to decide when and how much - never as a buy or sell signal on its own.</p></div>
-          <div><b>6 · Keep a record</b><p>Note the score next to your trades for a few weeks. If your results are better on high-score
-            days and windows, lean on it more; if not, give it less weight.</p></div>
+          {(lang === "hi" ? GUIDE_HI : GUIDE_EN).tips.map(([t, d]) => <div key={t}><b>{t}</b><p>{d}</p></div>)}
         </div>
       </section>
       <p className="muted small">For interest and timing awareness only, not investment advice. Positions are computed in the browser and can differ from a printed panchang by a few minutes.</p>
