@@ -317,7 +317,7 @@ function LiveAlertsBar() {
   const live = useOneRedLive();
   const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
   const text = !live.enabled ? "Off — no popups"
-    : live.status === "live" ? `Watching ${live.setups} setups — a popup comes the moment a price crosses its entry`
+    : live.status === "live" ? `Watching ${live.setups} setups of strong and leading sectors — a popup comes the moment a price crosses its entry`
     : live.status === "closed" ? "Market closed — alerts start at 9:15 on the next trading day"
     : live.status === "error" ? "The One Red list could not be loaded for live alerts"
     : null; // still connecting: the connection itself shows in the navbar only (owner, 2026-12-21)

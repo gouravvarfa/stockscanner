@@ -3,13 +3,14 @@ from backend.api import live
 
 def _payload():
     return {"data_as_of": "2026-12-18", "signals": [
-        {"symbol": "BEL", "tf": "1d", "status": "new", "entry": 300.05, "stop": 290.0, "rally_pct": 9.0},
-        {"symbol": "HAL", "tf": "1w", "status": "waiting", "entry": 4000.0, "stop": 3800.0, "rally_pct": 15.0},
+        {"symbol": "BEL", "tf": "1d", "status": "new", "entry": 300.05, "stop": 290.0, "rally_pct": 9.0, "strong_sector": True},
+        {"symbol": "HAL", "tf": "1w", "status": "waiting", "entry": 4000.0, "stop": 3800.0, "rally_pct": 15.0, "leading_sector": True},
+        {"symbol": "IRFC", "tf": "1d", "status": "new", "entry": 150.0, "stop": 140.0, "rally_pct": 30.0},
         {"symbol": "TCS", "tf": "1d", "status": "triggered", "entry": 3000.0, "stop": 2900.0, "rally_pct": 20.0},
     ]}
 
 
-def test_pending_keeps_only_setups_waiting_for_their_entry_biggest_rally_first():
+def test_pending_keeps_only_strong_or_leading_sector_setups_waiting_for_their_entry_biggest_rally_first():
     pending = live.one_red_pending(_payload())
     assert [p["symbol"] for p in pending] == ["HAL", "BEL"]
     assert pending[1]["entry"] == 300.05 and pending[1]["stop"] == 290.0

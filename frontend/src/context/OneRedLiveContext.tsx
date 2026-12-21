@@ -108,7 +108,10 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
           return next;
         });
         // the ones from before this page opened are marked in the list, without a popup each
-        if (!earlier) setAlerts((cur) => [...cur.filter((a) => !t.some((x) => x.key === a.key)), ...t].slice(-6));
+        // popups only for stocks of a strong or a leading sector (owner, 2026-12-21: "hame bus strong sector or
+        // leading sector ke hi toh chahiye") - the server sends only those; this keeps it so if it ever sends more
+        const wanted = t.filter((x) => x.strong_sector || x.leading_sector);
+        if (!earlier && wanted.length) setAlerts((cur) => [...cur.filter((a) => !wanted.some((x) => x.key === a.key)), ...wanted].slice(-6));
       } catch {
         /* skip a bad packet */
       }

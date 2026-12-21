@@ -157,8 +157,11 @@ _one_red_hits: dict = {"day": None, "hits": {}}
 
 
 def one_red_pending(payload: dict) -> list[dict]:
-    """Setups of the evening list still waiting for their entry (new or waiting), the strongest rallies first."""
-    rows = [r for r in payload.get("signals", []) if r.get("status") in ("new", "waiting") and r.get("entry")]
+    """Setups of the evening list still waiting for their entry (new or waiting), the strongest rallies first - only
+    stocks of a strong or a leading sector (owner, 2026-12-21: "notification bhot aarahi hai ... hame bus strong sector
+    or leading sector ke hi toh chahiye")."""
+    rows = [r for r in payload.get("signals", []) if r.get("status") in ("new", "waiting") and r.get("entry")
+            and (r.get("strong_sector") or r.get("leading_sector"))]
     rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
     return [{"symbol": r["symbol"], "tf": r.get("tf", "1d"), "entry": float(r["entry"]), "stop": float(r["stop"]),
              "red_date": r.get("red_date"), "fno": bool(r.get("fno")), "leading_sector": bool(r.get("leading_sector")),
