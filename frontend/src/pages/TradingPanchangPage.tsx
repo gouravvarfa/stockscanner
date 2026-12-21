@@ -178,6 +178,24 @@ export function TradingPanchangPage() {
         </div>
         <div className="tp-axis"><span>09:15</span><span>10:30</span><span>11:45</span><span>13:00</span><span>14:15</span><span>15:30</span></div>
       </section>
+      {/* owner, 2026-12-21: "niche iska likha hua bhi aana chahiye ki yah kaise kam aayega apki trading me" */}
+      <section className="card tp-guide">
+        <h2>How this helps your trading</h2>
+        <div className="tp-guide-grid">
+          <div><b>1 · Plan the day</b><p>Check the score before 9:15. A good day (70+) suits your normal plan; a mixed or careful day is a cue
+            to trade smaller, take fewer trades and stick strictly to stop losses.</p></div>
+          <div><b>2 · Pick your timing</b><p>Take fresh entries in the best window or the green stretches of Market hours. Avoid new
+            positions in Rahu Kaal and red stretches - manage open trades there, don't add.</p></div>
+          <div><b>3 · Watch the Moon change</b><p>When the Moon moves to a new nakshatra (the blue line) the mood often shifts. Be ready
+            for a change in direction or volatility around that time.</p></div>
+          <div><b>4 · Make it yours</b><p>Add your birth date and time. Chandrabalam and Tarabalam then show whether today supports you
+            personally - many traders keep their size lower on their weak days.</p></div>
+          <div><b>5 · Use it with your setups</b><p>This is timing only. Take trades from your scanner setups (Live Strategies, One Red,
+            Cup, Value Buy) and use the panchang to decide when and how much - never as a buy or sell signal on its own.</p></div>
+          <div><b>6 · Keep a record</b><p>Note the score next to your trades for a few weeks. If your results are better on high-score
+            days and windows, lean on it more; if not, give it less weight.</p></div>
+        </div>
+      </section>
       <p className="muted small">For interest and timing awareness only, not investment advice. Positions are computed in the browser and can differ from a printed panchang by a few minutes.</p>
     </div>
   );

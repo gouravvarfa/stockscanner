@@ -4432,3 +4432,12 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .tp-birth-row { align-items: flex-end; }
 .tp-btn:disabled { opacity: 0.5; cursor: default; }
 .tp-moon-out { font-size: 14px; } .tp-moon-out b { font-weight: 600; color: #ea580c; }
+
+.tp-guide { padding: 16px 18px; }
+.tp-guide h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.tp-guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tp-guide-grid > div { padding: 12px 14px; border-radius: 12px; background: var(--surface-2, #f8fafc); border: 1px solid var(--border, #eef2f7); }
+.tp-guide-grid b { font-size: 14px; font-weight: 600; color: #c2410c; }
+.tp-guide-grid p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+@media (max-width: 1000px) { .tp-guide-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .tp-guide-grid { grid-template-columns: 1fr; } }
