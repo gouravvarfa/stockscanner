@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.6",
+    date: "21 Dec 2026",
+    title: "Option Simulator: payoff and full chain",
+    subtitle: "See what your option position makes or loses at every price — live, as the market moves.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Payoff chart", text: "The P&L of your positions across the underlying's price: on expiry (green and red) and today (dashed), with the live price and breakevens marked. Point at the chart to read any price.", to: "/option-simulator" },
+      { tag: "New", icon: "grid", title: "Max profit, max loss, POP", text: "Margin, open P&L, max profit and loss (or Unlimited), risk to reward, chance of profit, net credit or debit and breakevens, above the chart.", to: "/option-simulator" },
+      { tag: "Improved", icon: "spark", title: "Whole chain with OI, IV and delta", text: "Every strike with OI, OI change, volume, IV, delta and LTP; PCR, max pain and ATM IV on top; expiries as tabs with days left.", to: "/option-simulator" },
+      { tag: "Improved", icon: "bell", title: "A clearer alert sound", text: "Popups now ring a soft three-note bell.", to: "/" },
+    ],
+  },
+  {
     id: "2026-12-21.5",
     date: "21 Dec 2026",
     title: "Option Simulator",

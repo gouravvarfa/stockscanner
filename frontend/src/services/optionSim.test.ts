@@ -82,3 +82,29 @@ describe("option maths", () => {
     expect(maxPain(rows)).toBe(110);
   });
 });
+
+import { payoff, pnlAt, type Leg } from "./optionMath";
+
+describe("payoff", () => {
+  const exp = "2026-12-29";
+  const now = Date.parse("2026-12-21T12:00:00+05:30");
+  it("a short strangle: limited profit, unlimited loss, two breakevens", () => {
+    const legs: Leg[] = [
+      { kind: "CE", strike: 26200, qty: -65, avg: 60, expiry: exp, iv: 0.12, ltp: 60 },
+      { kind: "PE", strike: 25000, qty: -65, avg: 50, expiry: exp, iv: 0.13, ltp: 50 },
+    ];
+    const p = payoff(legs, 25600, now)!;
+    expect(p.maxProfit).toBeCloseTo(110 * 65, 6);
+    expect(p.maxLoss).toBeNull();
+    expect(p.breakevens.map((b) => Math.round(b))).toEqual([24890, 26310]);
+    expect(p.netPremium).toBe(110 * 65);
+    expect(p.pop!).toBeGreaterThan(0.5);
+    expect(pnlAt(legs, 25600, p.expiryMs)).toBeCloseTo(110 * 65, 6);
+  });
+  it("a bought call: loss limited to the premium, profit unlimited", () => {
+    const p = payoff([{ kind: "CE", strike: 25600, qty: 65, avg: 100, expiry: exp, iv: 0.12, ltp: 100 }], 25600, now)!;
+    expect(p.maxLoss).toBeCloseTo(-6500, 6);
+    expect(p.maxProfit).toBeNull();
+    expect(Math.round(p.breakevens[0])).toBe(25700);
+  });
+});

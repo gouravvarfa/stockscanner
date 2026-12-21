@@ -63,3 +63,64 @@ export function maxPain(rows: { strike: number; ceOi: number | null; peOi: numbe
   }
   return best;
 }
+
+/* ---- Payoff of the open positions (2026-12-21, owner: StockMock's simulator as a reference, "iss time ka karna hai") */
+export type Leg = { kind: "CE" | "PE"; strike: number; qty: number; avg: number; expiry: string; iv: number | null; ltp: number | null };
+const DEFAULT_IV = 0.15;
+
+function legValue(l: Leg, s: number, atMs: number): number {
+  const t = yearsToExpiry(l.expiry, atMs);
+  return t <= 0 ? Math.max(0, l.kind === "CE" ? s - l.strike : l.strike - s) : bsPrice(l.kind, s, l.strike, t, l.iv ?? DEFAULT_IV);
+}
+
+/** P&L of all legs if the underlying is at `s` at the moment `atMs`. */
+export function pnlAt(legs: Leg[], s: number, atMs: number): number {
+  return legs.reduce((sum, l) => sum + (legValue(l, s, atMs) - l.avg) * l.qty, 0);
+}
+
+export type Payoff = {
+  xs: number[]; atExpiry: number[]; today: number[]; expiryMs: number;
+  maxProfit: number | null; maxLoss: number | null; // null = unlimited
+  breakevens: number[]; pop: number | null; netPremium: number;
+};
+
+/** The payoff on the first expiry among the legs (later legs valued with their time left) and right now. */
+export function payoff(legs: Leg[], spot: number, nowMs = Date.now(), span = 0.08, points = 161): Payoff | null {
+  if (!legs.length || !(spot > 0)) return null;
+  const expiry = legs.map((l) => l.expiry).sort()[0];
+  const expiryMs = Date.parse(`${expiry}T15:30:00+05:30`);
+  const lo = spot * (1 - span), hi = spot * (1 + span);
+  const xs = Array.from({ length: points }, (_, i) => lo + ((hi - lo) * i) / (points - 1));
+  const atExpiry = xs.map((x) => pnlAt(legs, x, expiryMs));
+  const today = xs.map((x) => pnlAt(legs, x, nowMs));
+  // unlimited when the payoff keeps rising / falling past the edges (more calls bought than written, etc.)
+  const far = (x: number) => pnlAt(legs, x, expiryMs);
+  const edgeUp = far(spot * 3) - far(hi), edgeDown = far(spot * 0.01) - far(lo);
+  const top = Math.max(...atExpiry), bottom = Math.min(...atExpiry);
+  const maxProfit = edgeUp > 1 || edgeDown > 1 ? null : Math.max(top, far(spot * 3), far(spot * 0.01));
+  const maxLoss = edgeUp < -1 || edgeDown < -1 ? null : Math.min(bottom, far(spot * 3), far(spot * 0.01));
+  const breakevens: number[] = [];
+  for (let i = 1; i < xs.length; i++) {
+    const a = atExpiry[i - 1], b = atExpiry[i];
+    if ((a < 0 && b >= 0) || (a >= 0 && b < 0)) breakevens.push(xs[i - 1] + ((xs[i] - xs[i - 1]) * -a) / (b - a));
+  }
+  // chance of a profit at expiry: the underlying lognormal with the legs' average IV
+  const ivs = legs.map((l) => l.iv).filter((v): v is number => v != null && v > 0);
+  const vol = ivs.length ? ivs.reduce((a, b) => a + b, 0) / ivs.length : DEFAULT_IV;
+  const t = yearsToExpiry(expiry, nowMs);
+  let pop: number | null = null;
+  if (t > 0) {
+    const cdf = (x: number) => ncdfPublic((Math.log(x / spot) - (RISK_FREE - vol * vol / 2) * t) / (vol * Math.sqrt(t)));
+    pop = 0;
+    for (let i = 0; i < xs.length; i++) {
+      if (atExpiry[i] <= 0) continue;
+      const left = i === 0 ? 0 : cdf((xs[i - 1] + xs[i]) / 2);
+      const right = i === xs.length - 1 ? 1 : cdf((xs[i] + xs[i + 1]) / 2);
+      pop += right - left;
+    }
+  }
+  const netPremium = legs.reduce((s, l) => s - l.avg * l.qty, 0); // + credit, - debit
+  return { xs, atExpiry, today, expiryMs, maxProfit, maxLoss, breakevens, pop, netPremium };
+}
+
+export const ncdfPublic = ncdf;
