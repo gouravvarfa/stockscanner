@@ -225,3 +225,64 @@ export function sessionSlots(day: string, birth: Birth): { slots: Slot[]; best: 
   const best = slots.reduce<Slot | null>((b, x) => (!b || x.score > b.score || (x.score === b.score && x.end - x.start > b.end - b.start) ? x : b), null);
   return { slots, best, changes };
 }
+
+// ---- Tithi, Yoga and Hora (owner, 2026-12-21: "jo sabse best lag raha hai usko add karo") ----
+export const TITHIS = ["Pratipada", "Dwitiya", "Tritiya", "Chaturthi", "Panchami", "Shashthi", "Saptami", "Ashtami", "Navami",
+  "Dashami", "Ekadashi", "Dwadashi", "Trayodashi", "Chaturdashi"];
+export const YOGAS = ["Vishkambha", "Priti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda", "Sukarma", "Dhriti", "Shula", "Ganda",
+  "Vriddhi", "Dhruva", "Vyaghata", "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyana", "Parigha", "Shiva", "Siddha",
+  "Sadhya", "Shubha", "Shukla", "Brahma", "Indra", "Vaidhriti"];
+const BAD_YOGAS = new Set([0, 5, 8, 9, 12, 14, 16, 18, 26]);
+
+/** Tithi 1-30 (1-15 Shukla, 16-30 Krishna) and its name. */
+export function tithiOf(t: Date): { n: number; name: string; paksha: "Shukla" | "Krishna" } {
+  const n = Math.floor(norm(tropical("Moon", t) - tropical("Sun", t)) / 12) + 1;
+  const paksha = n <= 15 ? "Shukla" : "Krishna";
+  const k = (n - 1) % 15;
+  const name = k === 14 ? (n === 15 ? "Purnima" : "Amavasya") : TITHIS[k];
+  return { n, name, paksha };
+}
+export function yogaOf(t: Date): { n: number; name: string; good: boolean } {
+  const n = Math.floor(norm(sidereal("Sun", t) + sidereal("Moon", t)) / (360 / 27));
+  return { n, name: YOGAS[n], good: !BAD_YOGAS.has(n) };
+}
+
+const HORA_ORDER: Planet[] = ["Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars"];
+const DAY_LORD: Planet[] = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
+export const HORA_NOTE: Partial<Record<Planet, { tone: "good" | "mid" | "bad"; text: string }>> = {
+  Jupiter: { tone: "good", text: "Growth, banks, finance" }, Venus: { tone: "good", text: "Smooth trend, FMCG, auto" },
+  Mercury: { tone: "good", text: "Quick trades, IT, news" }, Moon: { tone: "mid", text: "Swings with sentiment" },
+  Sun: { tone: "mid", text: "Leaders, PSU, government" }, Mars: { tone: "bad", text: "Sharp, volatile moves" },
+  Saturn: { tone: "bad", text: "Slow, heavy, delays" },
+};
+/** Planetary hours of the day (12 from sunrise), the first ruled by the weekday's lord. */
+export function horas(day: string): { lord: Planet; start: number; end: number }[] {
+  const { rise, set } = sunTimes(day);
+  const len = (set - rise) / 12;
+  const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
+  const first = HORA_ORDER.indexOf(DAY_LORD[wd]);
+  return Array.from({ length: 12 }, (_, k) => ({ lord: HORA_ORDER[(first + k) % 7], start: rise + k * len, end: rise + (k + 1) * len }));
+}
+
+export type BacktestRow = { label: string; days: number; up: number; avg: number; avgAbs: number };
+/** Nifty by score band: % of days that closed up and the average move, from daily NSE closes. */
+export function backtest(series: [string, number, number][], birth: Birth): { rows: BacktestRow[]; from: string; to: string; total: number } {
+  const bands: { label: string; test: (s: number) => boolean; ch: number[] }[] = [
+    { label: "Good day (70+)", test: (s) => s >= 70, ch: [] },
+    { label: "Mixed (50-69)", test: (s) => s >= 50 && s < 70, ch: [] },
+    { label: "Careful (below 50)", test: (s) => s < 50, ch: [] },
+  ];
+  for (let k = 1; k < series.length; k++) {
+    const [day, , close] = series[k];
+    const ch = (close / series[k - 1][2] - 1) * 100;
+    const s = dayScore(istDate(day, 11 * 60), birth).score;
+    bands.find((b) => b.test(s))?.ch.push(ch);
+  }
+  const rows = bands.map((b) => ({
+    label: b.label, days: b.ch.length,
+    up: b.ch.length ? (b.ch.filter((x) => x > 0).length / b.ch.length) * 100 : 0,
+    avg: b.ch.length ? b.ch.reduce((a, x) => a + x, 0) / b.ch.length : 0,
+    avgAbs: b.ch.length ? b.ch.reduce((a, x) => a + Math.abs(x), 0) / b.ch.length : 0,
+  }));
+  return { rows, from: series[0]?.[0] ?? "", to: series[series.length - 1]?.[0] ?? "", total: series.length - 1 };
+}

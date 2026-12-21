@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   NAKSHATRAS, PLANETS, RASHIS, RASHI_SHORT, dayScore, hhmm, istDate, keyTimes, nakshatraOf, rashiOf, sessionSlots, sidereal,
-  todayIst, type Birth, type Planet,
+  todayIst, type Birth, type Planet, tithiOf, yogaOf, horas, HORA_NOTE, backtest,
 } from "./panchang/astro";
+import niftyDaily from "../data/niftyDaily.json";
 
 /** Trading Panchang (owner, 2026-12-21: "hnn banao"): the sky of the day, a 0-100 market-day score (personal with the
  *  birth Moon, general without), Rahu Kaal / Yamaganda / Gulika / Abhijit and the session cut into scored pieces. */
@@ -105,9 +106,12 @@ export function TradingPanchangPage() {
     const sess = sessionSlots(day, birth);
     const sc = dayScore(istDate(day, 11 * 60), birth);
     const moon = sidereal("Moon", noon);
-    return { kt, sess, sc, moonNak: nakshatraOf(moon) };
+    return { kt, sess, sc, moonNak: nakshatraOf(moon), tithi: tithiOf(istDate(day, 555)), yoga: yogaOf(istDate(day, 555)),
+      horas: horas(day).filter((h) => h.end > 555 && h.start < 930) };
   }, [day, birth]);
   const { kt, sess, sc } = data;
+  const [showBt, setShowBt] = useState(false);
+  const bt = useMemo(() => (showBt ? backtest((niftyDaily as unknown as { d: [string, number, number][] }).d, birth) : null), [showBt, birth]);
   const best = sess.best;
 
   return (
@@ -183,6 +187,8 @@ export function TradingPanchangPage() {
             {kt.windows.map((w) => (
               <li key={w.name}><span><i className={`tp-dot ${w.tone}`} />{w.name}</span><b>{hhmm(w.start)} – {hhmm(w.end)}</b></li>
             ))}
+            <li><span><i className="tp-dot info" />Tithi</span><b>{data.tithi.paksha} {data.tithi.name}</b></li>
+            <li><span><i className={`tp-dot ${data.yoga.good ? "good" : "bad"}`} />Yoga</span><b>{data.yoga.name}</b></li>
             <li><span><i className="tp-dot info" />Sunrise · Sunset</span><b>{hhmm(kt.rise)} · {hhmm(kt.set)}</b></li>
             {sess.changes.map((c) => (
               <li key={`${c.kind}${c.at}`}><span><i className="tp-dot moon" />Moon → {c.kind === "nakshatra" ? NAKSHATRAS[c.to] : RASHIS[c.to]}</span><b>{hhmm(c.at)}</b></li>
@@ -212,6 +218,45 @@ export function TradingPanchangPage() {
         </div>
         <div className="tp-axis"><span>09:15</span><span>10:30</span><span>11:45</span><span>13:00</span><span>14:15</span><span>15:30</span></div>
       </section>
+      <section className="card tp-hora">
+        <div className="tp-hours-head"><h2>Hora in market hours</h2><span className="muted small">Each planetary hour has a ruling planet - many astro traders time intraday entries by it.</span></div>
+        <div className="tp-hora-row">
+          {data.horas.map((h) => {
+            const note = HORA_NOTE[h.lord];
+            return (
+              <div key={h.start} className={`tp-hora-cell ${note?.tone ?? "mid"}`} style={{ flex: Math.min(h.end, 930) - Math.max(h.start, 555) }}>
+                <span className="tp-hora-lord"><i style={{ background: P_STYLE[h.lord].color }}>{P_STYLE[h.lord].glyph}</i>{h.lord}</span>
+                <small>{hhmm(Math.max(h.start, 555))} – {hhmm(Math.min(h.end, 930))}</small>
+                <small className="tp-hora-note">{note?.text}</small>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card tp-bt">
+        <div className="tp-hours-head"><h2>Does it work? Nifty backtest</h2>
+          <span className="muted small">Every trading day since Oct 2020, grouped by its {birth ? "personal" : "market"} score: how often Nifty closed up and the average move.</span></div>
+        {!bt ? <button type="button" className="tp-btn tp-btn-main" onClick={() => setShowBt(true)}>Run the backtest</button> : (
+          <>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Score band</th><th className="num-cell">Days</th><th className="num-cell">Nifty up</th><th className="num-cell">Avg move</th><th className="num-cell">Avg size of move</th></tr></thead>
+                <tbody>
+                  {bt.rows.map((r) => (
+                    <tr key={r.label}><td>{r.label}</td><td className="num-cell">{r.days}</td>
+                      <td className="num-cell"><b>{r.up.toFixed(0)}%</b></td>
+                      <td className={`num-cell ${r.avg >= 0 ? "text-success" : "text-danger"}`}>{r.avg >= 0 ? "+" : ""}{r.avg.toFixed(2)}%</td>
+                      <td className="num-cell">{r.avgAbs.toFixed(2)}%</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">{bt.total} days, {bt.from} to {bt.to}, NSE closes. If the bands look alike, the score is not telling Nifty's direction - use it for your own discipline and timing, not as a signal.</p>
+          </>
+        )}
+      </section>
+
       {/* owner, 2026-12-21: "niche iska likha hua bhi aana chahiye ki yah kaise kam aayega apki trading me" + "hindi me bhi or score kya hai" */}
       <section className="card tp-guide">
         <div className="tp-guide-head">

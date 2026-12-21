@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.17",
+    date: "21 Dec 2026",
+    title: "Panchang: Hora, Tithi and a Nifty test",
+    subtitle: "More of the panchang, and an honest check against Nifty.",
+    theme: "forest",
+    art: "numerology",
+    features: [
+      { tag: "New", icon: "lotus", title: "Hora in market hours", text: "The ruling planet of each hour from 9:15 to 3:30, with what it is said to favour.", to: "/trading-panchang" },
+      { tag: "New", icon: "book", title: "Tithi and Yoga", text: "Today's tithi (Shukla or Krishna) and yoga in Key times.", to: "/trading-panchang" },
+      { tag: "New", icon: "chart", title: "Nifty backtest", text: "Every trading day since Oct 2020 by its score: how often Nifty closed up and the average move.", to: "/trading-panchang" },
+    ],
+  },
+  {
     id: "2026-12-21.16",
     date: "21 Dec 2026",
     title: "Trading Panchang",

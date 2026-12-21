@@ -4447,3 +4447,16 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .tp-score-explain { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, #ea580c 7%, transparent); border: 1px solid color-mix(in srgb, #ea580c 20%, transparent); margin-bottom: 12px; }
 .tp-score-explain p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
 .tp-score-explain p:last-child { margin-bottom: 0; }
+
+.tp-hora, .tp-bt { padding: 16px 18px; }
+.tp-hora .tp-hours-head, .tp-bt .tp-hours-head { margin-bottom: 12px; }
+.tp-hora-row { display: flex; gap: 6px; }
+.tp-hora-cell { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 10px; border-top: 3px solid; background: var(--surface-2, #f8fafc); }
+.tp-hora-cell.good { border-color: #0f766e; } .tp-hora-cell.mid { border-color: #d97706; } .tp-hora-cell.bad { border-color: #dc2626; }
+.tp-hora-lord { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.tp-hora-lord i { width: 20px; height: 20px; border-radius: 99px; color: #fff; font-style: normal; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tp-hora-cell small { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-hora-note { white-space: normal !important; }
+@media (max-width: 760px) { .tp-hora-row { flex-direction: column; } }
+.tp-hora-row { flex-wrap: wrap; }
+.tp-hora-cell { min-width: 118px; }
