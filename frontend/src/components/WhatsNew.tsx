@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.12",
+    date: "21 Dec 2026",
+    title: "One Red forming today, live",
+    subtitle: "Angel One shows today's red candles in market hours - no waiting for the evening list.",
+    theme: "forest",
+    art: "power",
+    features: [
+      { tag: "New", icon: "spark", title: "Forming today", text: "Rally stocks of strong and leading sectors that are trading red right now, with entry above today's high, stop at today's low and risk %.", to: "/one-red" },
+      { tag: "Improved", icon: "grid", title: "Holds after 3:30", text: "After the close the box shows today's One Red candles; the evening NSE list then confirms them.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-21.11",
     date: "21 Dec 2026",
     title: "Heatmap stays where the market closed",

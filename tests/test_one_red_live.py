@@ -81,3 +81,15 @@ async def test_stream_subscribes_the_setups_and_sends_a_trigger(monkeypatch):
     trig = [e for e in events if e[0] == "triggers"][0][1]["t"]
     assert [t["symbol"] for t in trig] == ["BEL"] and trig[0]["ltp"] == 301.0
     assert service.released == ["BEL", "HAL"]  # closing the page drops the subscriptions
+
+
+def test_forming_lists_watch_stocks_trading_red():
+    from backend.api.live import one_red_forming, one_red_watch
+
+    watch = one_red_watch({"watch": [{"symbol": "A", "greens": 4, "rally_pct": 9.0, "strong_sector": True},
+                                     {"symbol": "B", "greens": 3, "rally_pct": 7.0, "leading_sector": True},
+                                     {"symbol": "C", "greens": 5, "rally_pct": 12.0}]})
+    assert [w["symbol"] for w in watch] == ["A", "B"]
+    rows = one_red_forming(watch, {"A": (98.0, 97.0), "B": (105.0, 100.0)}, {"A": (100.0, 101.0, 97.5), "B": (101.0, 106.0, 100.5)})
+    assert [r["symbol"] for r in rows] == ["A"]
+    assert rows[0]["entry"] == 101.05 and rows[0]["stop"] == 97.5

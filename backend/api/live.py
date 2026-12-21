@@ -152,7 +152,9 @@ async def stream_heatmap() -> StreamingResponse:
 ONE_RED_EVERY = 2.0
 ONE_RED_MAX = 150  # tokens next to the Heatmap's (Angel One allows 1000 on one connection)
 _ONE_RED_URL = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/one_red.json"
-_one_red_list: dict = {"at": 0.0, "as_of": None, "pending": []}
+_one_red_list: dict = {"at": 0.0, "as_of": None, "pending": [], "watch": []}
+_one_red_today: dict = {"day": None, "rows": []}  # One Red candles forming today, from Angel One (kept after the close)
+ONE_RED_WATCH_MAX = 150
 _one_red_hits: dict = {"day": None, "hits": {}}
 
 
@@ -166,6 +168,34 @@ def one_red_pending(payload: dict) -> list[dict]:
     return [{"symbol": r["symbol"], "tf": r.get("tf", "1d"), "entry": float(r["entry"]), "stop": float(r["stop"]),
              "red_date": r.get("red_date"), "fno": bool(r.get("fno")), "leading_sector": bool(r.get("leading_sector")),
              "strong_sector": bool(r.get("strong_sector")), "sector": r.get("sector")} for r in rows]
+
+
+def one_red_watch(payload: dict) -> list[dict]:
+    """Rallies still running at the last close (strong / leading sectors): a red candle today makes a new One Red."""
+    rows = [r for r in payload.get("watch", []) if r.get("strong_sector") or r.get("leading_sector")]
+    rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
+    return [{"symbol": r["symbol"], "greens": r.get("greens"), "rally_pct": r.get("rally_pct"), "fno": bool(r.get("fno")),
+             "leading_sector": bool(r.get("leading_sector")), "strong_sector": bool(r.get("strong_sector")),
+             "sector": r.get("sector")} for r in rows[:ONE_RED_WATCH_MAX]]
+
+
+def one_red_forming(watch: list[dict], quotes: dict, ohlc: dict) -> list[dict]:
+    """(owner, 2026-12-21: "one red angel one se leliya karo ... market ke dauran hi") Watch stocks whose candle is red
+    right now (live price below today's open): the One Red of today if it closes red - entry above today's high,
+    stop at today's low (the same rules as the evening scan)."""
+    out = []
+    for w in watch:
+        q, x = quotes.get(w["symbol"]), ohlc.get(w["symbol"])
+        if q is None or x is None:
+            continue
+        o, h, l = x
+        ltp = q[0]
+        if ltp >= o:
+            continue
+        entry = round(h + 0.05, 2)
+        out.append({**w, "ltp": ltp, "open": o, "high": h, "low": l, "entry": entry, "stop": round(l, 2),
+                    "risk_pct": round((entry - l) / entry * 100, 2)})
+    return out
 
 
 def one_red_new_triggers(pending: list[dict], quotes: dict[str, tuple[float, float | None]], hits: dict) -> list[dict]:
@@ -198,10 +228,19 @@ async def one_red_list() -> tuple[str | None, list[dict]]:
         async with httpx.AsyncClient(timeout=15.0) as client:
             data = (await client.get(_ONE_RED_URL)).json()
         pending = one_red_pending(data)
+        watch = one_red_watch(data)
     except Exception:  # noqa: BLE001 - keep the last good list
         return _one_red_list["as_of"], _one_red_list["pending"]
-    _one_red_list.update(at=time.time(), as_of=data.get("data_as_of"), pending=pending)
+    _one_red_list.update(at=time.time(), as_of=data.get("data_as_of"), pending=pending, watch=watch)
     return _one_red_list["as_of"], pending
+
+
+def _ist_today() -> str:
+    import datetime as dt
+
+    from backend.live.market_hours import IST
+
+    return dt.datetime.now(IST).date().isoformat()
 
 
 def _today_hits() -> dict:
@@ -227,16 +266,20 @@ async def stream_one_red() -> StreamingResponse:
     async def event_generator():
         state = market_hours.market_state()
         if state != "MARKET_OPEN":
+            if _one_red_today["day"] == _ist_today():
+                yield msg("forming", {"rows": _one_red_today["rows"], "final": True})
             yield msg("status", {"market": state})
             return
         as_of, pending = await one_red_list()
+        watch = _one_red_list.get("watch") or []
         pending = [p for p in pending if p["symbol"] in {x["symbol"] for x in pending[:ONE_RED_MAX]}]
         if not pending:
             yield msg("status", {"market": state, "error": "One Red list unavailable"})
             return
-        symbols = sorted({p["symbol"] for p in pending})
+        symbols = sorted({p["symbol"] for p in pending} | {w["symbol"] for w in watch})
         await service.acquire_many(symbols)
         sent: dict[str, float] = {}
+        sent_forming: list = []
         try:
             hits = _today_hits()
             yield msg("status", {"market": state, "as_of": as_of, "setups": len(pending), "symbols": len(symbols)})
@@ -252,6 +295,11 @@ async def stream_one_red() -> StreamingResponse:
                 if changed:
                     sent.update(changed)
                     yield msg("quotes", {"q": changed})
+                forming = one_red_forming(watch, quotes, service.ohlc([w["symbol"] for w in watch]) if hasattr(service, "ohlc") else {})
+                _one_red_today.update(day=_ist_today(), rows=forming)
+                if [(f["symbol"], f["entry"], f["stop"]) for f in forming] != sent_forming:
+                    sent_forming = [(f["symbol"], f["entry"], f["stop"]) for f in forming]
+                    yield msg("forming", {"rows": forming})
                 if market_hours.market_state() != "MARKET_OPEN":
                     yield msg("status", {"market": market_hours.market_state()})
                     return

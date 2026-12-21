@@ -4281,3 +4281,8 @@ body:has(.os-term) .chart-drawer-wrap { z-index: 1161; }
   .os-land-pos > div > .muted { grid-column: 1; grid-row: 2; font-size: 12px; }
   .os-land-pos > div > b { grid-row: 1 / span 2; grid-column: 2; }
 }
+
+/* One Red forming today (live, Angel One) */
+.or-forming { margin: 10px 0; padding: 12px 14px; }
+.or-forming-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+.or-forming-head b { font-weight: 600; }

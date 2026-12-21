@@ -86,6 +86,7 @@ class MarketDataService:
         self._quotes: dict[str, tuple[float, float | None]] = {}
         # Option Simulator (2026-12-21): day volume, open interest and its change % per symbol (OI: NFO only)
         self._details: dict[str, tuple[float | None, float | None, float | None]] = {}
+        self._ohlc: dict[str, tuple[float, float, float]] = {}
         self._batching = False
         self._premapped: dict[str, object] = {}
         self._bulk_refs: dict[str, int] = {}  # references held by acquire_many (the Heatmap) per symbol
@@ -134,6 +135,10 @@ class MarketDataService:
     def details(self, symbols: list[str]) -> dict[str, tuple[float | None, float | None, float | None]]:
         """symbol -> (day volume, open interest, OI change %) for every subscribed symbol that has ticked."""
         return {s: self._details[s] for s in symbols if s in self._details}
+
+    def ohlc(self, symbols: list[str]) -> dict[str, tuple[float, float, float]]:
+        """symbol -> today's (open, high, low) for every subscribed equity that has ticked."""
+        return {s: self._ohlc[s] for s in symbols if s in self._ohlc}
 
     async def acquire_many(self, symbols: list[str], premapped: dict | None = None) -> None:
         """One reference on each symbol (the live Heatmap's ~660 stocks): tokens resolved in one scrip-master pass and
@@ -309,6 +314,8 @@ class MarketDataService:
             self._last_tick_at = tick.exchange_timestamp
             self._quotes[info.symbol] = (tick.ltp, tick.prev_close)
             self._details[info.symbol] = (tick.day_volume, tick.open_interest, tick.oi_change_pct)
+            if tick.day_open and tick.day_high and tick.day_low:
+                self._ohlc[info.symbol] = (tick.day_open, tick.day_high, tick.day_low)
             if self.subscriptions.count(info.symbol) <= self._bulk_refs.get(info.symbol, 0):
                 return  # only the Heatmap wants it: the price is enough, no candles to build or charts to tell
             candles = info.candles.on_tick(tick.exchange_timestamp, tick.ltp, tick.day_volume)

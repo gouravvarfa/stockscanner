@@ -169,6 +169,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
           red low. Stocks trading at least ₹{data.rules.min_turnover_cr} crore a day. Filters are at the bottom of the page.
         </p>
         <LiveAlertsBar />
+        <FormingToday onChart={(sym) => openChart(sym)} />
         <div className="or-tabs-row">
           <div className="aw-seg or-market or-tf" role="tablist" aria-label="Timeframe">
             {(["1d", "1w", "1M"] as const).map((k) => (
@@ -313,6 +314,47 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
 
 /** Live entry alerts for the list (2026-12-21, owner: "Entry ka trigger ... live ... alret tayar karo"): the switch,
  * what the stream is doing, and the browser's desktop-notification permission. */
+/** One Red candles forming today, live from Angel One (owner, 2026-12-21: "one red angel one se leliya karo update
+ * kardiya karo market ke dauran hi jaise live stretegies horahi hai"): stocks whose rally was running at the last
+ * close and whose candle is red right now. Final only after the close; the evening NSE file then confirms them. */
+function FormingToday({ onChart }: { onChart: (symbol: string) => void }) {
+  const live = useOneRedLive();
+  if (!live.enabled || (!live.forming.length && live.status !== "live")) return null;
+  return (
+    <section className="card or-forming">
+      <div className="or-forming-head">
+        <b>{live.formingFinal ? "Today's One Red (Angel One, closed)" : "One Red forming today · live"}</b>
+        <span className="muted small">
+          {live.formingFinal ? "Red candles of today after a running rally — the evening NSE list confirms them"
+            : "Rally stocks of strong and leading sectors trading red right now — final at 3:30"}
+        </span>
+      </div>
+      {!live.forming.length ? <div className="muted small">No rally stock is red right now.</div> : (
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead><tr><th>Stock</th><th className="num-cell">Greens</th><th className="num-cell">Rally</th><th className="num-cell">Live</th>
+              <th className="num-cell">Entry above</th><th className="num-cell">Stop</th><th className="num-cell">Risk</th><th>Sector</th></tr></thead>
+            <tbody>
+              {live.forming.map((r) => (
+                <tr key={r.symbol}>
+                  <td><button type="button" className="ors-link" onClick={() => onChart(r.symbol)}>{r.symbol}</button></td>
+                  <td className="num-cell">{r.greens ?? "—"}</td>
+                  <td className="num-cell">{r.rally_pct != null ? `${r.rally_pct}%` : "—"}</td>
+                  <td className="num-cell">{price(r.ltp)}</td>
+                  <td className="num-cell">{price(r.entry)}</td>
+                  <td className="num-cell">{price(r.stop)}</td>
+                  <td className="num-cell">{r.risk_pct}%</td>
+                  <td className="muted small">{r.sector ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function LiveAlertsBar() {
   const live = useOneRedLive();
   const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));

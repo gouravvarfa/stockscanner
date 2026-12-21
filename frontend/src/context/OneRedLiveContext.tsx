@@ -7,6 +7,11 @@ export type OneRedTrigger = {
   key: string; symbol: string; tf: string; entry: number; stop: number; ltp: number; at: string;
   red_date?: string; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean; sector?: string | null;
 };
+/** A red candle forming today on a stock whose rally was running at the last close (Angel One live). */
+export type OneRedForming = {
+  symbol: string; greens?: number; rally_pct?: number; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean;
+  sector?: string | null; ltp: number; open: number; high: number; low: number; entry: number; stop: number; risk_pct: number;
+};
 export type OneRedLiveStatus = "off" | "connecting" | "live" | "closed" | "error";
 
 type Value = {
@@ -21,6 +26,9 @@ type Value = {
   /** triggers that arrived while this page was open, newest last - the popups */
   alerts: OneRedTrigger[];
   dismiss: (key: string) => void;
+  /** One Red candles forming today (live), and whether the day has closed */
+  forming: OneRedForming[];
+  formingFinal: boolean;
 };
 
 const OneRedLiveContext = createContext<Value | null>(null);
@@ -71,6 +79,8 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
   const [quotes, setQuotes] = useState<Record<string, number>>({});
   const [triggers, setTriggers] = useState<Record<string, OneRedTrigger>>({});
   const [alerts, setAlerts] = useState<OneRedTrigger[]>([]);
+  const [forming, setForming] = useState<OneRedForming[]>([]);
+  const [formingFinal, setFormingFinal] = useState(false);
 
   const setEnabled = useCallback((on: boolean) => {
     setEnabledState(on);
@@ -112,6 +122,15 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         /* a bad status message never breaks the app */
+      }
+    });
+    source.addEventListener("forming", (event) => {
+      try {
+        const f = JSON.parse((event as MessageEvent).data) as { rows: OneRedForming[]; final?: boolean };
+        setForming(f.rows ?? []);
+        setFormingFinal(!!f.final);
+      } catch {
+        /* skip a bad packet */
       }
     });
     source.addEventListener("quotes", (event) => {
@@ -161,7 +180,7 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
   }, [enabled]);
 
   return (
-    <OneRedLiveContext.Provider value={{ enabled, setEnabled, status, setups, quotes, triggers, alerts, dismiss }}>
+    <OneRedLiveContext.Provider value={{ enabled, setEnabled, status, setups, quotes, triggers, alerts, dismiss, forming, formingFinal }}>
       {children}
     </OneRedLiveContext.Provider>
   );

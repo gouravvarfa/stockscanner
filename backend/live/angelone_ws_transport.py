@@ -97,6 +97,9 @@ class Tick:
     prev_close: float | None = None  # previous session's close (live Heatmap's day change), None if unparsed
     open_interest: float | None = None  # SnapQuote only (NFO)
     oi_change_pct: float | None = None  # SnapQuote only (NFO)
+    day_open: float | None = None  # today's open / high / low (One Red forming today, 2026-12-21)
+    day_high: float | None = None
+    day_low: float | None = None
 
 
 def build_subscribe_message(correlation_id: str, exchange_type: int, tokens: list[str], mode: int = MODE_QUOTE) -> str:
@@ -129,6 +132,7 @@ def parse_tick(frame: bytes) -> Tick | None:
         ltp_paise = struct.unpack_from("<q", frame, _OFF_LTP)[0]
         day_volume = struct.unpack_from("<q", frame, _OFF_VOLUME_TRADED_TODAY)[0]
         close_paise = struct.unpack_from("<q", frame, _OFF_CLOSE_PRICE)[0]
+        o_p, h_p, l_p = (struct.unpack_from("<q", frame, off)[0] for off in (_OFF_OPEN_PRICE, _OFF_HIGH_PRICE, _OFF_LOW_PRICE))
         exchange_timestamp = dt.datetime.fromtimestamp(exch_ts_ms / 1000.0, tz=IST)
         oi = oi_chg = None
         if len(frame) >= _SNAP_PACKET_MIN_LEN and frame[_OFF_SUBSCRIPTION_MODE] == MODE_SNAP_QUOTE:
@@ -140,6 +144,8 @@ def parse_tick(frame: bytes) -> Tick | None:
             exchange_timestamp=exchange_timestamp, day_volume=float(day_volume),
             prev_close=close_paise / 100.0 if close_paise > 0 else None,
             open_interest=oi, oi_change_pct=oi_chg,
+            day_open=o_p / 100.0 if o_p > 0 else None, day_high=h_p / 100.0 if h_p > 0 else None,
+            day_low=l_p / 100.0 if l_p > 0 else None,
         )
     except (struct.error, ValueError, UnicodeDecodeError, OSError, OverflowError) as exc:
         logger.warning("Live tick frame failed to parse (dropped, not fabricated): %s", exc)
