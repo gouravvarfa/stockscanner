@@ -1274,7 +1274,7 @@ html { scrollbar-gutter: stable; }
 
 /* Weekly Sectors: action list (2026-11-22) */
 .act-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
-.act-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.act-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .act-box { border: 1px solid var(--border); border-top: 3px solid var(--act); border-radius: 10px; padding: 12px 14px; background: var(--bg-surface); }
 .act-watch { --act: var(--success); } .act-near { --act: var(--accent); } .act-out { --act: var(--teal); } .act-weak { --act: var(--danger); }
 .act-head { display: flex; align-items: center; justify-content: space-between; }
@@ -1852,7 +1852,7 @@ h1, .page-header h1, .app-content > h1, .app-content > div > h1:first-child { fo
   background: linear-gradient(90deg, var(--pt, var(--accent)), color-mix(in srgb, var(--pt, var(--accent)) 10%, transparent)); }
 .tb-result-card { position: relative; overflow: hidden; }
 .tb-config-card .tb-actions { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
-.tb-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tb-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .tb-kpis-small { margin-top: 12px; }
 .tb-kpi { position: relative; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-surface); }
 .tb-kpi-big { padding: 16px 16px 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--pt, var(--accent)) 6%, var(--bg-surface)), var(--bg-surface)); }
@@ -3449,7 +3449,7 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .mw-page .act-weak { --act: var(--warning); }
 .mw-flag-img { width: 20px; height: 20px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: var(--logo-ring); background: #fff; }
 /* Market Weather top KPIs (2026-12-20, owner: "uppar kpi ki yah strong hai yah weak hai") */
-.mw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mw-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .mw-kpi { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); box-shadow: var(--shadow-sm, none); }
 .mw-kpi-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .mw-kpi-head .mw-verdict { margin-left: auto; }
@@ -4315,3 +4315,27 @@ button.ls-sec-chip:hover { filter: brightness(0.95); border-color: currentColor;
   font-size: 12px; color: var(--text-secondary); }
 .ls-card-rsi b { font-weight: 600; color: var(--text-primary); }
 .ls-none { padding: 8px 2px; }
+
+/* One Red filters as aligned boxes (owner, 2026-12-21: "niche filter hai usko sahi karo thoda vyavasthit") */
+.or-filter-boxes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.or-fbox { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px;
+  background: var(--surface-2, transparent); min-width: 0; }
+.or-fbox .aw-seg { display: flex; width: 100%; }
+.or-fbox .aw-seg > button { flex: 1; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+.or-fbox:first-child { grid-column: span 2; }
+@media (max-width: 1200px) { .or-filter-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .or-filter-boxes { grid-template-columns: 1fr; } .or-fbox:first-child { grid-column: auto; } .or-fbox .aw-seg { flex-wrap: wrap; } }
+
+/* strategy logos */
+.strategy-badge { flex: none; border-radius: 11px; box-shadow: 0 6px 14px -8px rgba(15, 23, 42, 0.45); }
+.ls-board > .ls-tabs .ls-tab-top { justify-content: flex-start; }
+.ls-board > .ls-tabs .ls-tab-top .ls-mode { margin-left: auto; }
+.ls-board > .ls-tabs .ls-tab-name { flex: 1; min-width: 0; }
+.ls-title-badge { display: inline-flex; align-items: center; gap: 10px; }
+.ls-tab > .strategy-badge { margin-right: 2px; }
+
+svg.strategy-badge { padding: 0 !important; background: none !important; box-sizing: content-box; }
+.ls-board > .ls-tabs .ls-tab { min-height: 104px; }
+.ls-board > .ls-tabs .ls-tab-top { justify-content: space-between; }
+.ls-tab-foot { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ls-board > .ls-tabs .ls-tab-name { white-space: normal; font-size: 14px; line-height: 1.25; }

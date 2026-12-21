@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.15",
+    date: "21 Dec 2026",
+    title: "Stock cards and strategy logos",
+    subtitle: "Live Strategies, One Red and Value Buy now show stocks as cards, like Cup.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "grid", title: "Stock cards", text: "Logo, F&O tag, status, price and RSI on one card on Live Strategies, One Red and Value Buy. All / F&O / Equity tabs on each.", to: "/" },
+      { tag: "New", icon: "chart", title: "Strategy logos", text: "Strategy One, GFS, Advanced GFS, 50 GFS, PRD and NRD each have their own colour logo; the boxes show the count at a glance.", to: "/" },
+      { tag: "Improved", icon: "grid", title: "One Red filters", text: "Sectors, rally, green candles and group sit in tidy boxes at the bottom.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-21.14",
     date: "21 Dec 2026",
     title: "Sector charts on Live Strategies",

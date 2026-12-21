@@ -299,31 +299,35 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
       {/* owner, 19 Dec 2026: "isko proper align karke sabse niche" - the filters, one aligned row each, at the bottom */}
       <div className="card">
         <div className="dash-card-head"><h2 style={{ margin: 0 }}>Filters</h2></div>
-        <div className="or-filter-grid">
-            <span className="ors-row-label">Sectors</span>
+        <div className="or-filter-boxes">
+            <div className="or-fbox"><span className="ors-row-label">Sectors</span>
             <span className="aw-seg" role="radiogroup" aria-label="Sectors">
               {([["both", "Strong + Leading"], ["strong", "Strong"], ["leading", "Leading"], ["any", "Any sector"]] as const).map(([v]) => v).map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={sectors === v} className={sectors === v ? "active" : ""} onClick={() => setSectors(v)}>{SECTOR_LABEL[v]}</button>
               ))}
             </span>
-            <span className="ors-row-label">Rally at least</span>
+            </div>
+            <div className="or-fbox"><span className="ors-row-label">Rally at least</span>
             <span className="aw-seg" role="radiogroup" aria-label="Rally at least">
               {[6, 10, 15, 20].map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={minRally === v} className={minRally === v ? "active" : ""} onClick={() => setMinRally(v)}>{v}%</button>
               ))}
             </span>
-            <span className="ors-row-label">Green candles</span>
+            </div>
+            <div className="or-fbox"><span className="ors-row-label">Green candles</span>
             <span className="aw-seg" role="radiogroup" aria-label="Green candles in the rally">
               {[3, 4, 5, 6].map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={minGreens === v} className={minGreens === v ? "active" : ""} onClick={() => setMinGreens(v)}>{v}+</button>
               ))}
             </span>
-            <span className="ors-row-label">Group</span>
+            </div>
+            <div className="or-fbox"><span className="ors-row-label">Group</span>
             <span>
               <button type="button" className={`ors-chip${aGroup ? " on" : ""}`} aria-pressed={aGroup} onClick={() => setAGroup(!aGroup)}>
                 <span className="ors-check" aria-hidden="true">{aGroup ? "✓" : ""}</span>A Group only
               </button>
             </span>
+            </div>
         </div>
         {sectors !== "any" && (
           <p className="muted small" style={{ margin: "14px 0 0" }}>

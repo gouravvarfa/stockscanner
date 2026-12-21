@@ -5,6 +5,7 @@ import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
 import { useLiveStrategies } from "../context/LiveStrategiesContext";
 import { useWeeklyReport } from "../context/WeeklyReportContext";
+import { StrategyBadge } from "../components/StrategyBadge";
 import { MarketTabs, inMarket, isFno, type Market } from "../components/MarketTabs";
 import {
   LIVE_STRATEGIES, MINOR_RULES, MINOR_STRATEGIES,
@@ -151,9 +152,9 @@ export function LiveStrategiesBoard() {
       <div className="ls-tabs" role="tablist" aria-label="Strategy">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ls-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-            <span className="ls-tab-top"><span className="ls-tab-name">{t}</span>
+            <span className="ls-tab-top"><StrategyBadge name={t} size={38} />
             {isLive(t) ? <span className="ls-mode ls-mode-live" title="Moves with the live price">Live</span> : <span className="ls-mode" title="Evening result">EOD</span>}</span>
-            <span className="ls-count">{counts[t] ?? "·"}</span>
+            <span className="ls-tab-foot"><span className="ls-tab-name">{t}</span><span className="ls-count">{counts[t] ?? "·"}</span></span>
           </button>
         ))}
       </div>
@@ -177,7 +178,7 @@ export function LiveStrategiesBoard() {
       {base && (
         <div className="card ls-card">
           <div className="ls-card-head">
-            <h2>{tab}</h2>
+            <h2 className="ls-title-badge"><StrategyBadge name={tab} size={30} />{tab}</h2>
             <span className="muted small">{ruleText(tab, base.rules)}</span>
           </div>
           {isLive(tab) && live.lists
@@ -326,6 +327,7 @@ function MinorSection() {
       <div className="ls-tabs" role="tablist" aria-label="Minor strategy">
         {MINOR_STRATEGIES.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ls-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
+            <StrategyBadge name={t} size={26} />
             <span>{t}</span>
             <span className="ls-count">{live.minor ? live.minor[t].length : "·"}</span>
             <span className="ls-mode ls-mode-live">15m</span>
