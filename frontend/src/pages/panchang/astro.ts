@@ -161,7 +161,7 @@ export function moonChanges(day: string, from = 0, to = 1440): { at: number; kin
   return out;
 }
 
-export type Birth = { rashi: number; nakshatra: number } | null;
+export type Birth = { rashi: number; nakshatra: number; dob?: string; tob?: string } | null;
 export type ScorePart = { name: string; note: string; pts: number };
 
 const houseFrom = (from: number, to: number) => ((to - from + 12) % 12) + 1;

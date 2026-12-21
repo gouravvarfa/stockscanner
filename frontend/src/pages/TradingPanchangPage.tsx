@@ -61,6 +61,8 @@ export function TradingPanchangPage() {
   const [day, setDay] = useState(todayIst);
   const [birth, setBirthState] = useState<Birth>(readBirth);
   const [editing, setEditing] = useState(false);
+  const [dob, setDob] = useState(() => birth?.dob ?? "");
+  const [tob, setTob] = useState(() => birth?.tob ?? "");
   const setBirth = (b: Birth) => { setBirthState(b); localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); };
 
   const data = useMemo(() => {
@@ -93,19 +95,21 @@ export function TradingPanchangPage() {
       {editing && (
         <div className="card tp-birth-card">
           <b>Your birth Moon</b>
-          <span className="muted small">Pick your Moon sign (rashi) and birth nakshatra from your kundali. The score then becomes personal.</span>
+          <span className="muted small">Enter your birth date and time - the page works out your Moon sign (rashi) and nakshatra, and the score becomes personal. Saved on this device only.</span>
           <div className="tp-birth-row">
-            <select value={birth?.rashi ?? ""} onChange={(e) => setBirth({ rashi: Number(e.target.value), nakshatra: birth?.nakshatra ?? 0 })}>
-              <option value="" disabled>Moon sign</option>
-              {RASHIS.map((r, i) => <option key={r} value={i}>{r}</option>)}
-            </select>
-            <select value={birth?.nakshatra ?? ""} onChange={(e) => setBirth({ rashi: birth?.rashi ?? 0, nakshatra: Number(e.target.value) })}>
-              <option value="" disabled>Nakshatra</option>
-              {NAKSHATRAS.map((n, i) => <option key={n} value={i}>{n}</option>)}
-            </select>
+            <label className="tp-field"><span>Birth date</span>
+              <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></label>
+            <label className="tp-field"><span>Birth time (IST)</span>
+              <input type="time" value={tob} onChange={(e) => setTob(e.target.value)} /></label>
+            <button type="button" className="tp-btn tp-btn-main" disabled={!dob || !tob} onClick={() => {
+              const [h, m] = tob.split(":").map(Number);
+              const lon = sidereal("Moon", istDate(dob, h * 60 + m));
+              setBirth({ rashi: rashiOf(lon), nakshatra: nakshatraOf(lon), dob, tob });
+            }}>Work out my Moon</button>
             {birth && <button type="button" className="tp-btn" onClick={() => { setBirthState(null); localStorage.removeItem(BIRTH_KEY); }}>Clear</button>}
-            <button type="button" className="tp-btn tp-btn-main" onClick={() => setEditing(false)}>Done</button>
           </div>
+          {birth && <span className="tp-moon-out">Your Moon: <b>{RASHIS[birth.rashi]}</b> · Nakshatra <b>{NAKSHATRAS[birth.nakshatra]}</b>
+            {birth.dob ? ` · from ${birth.dob} ${birth.tob ?? ""}` : ""}</span>}
         </div>
       )}
 
