@@ -25,6 +25,30 @@ type Value = {
 
 const OneRedLiveContext = createContext<Value | null>(null);
 
+// Each setup pops up at most once a day on this device (2026-12-21): every Render restart forgot the day's triggers,
+// so stocks already above their entry came up again after each deploy.
+const SHOWN_KEY = "oneRedAlertsShown";
+function istDay(): string {
+  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+}
+function shownToday(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SHOWN_KEY) ?? "null") as { day: string; keys: string[] } | null;
+    return new Set(raw && raw.day === istDay() ? raw.keys : []);
+  } catch {
+    return new Set();
+  }
+}
+function markShown(keys: string[]): void {
+  try {
+    const all = shownToday();
+    for (const k of keys) all.add(k);
+    localStorage.setItem(SHOWN_KEY, JSON.stringify({ day: istDay(), keys: [...all] }));
+  } catch {
+    /* storage blocked: popups may repeat after a restart, nothing worse */
+  }
+}
+
 function readEnabled(): boolean {
   try {
     return localStorage.getItem(ENABLED_KEY) !== "off";
@@ -110,7 +134,9 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
         // the ones from before this page opened are marked in the list, without a popup each
         // popups only for stocks of a strong or a leading sector (owner, 2026-12-21: "hame bus strong sector or
         // leading sector ke hi toh chahiye") - the server sends only those; this keeps it so if it ever sends more
-        const wanted = t.filter((x) => x.strong_sector || x.leading_sector);
+        const seen = shownToday();
+        const wanted = t.filter((x) => (x.strong_sector || x.leading_sector) && !seen.has(x.key));
+        if (wanted.length) markShown(wanted.map((x) => x.key));
         if (!earlier && wanted.length) setAlerts((cur) => [...cur.filter((a) => !wanted.some((x) => x.key === a.key)), ...wanted].slice(-6));
       } catch {
         /* skip a bad packet */

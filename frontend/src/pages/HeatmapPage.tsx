@@ -131,7 +131,24 @@ export function HeatmapPage() {
   const hasDay = report?.benchmark.r1d !== undefined;
   const conf = PERIODS.find((p) => p.key === period) ?? PERIODS[1];
   // Live (2026-12-20): off until switched on; 1 Day then follows Angel One's ticks (see useLiveHeatmap)
-  const [live, setLive] = useState(false);
+  // On by default and remembered on this device (owner, 2026-12-21: "heatmap on hi rahe ... bar bar manually on na
+  // karna pade"); outside market hours the stream just says closed and the page keeps the closing values.
+  const [live, setLiveState] = useState(() => {
+    try {
+      return localStorage.getItem("heatmapLive") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const setLive = (update: (v: boolean) => boolean) => setLiveState((v) => {
+    const next = update(v);
+    try {
+      localStorage.setItem("heatmapLive", next ? "on" : "off");
+    } catch {
+      /* storage blocked: the switch still works for this visit */
+    }
+    return next;
+  });
   const lh = useLiveHeatmap(live);
   const liveOn = live && period === "r1d" && lh.status === "live";
   type Sector = NonNullable<typeof report>["sectors"][number];
