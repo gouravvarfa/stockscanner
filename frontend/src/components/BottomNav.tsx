@@ -7,7 +7,7 @@ import { DashboardIcon, TargetIcon, TrendIcon } from "./icons";
 // Backtesting, the raw Stock Scanner list) stays reachable through the
 // hamburger menu / sidebar, not crowded into the bottom bar.
 const BOTTOM_NAV_ITEMS = [
-  { to: "/", label: "Scanner", end: true, icon: DashboardIcon },
+  { to: "/", label: "Live", end: true, icon: DashboardIcon },
   { to: "/strategies", label: "Backtesting", icon: TargetIcon },
   // Scan History and Settings left the menus (owner, 2026-12-19); One Red takes their place
   { to: "/one-red", label: "One Red", icon: TrendIcon },

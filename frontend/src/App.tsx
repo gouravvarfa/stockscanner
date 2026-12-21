@@ -1,6 +1,6 @@
 import { RatioChartsPage } from "./pages/RatioChartsPage";
 import { useEffect, useState } from "react";
-import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ChartDrawer } from "./chart/ChartDrawer";
 import { useChart } from "./chart/ChartContext";
 import { ActiveScansPanel } from "./components/ActiveScansPanel";
@@ -21,7 +21,6 @@ const PAGE_KEY: Record<string, string> = {
 import { BottomNav } from "./components/BottomNav";
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
-import { Dashboard } from "./pages/Dashboard";
 import { GFSUniversePage } from "./pages/GFSUniversePage";
 import { GannTimePage } from "./pages/GannTimePage";
 import { GannAnglesPage } from "./pages/GannAnglesPage";
@@ -110,7 +109,7 @@ export default function App() {
         <main className="app-content">
           <HolidayBanner />
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<LiveStrategiesPage />} />
             <Route path="/strategies" element={<Strategies />} />
             <Route path="/strategies/system-one" element={<SystemOneBacktestPage />} />
             <Route path="/strategies/gfs" element={<GFSBacktestPage />} />
@@ -132,7 +131,7 @@ export default function App() {
             <Route path="/stocks" element={<StockScanner />} />
             <Route path="/breakout-15" element={<Breakout15Page />} />
             <Route path="/one-red" element={<OneRedPage />} />
-            <Route path="/live-strategies" element={<LiveStrategiesPage />} />
+            <Route path="/live-strategies" element={<Navigate to="/" replace />} />
             <Route path="/range-analysis" element={<RangeAnalysisPage />} />
             <Route path="/ratio-charts" element={<RatioChartsPage />} />
             <Route path="/weekly-sectors" element={<WeeklySectorsPage />} />

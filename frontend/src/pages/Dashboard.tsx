@@ -11,7 +11,7 @@ import { StockDetailPanel } from "../components/StockDetailPanel";
 import { InstrumentBadge } from "../components/InstrumentBadge";
 import { StockLogo } from "../components/StockLogo";
 import { DashboardMotif, PageHero } from "../components/PageHero";
-import { ChartBarIcon } from "../components/icons";
+import { LiveStrategiesBoard } from "./LiveStrategiesPage";
 
 // PRD Forming / NRD Forming are their own tabs (placed right after PRD / NRD)
 // but are deliberately NOT among the six strategies in STRATEGY_NAMES, so
@@ -449,15 +449,9 @@ export function Dashboard() {
         </p>
       )}
 
-      {!latest && !scanning && !scanError && (
-        <div className="card state-block">
-          <div className="state-icon"><ChartBarIcon width={28} height={28} /></div>
-          <div className="state-title">No signals found</div>
-          <div className="state-subtitle">
-            Run a scan: it finds today&apos;s STRONG sectors and checks every setup on their stocks.
-          </div>
-        </div>
-      )}
+      {/* No scan run: the live strategies show straight away (owner, 2026-12-21: "scan na karna pade directly sari
+          stretegy ke aajaye" / "yaha kaha show horaha hai"). Run Scan still gives the full scan below. */}
+      {!latest && !scanning && <LiveStrategiesBoard />}
 
       {latest && (
         <section className="card dash-strong" aria-labelledby="dash-strong-title">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
@@ -56,17 +56,28 @@ function Tags({ s }: { s: BaseStock }) {
   );
 }
 
-function RsiCell({ v, eod }: { v: number | null; eod: number | null }) {
-  const diff = v != null && eod != null ? v - eod : 0;
+export function LiveStrategiesPage() {
+  const live = useLiveStrategies();
+  const base = live.base;
   return (
-    <td className="num-cell">
-      <span className="ls-rsi">{r1(v)}</span>
-      {Math.abs(diff) >= 0.05 && <span className={`ls-delta ${diff > 0 ? "up" : "down"}`}>{diff > 0 ? "▲" : "▼"}{Math.abs(diff).toFixed(1)}</span>}
-    </td>
+    <div className="ls-page">
+      <PageHero
+        tone="dash"
+        eyebrow="Live · strong and leading sectors"
+        title="Live Strategies"
+        subtitle="Strategy One and the three GFS screens, worked out from the live price as the market moves. PRD and NRD show the evening scan."
+        motif={<Motif />}
+      >
+        {base && <span className="hero-pill">{Object.keys(base.stocks).length} stocks · base {day(base.data_as_of)}</span>}
+      </PageHero>
+      <LiveStrategiesBoard />
+    </div>
   );
 }
 
-export function LiveStrategiesPage() {
+/** The tabs, the live table and the action boxes - on the Live Strategies page and, with no scan run, on the Setup
+ *  Scanner (owner, 2026-12-21: "yaha kaha show horaha hai"). */
+export function LiveStrategiesBoard() {
   const live = useLiveStrategies();
   const { openChart } = useChart();
   const [params, setParams] = useSearchParams();
@@ -98,17 +109,21 @@ export function LiveStrategiesPage() {
     : null; // connecting: shown in the navbar only
 
   return (
-    <div className="ls-page">
-      <PageHero
-        tone="dash"
-        eyebrow="Live · strong and leading sectors"
-        title="Live Strategies"
-        subtitle="Strategy One and the three GFS screens, worked out from the live price as the market moves. PRD and NRD show the evening scan."
-        motif={<Motif />}
-      >
-        {base && <span className="hero-pill">{Object.keys(base.stocks).length} stocks · base {day(base.data_as_of)}</span>}
-      </PageHero>
-
+    <div className="ls-board">
+      {base && (
+        <div className="ls-sectors" aria-label="Sectors these stocks come from">
+          <div className="ls-sec-row">
+            <span className="ls-sec-kind ls-sec-strong">Strong sectors</span>
+            <span className="ls-sec-note">Index RSI above 60 on D · W · M</span>
+            <span className="ls-sec-list">{base.strong_sectors.length ? base.strong_sectors.map((x) => <span key={x} className="ls-sec-chip ls-chip-strong">{x}</span>) : <span className="muted small">None today</span>}</span>
+          </div>
+          <div className="ls-sec-row">
+            <span className="ls-sec-kind ls-sec-lead">Leading sectors</span>
+            <span className="ls-sec-note">Leading quadrant · Weekly Sectors</span>
+            <span className="ls-sec-list">{base.leading_sectors.length ? base.leading_sectors.map((x) => <span key={x} className="ls-sec-chip ls-chip-lead">{x}</span>) : <span className="muted small">None this week</span>}</span>
+          </div>
+        </div>
+      )}
       <div className="ls-tabs" role="tablist" aria-label="Strategy">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ls-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
@@ -158,44 +173,70 @@ export function LiveStrategiesPage() {
   );
 }
 
+const arrow = (v: number | null, ref: number | null) => (v == null || ref == null || Math.abs(v - ref) < 0.5 ? "→" : v > ref ? "↑" : "↓");
+const pct = (v: number | null) => (v == null ? "" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
+
+/** One stock as a tile (owner, 2026-12-21: Top Down's cards as the reference, "bhot proffessional ho"): the strategy's
+ *  deciding RSI large, the other two and the day's move underneath. */
+function Tile({ symbol, s, big, bigTag, ref0, foot, chg, flag, title, onOpen }: {
+  symbol: string; s?: BaseStock; big: number | null; bigTag: string; ref0: number | null; foot: string; chg?: number | null;
+  flag?: string | null; title: string; onOpen: () => void;
+}) {
+  return (
+    <button type="button" className={`ls-tile${flag ? " ls-tile-flag" : ""}`} onClick={onOpen} title={title}>
+      <span className="ls-tile-head">
+        <span className="ls-tile-logo"><StockLogo symbol={symbol} /></span>
+        <span className="ls-tile-name">{symbol}</span>
+        {flag && <span className="ls-tile-badge">{flag}</span>}
+      </span>
+      <span className="ls-tile-label">{s?.sector ?? " "}{s && <Tags s={s} />}</span>
+      <span className="ls-tile-rsi">
+        <b>{big == null ? "—" : big.toFixed(1)}</b>
+        <span className="ls-tile-arrow">{arrow(big, ref0)}</span>
+        <span className="ls-tile-tag">{bigTag}</span>
+      </span>
+      <span className="ls-tile-foot">
+        {foot}
+        {chg != null && <> · <span className={chg >= 0 ? "wk-up" : "wk-down"}>{pct(chg)} day</span></>}
+      </span>
+    </button>
+  );
+}
+
+function Group({ name, children, count }: { name: string; count: number; children: ReactNode }) {
+  return (
+    <div className="ls-group">
+      <span className="ls-group-name">{name}<em>{count}</em></span>
+      <div className="ls-grid">{children}</div>
+    </div>
+  );
+}
+
 function LiveTable({ name, rows, since, asOf, onChart }: {
   name: LiveStrategy; rows: Row[]; since: Record<string, string>; asOf: string;
   onChart: (symbol: string, strategy: string, r: Reading, explanation: string) => void;
 }) {
+  if (!rows.length) return <p className="ls-none">No stock of a strong or leading sector qualifies right now.</p>;
+  // Strategy One is decided on the weekly RSI, the GFS screens on the daily
+  const weekly = name === "Strategy One";
+  const tile = (x: Row) => {
+    const big = weekly ? x.r.w : x.r.d;
+    const ref0 = weekly ? x.stock.w?.cur?.rsi ?? null : x.stock.d.rsi;
+    const foot = weekly ? `D ${r1(x.r.d)} · M ${r1(x.r.m)}` : `W ${r1(x.r.w)} · M ${r1(x.r.m)}`;
+    const at = since[`${name}:${x.symbol}`];
+    return (
+      <Tile key={x.symbol} symbol={x.symbol} s={x.stock} big={big} bigTag={weekly ? "W-RSI" : "D-RSI"} ref0={ref0}
+        foot={`${foot} · ${price(x.ltp ?? x.stock.close)}`} chg={x.chg} flag={x.wasIn ? null : at ? `New ${at}` : "New"}
+        title="Open the chart"
+        onOpen={() => onChart(x.symbol, name, x.r, `${name}: RSI D ${r1(x.r.d)} · W ${r1(x.r.w)} · M ${r1(x.r.m)}${x.r.live ? " (live)" : ""}.`)} />
+    );
+  };
+  const fresh = rows.filter((x) => !x.wasIn);
+  const old = rows.filter((x) => x.wasIn);
   return (
-    <div className="table-wrap">
-      <table className="ls-table">
-        <thead>
-          <tr>
-            <th>Stock</th><th>Since</th><th className="num-cell">Price</th><th className="num-cell">Day</th>
-            <th className="num-cell">Daily RSI</th><th className="num-cell">Weekly RSI</th><th className="num-cell">Monthly RSI</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.symbol} className="wk-click" title="Open the chart"
-              onClick={() => onChart(x.symbol, name, x.r, `${name}: RSI D ${r1(x.r.d)} · W ${r1(x.r.w)} · M ${r1(x.r.m)}${x.r.live ? " (live)" : ""}.`)}>
-              <td>
-                <div className="or-stock">
-                  <span className="wk-logo"><StockLogo symbol={x.symbol} /></span>
-                  <div><b>{x.symbol}</b> <Tags s={x.stock} />{x.stock.sector && <div className="muted small">{x.stock.sector}</div>}</div>
-                </div>
-              </td>
-              <td>{x.wasIn
-                ? <span className="ls-since ls-since-old">Since {day(asOf)}</span>
-                : <span className="ls-since ls-since-new">New{since[`${name}:${x.symbol}`] ? ` · ${since[`${name}:${x.symbol}`]}` : " today"}</span>}</td>
-              <td className="num-cell">{price(x.ltp ?? x.stock.close)}</td>
-              <td className={`num-cell ${x.chg == null ? "muted" : x.chg >= 0 ? "text-success" : "text-danger"}`}>
-                {x.chg == null ? "—" : `${x.chg >= 0 ? "+" : ""}${x.chg.toFixed(2)}%`}
-              </td>
-              <RsiCell v={x.r.d} eod={x.stock.d.rsi} />
-              <RsiCell v={x.r.w} eod={x.stock.w?.cur?.rsi ?? null} />
-              <RsiCell v={x.r.m} eod={x.stock.m?.cur?.rsi ?? null} />
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={7} className="muted">No stock of a strong or leading sector qualifies right now.</td></tr>}
-        </tbody>
-      </table>
+    <div className="ls-groups">
+      {fresh.length > 0 && <Group name="New today" count={fresh.length}>{fresh.map(tile)}</Group>}
+      {old.length > 0 && <Group name={`In since ${day(asOf)}`} count={old.length}>{old.map(tile)}</Group>}
     </div>
   );
 }
@@ -203,42 +244,22 @@ function LiveTable({ name, rows, since, asOf, onChart }: {
 function EodTable({ tab, base, onChart }: {
   tab: Tab; base: LiveBase; onChart: (symbol: string, strategy: string, r: { d: number | null; w: number | null; m: number | null }, explanation: string) => void;
 }) {
-  const rows: (EodRow & { kind: string })[] = [
-    ...(base.eod[tab] ?? []).map((r) => ({ ...r, kind: "Confirmed" })),
-    ...(base.eod[`${tab} Forming`] ?? []).map((r) => ({ ...r, kind: "Forming" })),
-  ];
+  const conf = base.eod[tab] ?? [];
+  const forming = base.eod[`${tab} Forming`] ?? [];
+  const tile = (r: EodRow) => (
+    <Tile key={r.symbol} symbol={r.symbol} s={base.stocks[r.symbol]} big={r.daily_rsi} bigTag="D-RSI" ref0={null}
+      foot={`W ${r1(r.weekly_rsi)} · M ${r1(r.monthly_rsi)}${r.timeframes.length ? ` · ${r.timeframes.join(", ")}` : ""}`}
+      title={r.explanation} onOpen={() => onChart(r.symbol, tab, { d: r.daily_rsi, w: r.weekly_rsi, m: r.monthly_rsi }, r.explanation)} />
+  );
   return (
     <>
-      <p className="ls-note">Divergences need the full swing structure, so this tab shows the scan of {day(base.data_as_of)}'s close. A live version is coming next.</p>
-      <div className="table-wrap">
-        <table className="ls-table">
-          <thead>
-            <tr><th>Stock</th><th>Status</th><th>Timeframe</th><th className="num-cell">Daily RSI</th><th className="num-cell">Weekly RSI</th><th className="num-cell">Monthly RSI</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const s = base.stocks[r.symbol];
-              return (
-                <tr key={`${r.kind}-${r.symbol}`} className="wk-click" title={r.explanation}
-                  onClick={() => onChart(r.symbol, tab, { d: r.daily_rsi, w: r.weekly_rsi, m: r.monthly_rsi }, r.explanation)}>
-                  <td>
-                    <div className="or-stock">
-                      <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
-                      <div><b>{r.symbol}</b> {s && <Tags s={s} />}{s?.sector && <div className="muted small">{s.sector}</div>}</div>
-                    </div>
-                  </td>
-                  <td><span className={`ls-since ${r.kind === "Confirmed" ? "ls-since-new" : "ls-since-old"}`}>{r.kind}</span></td>
-                  <td>{r.timeframes.length ? r.timeframes.join(", ") : "—"}</td>
-                  <td className="num-cell">{r1(r.daily_rsi)}</td>
-                  <td className="num-cell">{r1(r.weekly_rsi)}</td>
-                  <td className="num-cell">{r1(r.monthly_rsi)}</td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && <tr><td colSpan={6} className="muted">No {tab} among strong and leading sector stocks at the last close.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <p className="ls-note">Divergences need the full swing structure, so this tab shows the scan of {day(base.data_as_of)}&apos;s close. A live version is coming next.</p>
+      {!conf.length && !forming.length ? <p className="ls-none">No {tab} among strong and leading sector stocks at the last close.</p> : (
+        <div className="ls-groups">
+          {conf.length > 0 && <Group name="Confirmed" count={conf.length}>{conf.map(tile)}</Group>}
+          {forming.length > 0 && <Group name="Forming" count={forming.length}>{forming.map(tile)}</Group>}
+        </div>
+      )}
     </>
   );
 }

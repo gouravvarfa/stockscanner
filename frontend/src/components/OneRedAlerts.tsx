@@ -7,7 +7,7 @@ import { useLiveStrategies, type StrategyAlert } from "../context/LiveStrategies
 const TF_LABEL: Record<string, string> = { "1d": "Daily", "1w": "Weekly", "1M": "Monthly" };
 const CHART_TF: Record<string, "1D" | "1W" | "1M"> = { "1d": "1D", "1w": "1W", "1M": "1M" };
 const price = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const AUTO_CLOSE_MS = 60_000;
+const AUTO_CLOSE_MS = 10_000; // owner, 2026-12-21: "pop 10 sec bad apne app chalejaye"
 
 /** A short two-note chime made in the browser (no sound file to load). Silent when the browser blocks audio. */
 function chime() {
@@ -64,7 +64,7 @@ function desktopNotice(t: OneRedTrigger) {
  * The live One Red entry popups (2026-12-21, owner: "alret tayar karo ... pop up bhi scanner me"): bottom-right, on
  * every page, one card per setup whose price reached its entry while the app was open - with a chime and, when the
  * browser allows it, a desktop notification. Each card opens the chart, goes to the One Red list, or closes; it closes
- * by itself after a minute.
+ * by itself after 10 seconds.
  */
 export function OneRedAlerts() {
   const { alerts, dismiss } = useOneRedLive();
@@ -88,18 +88,19 @@ export function OneRedAlerts() {
     chime();
   }, [alerts, strat.alerts]);
 
-  useEffect(() => {
-    if (!alerts.length) return;
-    const timers = alerts.map((a) => setTimeout(() => dismiss(a.key), AUTO_CLOSE_MS));
-    return () => timers.forEach(clearTimeout);
-  }, [alerts, dismiss]);
-
+  // each card closes 10 s after it came - its own timer, not restarted when another card arrives
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const sDismiss = strat.dismiss;
   useEffect(() => {
-    if (!strat.alerts.length) return;
-    const timers = strat.alerts.map((a) => setTimeout(() => sDismiss(a.key), AUTO_CLOSE_MS));
-    return () => timers.forEach(clearTimeout);
-  }, [strat.alerts, sDismiss]);
+    const live = new Set([...alerts.map((a) => a.key), ...strat.alerts.map((a) => `s:${a.key}`)]);
+    for (const a of alerts) if (!timers.current.has(a.key)) timers.current.set(a.key, setTimeout(() => dismiss(a.key), AUTO_CLOSE_MS));
+    for (const a of strat.alerts) {
+      const k = `s:${a.key}`;
+      if (!timers.current.has(k)) timers.current.set(k, setTimeout(() => sDismiss(a.key), AUTO_CLOSE_MS));
+    }
+    for (const [k, t] of timers.current) if (!live.has(k)) { clearTimeout(t); timers.current.delete(k); }
+  }, [alerts, strat.alerts, dismiss, sDismiss]);
+  useEffect(() => () => { for (const t of timers.current.values()) clearTimeout(t); }, []);
 
   if (!alerts.length && !strat.alerts.length) return null;
   return (
@@ -132,7 +133,7 @@ export function OneRedAlerts() {
             >
               Open chart
             </button>
-            <button type="button" className="ora-btn" onClick={() => { navigate(`/live-strategies?tab=${encodeURIComponent(a.strategy)}`); sDismiss(a.key); }}>Live list</button>
+            <button type="button" className="ora-btn" onClick={() => { navigate(`/?tab=${encodeURIComponent(a.strategy)}`); sDismiss(a.key); }}>Live list</button>
           </div>
         </div>
       ))}
