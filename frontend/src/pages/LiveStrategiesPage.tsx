@@ -158,6 +158,16 @@ export function LiveStrategiesBoard() {
         )}
       </div>
 
+      {base && isLive(tab) && live.lists && (
+        <div className="act-grid ls-act">
+          <ActBox cls="act-watch" title="New today" note="Qualify now, not in the evening list" rows={live.lists[tab].now.filter((r) => !r.wasIn)}
+            val={(r) => (live.since[`${tab}:${r.symbol}`] ? `since ${live.since[`${tab}:${r.symbol}`]}` : price(r.ltp))} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: qualifies live.`)} />
+          <ActBox cls="act-near" title="Close to it" note="Within 2 RSI points of the rule" rows={live.lists[tab].near}
+            val={(r) => `${(r as Row & { gap: number }).gap.toFixed(1)} away`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: close to qualifying.`)} />
+          <ActBox cls="act-weak" title="Dropped today" note="In the evening list, out at the live price" rows={live.lists[tab].dropped}
+            val={(r) => `D ${r1(r.r.d)}`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: dropped out at the live price.`)} />
+        </div>
+      )}
       {base === undefined && <div className="card ls-empty">Loading…</div>}
       {base === null && <div className="card ls-empty">The evening base is not ready yet. It is built after the market closes.</div>}
       {base && (
@@ -172,16 +182,6 @@ export function LiveStrategiesBoard() {
         </div>
       )}
 
-      {base && isLive(tab) && live.lists && (
-        <div className="act-grid ls-act">
-          <ActBox cls="act-watch" title="New today" note="Qualify now, not in the evening list" rows={live.lists[tab].now.filter((r) => !r.wasIn)}
-            val={(r) => (live.since[`${tab}:${r.symbol}`] ? `since ${live.since[`${tab}:${r.symbol}`]}` : price(r.ltp))} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: qualifies live.`)} />
-          <ActBox cls="act-near" title="Close to it" note="Within 2 RSI points of the rule" rows={live.lists[tab].near}
-            val={(r) => `${(r as Row & { gap: number }).gap.toFixed(1)} away`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: close to qualifying.`)} />
-          <ActBox cls="act-weak" title="Dropped today" note="In the evening list, out at the live price" rows={live.lists[tab].dropped}
-            val={(r) => `D ${r1(r.r.d)}`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: dropped out at the live price.`)} />
-        </div>
-      )}
       {base && <MinorSection />}
     </div>
   );

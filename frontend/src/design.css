@@ -3771,7 +3771,7 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .ls-since { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .ls-since-new { color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); }
 .ls-since-old { color: var(--text-secondary); background: var(--bg-soft); }
-.ls-act { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
+.ls-act { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 16px; }
 .ls-act .act-items li { cursor: pointer; }
 @media (max-width: 860px) { .ls-act { grid-template-columns: 1fr; } }
 .ora-card-strategy::before { background: var(--accent); }
