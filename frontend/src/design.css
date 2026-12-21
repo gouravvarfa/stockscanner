@@ -4343,3 +4343,10 @@ svg.strategy-badge { padding: 0 !important; background: none !important; box-siz
 /* sector chips with their logo (owner, 2026-12-21: "strong sector ... defence ... proper logo ke sath karo") */
 button.ls-sec-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; }
 button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+/* strategy boxes: name and count on one aligned line (owner: "advanced gfs me number sahi se nhi dikhraha ... allignment") */
+.ls-tab-foot { align-items: center; }
+.ls-board > .ls-tabs .ls-tab-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.ls-board > .ls-tabs .ls-count { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.ls-board > .ls-tabs .ls-tab-name { white-space: normal; overflow: visible; font-size: 13.5px; }
+.ls-board > .ls-tabs .ls-tab-top .ls-count { font-size: 1.75rem; }
+.ls-tab-foot .ls-mode { flex: none; }

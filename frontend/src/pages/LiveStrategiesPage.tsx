@@ -157,9 +157,9 @@ export function LiveStrategiesBoard() {
       <div className="ls-tabs" role="tablist" aria-label="Strategy">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ls-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-            <span className="ls-tab-top"><StrategyBadge name={t} size={38} />
+            <span className="ls-tab-top"><StrategyBadge name={t} size={38} /><span className="ls-count">{counts[t] ?? "·"}</span></span>
+            <span className="ls-tab-foot"><span className="ls-tab-name">{t}</span>
             {isLive(t) ? <span className="ls-mode ls-mode-live" title="Moves with the live price">Live</span> : <span className="ls-mode" title="Evening result">EOD</span>}</span>
-            <span className="ls-tab-foot"><span className="ls-tab-name">{t}</span><span className="ls-count">{counts[t] ?? "·"}</span></span>
           </button>
         ))}
       </div>
