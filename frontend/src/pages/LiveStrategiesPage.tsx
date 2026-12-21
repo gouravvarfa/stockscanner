@@ -5,6 +5,7 @@ import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
 import { useLiveStrategies } from "../context/LiveStrategiesContext";
 import { useWeeklyReport } from "../context/WeeklyReportContext";
+import { MarketTabs, inMarket, type Market } from "../components/MarketTabs";
 import {
   LIVE_STRATEGIES, MINOR_RULES, MINOR_STRATEGIES,
   type BaseStock, type EodRow, type LiveBase, type LiveStrategy, type MinorStrategy, type Reading, type Row,
@@ -94,6 +95,9 @@ export function LiveStrategiesPage() {
 export function LiveStrategiesBoard() {
   const live = useLiveStrategies();
   const { openChart } = useChart();
+  // owner, 2026-12-21: "live stretegies me bhi future ka alg aye" - All / F&O / Equity like One Red
+  const [market, setMarket] = useState<Market>("all");
+  const mk = <T extends { symbol: string }>(rows: T[]) => rows.filter((r) => inMarket(r.symbol, market));
   // owner, 2026-12-21: "jo strong sector psu bank wagera aarahe hai unke chart bhi open hojaye": a sector chip opens
   // its index chart (the index name from the Weekly Sectors report; TradingView when the index is not on Angel One)
   const { report: weekly } = useWeeklyReport();
@@ -163,6 +167,7 @@ export function LiveStrategiesBoard() {
         ))}
       </div>
 
+      <MarketTabs value={market} onChange={setMarket} symbols={base ? (isLive(tab) && live.lists ? live.lists[tab].now : [...(base.eod[tab] ?? []), ...(base.eod[`${tab} Forming`] ?? [])]).map((r) => r.symbol) : []} />
       <div className="ls-bar">
         {stateText && <span className={`or-live-state or-live-${live.status}`}><span className="or-live-dot" aria-hidden="true" />{stateText}</span>}
         <span className="ls-bar-gap" />
@@ -183,18 +188,18 @@ export function LiveStrategiesBoard() {
             <span className="muted small">{ruleText(tab, base.rules)}</span>
           </div>
           {isLive(tab) && live.lists
-            ? <LiveTable name={tab} rows={live.lists[tab].now} since={live.since} asOf={base.data_as_of} onChart={chart} />
-            : <EodTable tab={tab} base={base} onChart={chart} />}
+            ? <LiveTable name={tab} rows={mk(live.lists[tab].now)} since={live.since} asOf={base.data_as_of} onChart={chart} />
+            : <EodTable tab={tab} base={base} market={market} onChart={chart} />}
         </div>
       )}
       {/* owner, 2026-12-21: "new today close to it or dropped today ... scanner wale result ke niche karo" */}
       {base && isLive(tab) && live.lists && (
         <div className="act-grid ls-act">
-          <ActBox cls="act-watch" title="New today" note="Qualify now, not in the evening list" rows={live.lists[tab].now.filter((r) => !r.wasIn)}
+          <ActBox cls="act-watch" title="New today" note="Qualify now, not in the evening list" rows={mk(live.lists[tab].now.filter((r) => !r.wasIn))}
             val={(r) => (live.since[`${tab}:${r.symbol}`] ? `since ${live.since[`${tab}:${r.symbol}`]}` : price(r.ltp))} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: qualifies live.`)} />
-          <ActBox cls="act-near" title="Close to it" note="Within 2 RSI points of the rule" rows={live.lists[tab].near}
+          <ActBox cls="act-near" title="Close to it" note="Within 2 RSI points of the rule" rows={mk(live.lists[tab].near)}
             val={(r) => `${(r as Row & { gap: number }).gap.toFixed(1)} away`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: close to qualifying.`)} />
-          <ActBox cls="act-weak" title="Dropped today" note="In the evening list, out at the live price" rows={live.lists[tab].dropped}
+          <ActBox cls="act-weak" title="Dropped today" note="In the evening list, out at the live price" rows={mk(live.lists[tab].dropped)}
             val={(r) => `D ${r1(r.r.d)}`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: dropped out at the live price.`)} />
         </div>
       )}
@@ -246,13 +251,13 @@ function LiveTable({ name, rows, since, asOf, onChart }: {
   );
 }
 
-function EodTable({ tab, base, onChart }: {
-  tab: Tab; base: LiveBase; onChart: (symbol: string, strategy: string, r: { d: number | null; w: number | null; m: number | null }, explanation: string) => void;
+function EodTable({ tab, base, market, onChart }: {
+  tab: Tab; base: LiveBase; market: Market; onChart: (symbol: string, strategy: string, r: { d: number | null; w: number | null; m: number | null }, explanation: string) => void;
 }) {
   const rows: (EodRow & { kind: string })[] = [
     ...(base.eod[tab] ?? []).map((r) => ({ ...r, kind: "Confirmed" })),
     ...(base.eod[`${tab} Forming`] ?? []).map((r) => ({ ...r, kind: "Forming" })),
-  ];
+  ].filter((r) => inMarket(r.symbol, market));
   return (
     <>
       <p className="ls-note">Divergences need the full swing structure, so this tab shows the scan of {day(base.data_as_of)}'s close. A live version is coming next.</p>
@@ -322,7 +327,9 @@ function MinorSection() {
   const fromUrl = params.get("minor") as MinorStrategy | null;
   const tab: MinorStrategy = fromUrl && (MINOR_STRATEGIES as readonly string[]).includes(fromUrl) ? fromUrl : "Minor GFS";
   const setTab = (t: MinorStrategy) => setParams((p) => { const n = new URLSearchParams(p); n.set("minor", t); return n; }, { replace: true });
-  const rows = live.minor?.[tab] ?? [];
+  const [market, setMarket] = useState<Market>("all");
+  const allRows = live.minor?.[tab] ?? [];
+  const rows = allRows.filter((r) => inMarket(r.symbol, market));
   const it = live.intraday;
   const band = MINOR_RULES[tab];
   const rule = `Daily RSI above ${MINOR_RULES.daily_min} · Hourly above ${MINOR_RULES.hourly_min} · 15-min ${tab === "Minor GFS" ? `between ${band.m15_min} and ${band.m15_max}` : `${band.m15_min}–${band.m15_max}`}`;
@@ -348,6 +355,7 @@ function MinorSection() {
           </button>
         ))}
       </div>
+      <MarketTabs value={market} onChange={setMarket} symbols={allRows.map((r) => r.symbol)} />
       <div className="card ls-card">
         <div className="ls-card-head">
           <h2>{tab}</h2>
