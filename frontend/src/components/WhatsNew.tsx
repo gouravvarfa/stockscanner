@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.13",
+    date: "21 Dec 2026",
+    title: "Cup and Value Buy: F&O apart",
+    subtitle: "All / F&O / Equity tabs, the same as One Red.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "grid", title: "F&O tab on Cup", text: "Cup breakout stocks split into F&O and Equity, with counts.", to: "/cup" },
+      { tag: "New", icon: "grid", title: "F&O tab on Value Buy", text: "Value Buy and its support-zone lists split into F&O and Equity.", to: "/value-buy" },
+    ],
+  },
+  {
     id: "2026-12-21.12",
     date: "21 Dec 2026",
     title: "One Red forming today, live",

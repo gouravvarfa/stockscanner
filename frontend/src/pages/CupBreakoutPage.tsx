@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { MarketTabs, inMarket, isFno, type Market } from "../components/MarketTabs";
 import { InstrumentBadge } from "../components/InstrumentBadge";
 import { CupMotif, PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
@@ -154,6 +155,8 @@ export function CupBreakoutPage() {
   useLocalHistoryWriter(SCAN_TYPE, job, partial, progressLog, result);
 
   const [activeTab, setActiveTab] = useState<StatusTabKey>("all");
+  const [market, setMarket] = useState<Market>("all");
+  const [strongMarket, setStrongMarket] = useState<Market>("all");
   const [symbolSearch, setSymbolSearch] = useState("");
   const [strongOnly, setStrongOnly] = useState(false);
   const openCupChart = (r: CupResult) =>
@@ -215,6 +218,7 @@ export function CupBreakoutPage() {
   const filtered = useMemo(() => {
     let rows = allResults;
     if (activeTab !== "all") rows = rows.filter((r) => r.status === activeTab);
+    if (market !== "all") rows = rows.filter((r) => inMarket(r.symbol, market));
     if (strongOnly) rows = rows.filter((r) => (r.sectors ?? []).length > 0);
     if (symbolSearch.trim()) {
       const q = symbolSearch.trim().toUpperCase();
@@ -253,7 +257,7 @@ export function CupBreakoutPage() {
       }
     });
     return sorted;
-  }, [allResults, activeTab, symbolSearch, distanceFilter, depthFilter, sortKey, strongOnly]);
+  }, [allResults, activeTab, market, symbolSearch, distanceFilter, depthFilter, sortKey, strongOnly]);
 
   const qualifying = useMemo(() => allResults.filter((r) => r.status !== "EARLY_CUP"), [allResults]);
   const closestToBreakout = useMemo(
@@ -367,14 +371,16 @@ export function CupBreakoutPage() {
                 </div>
                 <span className="cup-strong-count">{allResults.filter((r) => (r.sectors ?? []).length > 0).length}</span>
               </div>
+              {/* owner, 2026-12-21: "strong sector me bhi future ka dikhe ... jo cup me dikhte hai" */}
+              <MarketTabs value={strongMarket} onChange={setStrongMarket} symbols={allResults.filter((r) => (r.sectors ?? []).length > 0).map((r) => r.symbol)} />
               <div className="cup-strong-grid">
-                {allResults.filter((r) => (r.sectors ?? []).length > 0)
+                {allResults.filter((r) => (r.sectors ?? []).length > 0 && inMarket(r.symbol, strongMarket))
                   .sort((a, b) => Math.abs(a.distance_to_breakout_percent ?? 99) - Math.abs(b.distance_to_breakout_percent ?? 99))
                   .map((r) => (
                     <button key={r.symbol} type="button" className="cup-strong-card" onClick={() => openCupChart(r)}>
                       <span className="vb-best-top">
                         <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
-                        <span className="vb-best-name"><b>{r.symbol}</b><small>{r.company_name ?? ""}</small></span>
+                        <span className="vb-best-name"><b>{r.symbol}{isFno(r.symbol) && <span className="or-tag-a" title="F&O stock">F&O</span>}</b><small>{r.company_name ?? ""}</small></span>
                       </span>
                       <span className={statusChipClass(r.status)}>{statusLabel(r.status)}</span>
                       <span className="vb-best-meta">
@@ -387,6 +393,7 @@ export function CupBreakoutPage() {
             </section>
           )}
 
+          <MarketTabs value={market} onChange={setMarket} symbols={allResults.map((r) => r.symbol)} />
           <div className="tabs">
             {STATUS_TABS.map((t) => (
               <button key={t.key} className={activeTab === t.key ? "tab active" : "tab"} onClick={() => setActiveTab(t.key)}>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { MarketTabs, inMarket, type Market } from "../components/MarketTabs";
 import { useChart } from "../chart/ChartContext";
 import { ConditionChip } from "../components/ConditionChip";
 import { InstrumentBadge } from "../components/InstrumentBadge";
@@ -69,10 +70,12 @@ export function ValueBuyPage() {
 
   const allSignals = useMemo(() => vb?.strategies?.["Value Buy"] ?? [], [vb]);
   const strongCount = useMemo(() => allSignals.filter((s) => strongMap[s.symbol]).length, [allSignals, strongMap]);
+  const [market, setMarket] = useState<Market>("all");
   const signals = useMemo(
-    () => (strongOnly && hasStrongInfo ? allSignals.filter((s) => strongMap[s.symbol]) : allSignals),
-    [allSignals, strongOnly, hasStrongInfo, strongMap],
+    () => (strongOnly && hasStrongInfo ? allSignals.filter((s) => strongMap[s.symbol]) : allSignals).filter((s) => inMarket(s.symbol, market)),
+    [allSignals, strongOnly, hasStrongInfo, strongMap, market],
   );
+  const zoneRows = useMemo(() => vb?.support_zone?.filter((r) => inMarket(r.symbol, market)), [vb, market]);
   const rows = useMemo(() => {
     const q = query.trim().toUpperCase();
     const list = q ? signals.filter((s) => s.symbol.toUpperCase().includes(q)) : [...signals];
@@ -276,12 +279,13 @@ export function ValueBuyPage() {
           )}
 
           <div className="card">
+            <MarketTabs value={market} onChange={setMarket} symbols={(vb.support_zone ?? allSignals).map((r) => r.symbol)} />
             <div className="vb-toolbar">
               {vb.support_zone ? (
                 <div className="vb-seg vb-view" role="tablist" aria-label="List">
                   {([["all", "All"], ["drives", "3–5 Drive"], ["strong", "Strong sector"], ["value", "Sector at 40"]] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "active" : ""} onClick={() => setView(k)}>
-                      {label} <b>{vb.support_zone!.filter((r) => inMode(r, k)).length}</b>
+                      {label} <b>{zoneRows!.filter((r) => inMode(r, k)).length}</b>
                     </button>
                   ))}
                 </div>
@@ -307,7 +311,7 @@ export function ValueBuyPage() {
               />
             </div>
             {view !== "vb" && vb.support_zone ? (
-              <SupportZoneCard key={view} mode={view} rows={vb.support_zone} strongMap={strongMap} strongOnly={strongOnly && hasStrongInfo} query={query} />
+              <SupportZoneCard key={view} mode={view} rows={zoneRows!} strongMap={strongMap} strongOnly={strongOnly && hasStrongInfo} query={query} />
             ) : rows.length === 0 ? (
               <p className="muted" style={{ marginBottom: 0 }}>
                 {signals.length === 0
