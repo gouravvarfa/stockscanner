@@ -4339,3 +4339,7 @@ svg.strategy-badge { padding: 0 !important; background: none !important; box-siz
 .ls-board > .ls-tabs .ls-tab-top { justify-content: space-between; }
 .ls-tab-foot { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ls-board > .ls-tabs .ls-tab-name { white-space: normal; font-size: 14px; line-height: 1.25; }
+
+/* sector chips with their logo (owner, 2026-12-21: "strong sector ... defence ... proper logo ke sath karo") */
+button.ls-sec-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; }
+button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: inline-flex; align-items: center; justify-content: center; }

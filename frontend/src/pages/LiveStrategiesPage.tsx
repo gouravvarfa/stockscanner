@@ -5,6 +5,7 @@ import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
 import { useLiveStrategies } from "../context/LiveStrategiesContext";
 import { useWeeklyReport } from "../context/WeeklyReportContext";
+import { SectorLogo } from "../components/SectorIcon";
 import { StrategyBadge } from "../components/StrategyBadge";
 import { MarketTabs, inMarket, isFno, type Market } from "../components/MarketTabs";
 import {
@@ -93,6 +94,10 @@ export function LiveStrategiesBoard() {
   // owner, 2026-12-21: "jo strong sector psu bank wagera aarahe hai unke chart bhi open hojaye": a sector chip opens
   // its index chart (the index name from the Weekly Sectors report; TradingView when the index is not on Angel One)
   const { report: weekly } = useWeeklyReport();
+  const sectorKey = (label: string) => {
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return weekly?.sectors?.find((x) => norm(x.label) === norm(label))?.key ?? norm(label);
+  };
   const openSector = (label: string) => {
     const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
     const s = weekly?.sectors?.find((x) => norm(x.label) === norm(label));
@@ -140,12 +145,12 @@ export function LiveStrategiesBoard() {
           <div className="ls-sec-row">
             <span className="ls-sec-kind ls-sec-strong">Strong sectors</span>
             <span className="ls-sec-note">Index RSI above 60 on D · W · M</span>
-            <span className="ls-sec-list">{base.strong_sectors.length ? base.strong_sectors.map((x) => <button type="button" key={x} className="ls-sec-chip ls-chip-strong" title={`Open the ${x} index chart`} onClick={() => openSector(x)}>{x}</button>) : <span className="muted small">None today</span>}</span>
+            <span className="ls-sec-list">{base.strong_sectors.length ? base.strong_sectors.map((x) => <button type="button" key={x} className="ls-sec-chip ls-chip-strong" title={`Open the ${x} index chart`} onClick={() => openSector(x)}><SectorLogo sectorKey={sectorKey(x)} size={22} />{x}</button>) : <span className="muted small">None today</span>}</span>
           </div>
           <div className="ls-sec-row">
             <span className="ls-sec-kind ls-sec-lead">Leading sectors</span>
             <span className="ls-sec-note">Leading quadrant · Weekly Sectors</span>
-            <span className="ls-sec-list">{base.leading_sectors.length ? base.leading_sectors.map((x) => <button type="button" key={x} className="ls-sec-chip ls-chip-lead" title={`Open the ${x} index chart`} onClick={() => openSector(x)}>{x}</button>) : <span className="muted small">None this week</span>}</span>
+            <span className="ls-sec-list">{base.leading_sectors.length ? base.leading_sectors.map((x) => <button type="button" key={x} className="ls-sec-chip ls-chip-lead" title={`Open the ${x} index chart`} onClick={() => openSector(x)}><SectorLogo sectorKey={sectorKey(x)} size={22} />{x}</button>) : <span className="muted small">None this week</span>}</span>
           </div>
         </div>
       )}
