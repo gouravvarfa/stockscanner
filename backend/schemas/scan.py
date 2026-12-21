@@ -67,7 +67,7 @@ class StockResultOut(InstrumentTyped):
 
 class NiftyUniverseStockOut(InstrumentTyped):
     """
-    One row of the NIFTY 200 master universe (from NIFTY_200_Sector_List.xlsx)
+    One row of the master universe (from A_Group_Stock_List.xlsx)
     — one entry per symbol in that file, present regardless of whether that
     stock's own price/RSI analysis succeeded. Never removed on failure;
     unavailable fields are None with `status`/`status_reason` explaining why.

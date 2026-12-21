@@ -1,8 +1,7 @@
 /**
  * RSI/Bollinger Bands, computed client-side from the same raw candles the
  * chart already has — mirrors backend/indicators/rsi.py's Wilder formula
- * and backend/indicators/bollinger.py's standard population-stddev bands
- * exactly, so numbers match the backend. Computed here (not re-fetched
+ * and standard population-stddev Bollinger bands. Computed here (not re-fetched
  * from the backend on every settings change) so toggling a period/
  * multiplier recalculates instantly with no extra network round trip.
  */

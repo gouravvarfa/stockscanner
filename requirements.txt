@@ -10,7 +10,6 @@ httpx
 websockets
 python-dotenv
 pyotp
-celery
 redis
 openpyxl
 pytest

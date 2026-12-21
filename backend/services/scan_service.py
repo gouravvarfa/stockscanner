@@ -45,7 +45,7 @@ ALL_SIGNAL_STRATEGY_NAMES = ["Strategy One", "GFS", "Advanced GFS", "50 GFS", "P
 @dataclass
 class UniverseStockEntry:
     """
-    One row of the NIFTY 200 master universe (from NIFTY_200_Sector_List.xlsx)
+    One row of the master universe (from A_Group_Stock_List.xlsx)
     — one entry per symbol in that file, independent of whether that stock's
     own price/RSI analysis later succeeded. Built BEFORE any per-stock fetch
     is attempted and then enriched in place as each stock's analysis
@@ -81,7 +81,7 @@ class ScanOutcome:
     top3: list[StockAnalysisResult]
     best: StockAnalysisResult | None
     # The NIFTY 200 master universe — one entry per symbol in
-    # NIFTY_200_Sector_List.xlsx, regardless of whether that stock's own
+    # A_Group_Stock_List.xlsx, regardless of whether that stock's own
     # analysis succeeded. Deliberately separate from all_results/
     # qualifying_results/top10/best (Strategy One's own ranking).
     nifty200_universe: list[UniverseStockEntry] = field(default_factory=list)
