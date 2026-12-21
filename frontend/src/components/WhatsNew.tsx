@@ -30,7 +30,7 @@ export const RELEASES: Release[] = [
       { tag: "New", icon: "bolt", title: "Live RSI, no scan", text: "Daily, weekly and monthly RSI are worked out from the live price as the market moves — the same numbers the scanner gives, with nothing to run and nothing slowing down.", to: "/" },
       { tag: "New", icon: "grid", title: "A tab for every strategy", text: "Strategy One, GFS, Advanced GFS, 50 GFS, PRD and NRD each have their own tab. Every stock shows whether it is new today or in since the last close, and below are New today, Close to it and Dropped today.", to: "/" },
       { tag: "New", icon: "bell", title: "Alerts on any page", text: "When a stock newly qualifies for a strategy, a popup comes with a chime and — if you allow it — a desktop notification. It closes by itself after 10 seconds; once a day per stock; switch it off on the page.", to: "/" },
-      { tag: "Improved", icon: "scan", title: "First in the menu, no Run Scan", text: "Live Strategies now opens first, in place of the Setup Scanner. Strong and leading sectors are listed at the top, and each stock is a card with its deciding RSI in large type.", to: "/" },
+      { tag: "Improved", icon: "scan", title: "First in the menu, no Run Scan", text: "Live Strategies now opens first, in place of the Setup Scanner. Strong and leading sectors are listed at the top, so you can see where the stocks come from.", to: "/" },
       { tag: "New", icon: "chart", title: "PRD and NRD from the evening scan", text: "Confirmed and forming divergences of the last close, in their own tabs. Cup, Value Buy, Weekly Sectors and Top Down stay end-of-day.", to: "/?tab=PRD" },
     ],
   },
