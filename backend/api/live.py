@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 
 from fastapi import APIRouter
 from starlette.responses import StreamingResponse
 
 from backend.services.provider_factory import get_live_market_data_service
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/live", tags=["live"])
 
 
@@ -266,6 +268,26 @@ async def stream_one_red() -> StreamingResponse:
     async def event_generator():
         state = market_hours.market_state()
         if state != "MARKET_OPEN":
+            if _one_red_today["day"] != _ist_today() and hasattr(service, "ohlc"):
+                # Render restarted / slept: ask Angel One for the last session's candles once (the WebSocket sends a
+                # snapshot on subscribe even after the close) and build the list from them.
+                try:
+                    await one_red_list()
+                    watch = _one_red_list.get("watch") or []
+                    syms = [w["symbol"] for w in watch]
+                    if syms:
+                        await service.acquire_many(syms)
+                        try:
+                            for _ in range(10):
+                                await asyncio.sleep(1.0)
+                                if len(service.ohlc(syms)) >= len(syms) * 0.8:
+                                    break
+                            rows = one_red_forming(watch, service.quotes(syms), service.ohlc(syms))
+                        finally:
+                            await service.release_many(syms)
+                        _one_red_today.update(day=_ist_today(), rows=rows)
+                except Exception:  # noqa: BLE001 - the closed status still goes out
+                    logger.exception("one red closed snapshot failed")
             if _one_red_today["day"] == _ist_today():
                 yield msg("forming", {"rows": _one_red_today["rows"], "final": True})
             yield msg("status", {"market": state})
