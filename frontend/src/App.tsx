@@ -14,7 +14,7 @@ import { NAV_ITEMS } from "./components/Sidebar";
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
 const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
-  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/one-red": "b15", "/live-strategies": "dash", "/gann-time": "gann",
+  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/one-red": "b15", "/live-strategies": "dash", "/option-simulator": "b15", "/gann-time": "gann",
   "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/usd-inr": "rotation", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
   "/settings": "settings", "/numerology": "astro",
 };
@@ -39,6 +39,7 @@ import { CupBreakoutPage } from "./pages/CupBreakoutPage";
 import { Breakout15Page } from "./pages/Breakout15Page";
 import { OneRedPage } from "./pages/OneRedPage";
 import { LiveStrategiesPage } from "./pages/LiveStrategiesPage";
+import { OptionSimulatorPage } from "./pages/OptionSimulatorPage";
 import { HolidayBanner } from "./components/HolidayBanner";
 import { RangeAnalysisPage } from "./pages/RangeAnalysisPage";
 import { WeeklySectorsPage } from "./pages/WeeklySectorsPage";
@@ -132,6 +133,7 @@ export default function App() {
             <Route path="/breakout-15" element={<Breakout15Page />} />
             <Route path="/one-red" element={<OneRedPage />} />
             <Route path="/live-strategies" element={<Navigate to="/" replace />} />
+            <Route path="/option-simulator" element={<OptionSimulatorPage />} />
             <Route path="/range-analysis" element={<RangeAnalysisPage />} />
             <Route path="/ratio-charts" element={<RatioChartsPage />} />
             <Route path="/weekly-sectors" element={<WeeklySectorsPage />} />

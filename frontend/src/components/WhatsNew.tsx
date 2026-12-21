@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.5",
+    date: "21 Dec 2026",
+    title: "Option Simulator",
+    subtitle: "Practise option trading at live prices — NIFTY, BANKNIFTY and stock options, with money that isn't real.",
+    theme: "slate",
+    art: "power",
+    features: [
+      { tag: "New", icon: "chart", title: "Live option chain", text: "Calls and puts around the at-the-money strike with live prices and day change; in-the-money strikes are shaded. Pick NIFTY, BANKNIFTY or any F&O stock and the expiry.", to: "/option-simulator" },
+      { tag: "New", icon: "bolt", title: "Buy or write, with stop loss and target", text: "B and S in the chain open an order: lots, stop loss and target on the premium. Orders fill at the live price; a stop loss or target exits on its own.", to: "/option-simulator" },
+      { tag: "New", icon: "grid", title: "Positions, P&L and margin", text: "Average price, live P&L, booked P&L, margin used and funds available on ₹10 lakh of practice capital (change it with Reset). Everything stays on this device.", to: "/option-simulator" },
+    ],
+  },
+  {
     id: "2026-12-21.4",
     date: "21 Dec 2026",
     title: "Minor GFS, live",

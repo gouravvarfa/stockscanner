@@ -129,11 +129,14 @@ class MarketDataService:
             return dict(self._quotes)
         return {s: self._quotes[s] for s in symbols if s in self._quotes}
 
-    async def acquire_many(self, symbols: list[str]) -> None:
+    async def acquire_many(self, symbols: list[str], premapped: dict | None = None) -> None:
         """One reference on each symbol (the live Heatmap's ~660 stocks): tokens resolved in one scrip-master pass and
-        sent to Angel One in a few bulk messages, not one per stock."""
+        sent to Angel One in a few bulk messages, not one per stock. `premapped` (2026-12-21, Option Simulator) gives
+        the listing of symbols that are not NSE equities - an index or an NFO option contract, by its trading symbol."""
         before = set(self._symbols_by_token)
-        self._premapped = dict(await self._angelone.resolve_equities(symbols))
+        premapped = premapped or {}
+        rest = [s for s in symbols if s not in premapped]
+        self._premapped = {**(dict(await self._angelone.resolve_equities(rest)) if rest else {}), **premapped}
         self._batching = True
         try:
             for s in symbols:

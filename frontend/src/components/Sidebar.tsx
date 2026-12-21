@@ -44,7 +44,8 @@ type NavItem = { to: string; label: string; end?: boolean; icon: typeof Dashboar
 export const NAV_ITEMS: NavItem[] = [
   // Setup Scanner left the menu (owner, 2026-12-21: "setup scanner hatado ... jo sabse uppar hai"): Live Strategies is the first page
   { to: "/", label: "Live Strategies", end: true, icon: PulseIcon, tone: "#15803d" }, // 2026-12-21 owner: Strategy One / GFS / Advanced GFS / 50 GFS live, PRD / NRD tabs
-  { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" }, // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks 2nd in the menu (owner, 19 Dec 2026: "one red ko dusre number par lao")
+  { to: "/one-red", label: "One Red", icon: TrendIcon, tone: "#0369a1" },
+  { to: "/option-simulator", label: "Option Simulator", icon: TargetIcon, tone: "#7c3aed" }, // 2026-12-21 owner: "ek proper option simulator banao" (paper trading) // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks 2nd in the menu (owner, 19 Dec 2026: "one red ko dusre number par lao")
   { to: "/top-down", label: "Top Down Approach", icon: HeatmapIcon, tone: "#0e7490" }, // 2026-12-20 owner: top-down World -> India -> Sectors -> Signals, by RSI
   { to: "/strategies", label: "Backtesting", icon: TargetIcon, tone: "#0f766e" },
   { to: "/cup-breakout", label: "Cup Breakout", icon: SectorIcon, tone: "#ca8a04" },
