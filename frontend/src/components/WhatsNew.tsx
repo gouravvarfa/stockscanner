@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.11",
+    date: "21 Dec 2026",
+    title: "Heatmap stays where the market closed",
+    subtitle: "No more updating on its own - live in market hours, then it holds the close.",
+    theme: "forest",
+    art: "grid",
+    features: [
+      { tag: "Improved", icon: "grid", title: "Holds the close", text: "After 3:30 the Heatmap keeps the last live colours - even after a reload - until the evening end-of-day file brings the official close.", to: "/heatmap" },
+      { tag: "Improved", icon: "spark", title: "No automatic re-runs", text: "Sectors update from the evening end-of-day file only; Refresh still runs it whenever you want.", to: "/heatmap" },
+    ],
+  },
+  {
     id: "2026-12-21.10",
     date: "21 Dec 2026",
     title: "Minor GFS charts: D · 1H · 15m",

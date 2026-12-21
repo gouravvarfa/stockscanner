@@ -19,7 +19,6 @@ const JOB_KEY = "weekly-sectors:job";
 const POLL_MS = 1500;
 const AUTO_GAP_MS = 45 * 60_000;
 /** When this device last started an automatic run (kept across app restarts, 2026-12-08). */
-const AUTO_KEY = "weekly-sectors:auto";
 /** A poll that fails this many times in a row (network blip, server restart) ends the watch. */
 const POLL_RETRIES = 6;
 
@@ -30,7 +29,7 @@ interface WeeklyReportValue {
   error: string | null;
   /** asOf: YYYY-MM-DD, or "" for the latest close. */
   run: (asOf?: string, auto?: boolean) => Promise<void>;
-  /** Runs the latest report on its own when the one on this device is stale (at most every 45 minutes). */
+  /** No-op since 2026-12-21: the report updates from the evening end-of-day file only (Refresh runs it on demand). */
   ensureFresh: () => void;
 }
 
@@ -62,12 +61,6 @@ export function autoRunDue(prevAuto: number, now = new Date()): boolean {
   // Refresh button still runs it any time.
   if (prevAuto >= lastClose(now).getTime()) return false;
   return true;
-}
-function readAuto(): number {
-  try { return Number(localStorage.getItem(AUTO_KEY) ?? 0) || 0; } catch { return 0; }
-}
-function writeAuto(t: number): void {
-  try { localStorage.setItem(AUTO_KEY, String(t)); } catch { /* storage blocked */ }
 }
 /** 2026-11-24 (user: Heatmap and Weekly Sectors update by themselves): a report is stale when it was made before the
  *  last close, or - while the market is open - when it is over an hour old. */
@@ -161,15 +154,10 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
     [finish, watch],
   );
 
-  // 2026-11-26: not once per app session - the app stays open all day, so a report from the morning was never
-  // refreshed after the close. Any stale report runs again, at most once per AUTO_GAP_MS.
-  const ensureFresh = useCallback(() => {
-    if (job?.status === "running" || watching.current) return;
-    if (!isStale(report?.generated_at)) return;
-    if (!autoRunDue(readAuto())) return;
-    writeAuto(Date.now());
-    void run("", true);
-  }, [job?.status, report?.generated_at, run]);
+  // 2026-12-21 (owner: "heat map update kyu horaha hai ... eod se bus sector update hojaye bhot hai"): no automatic runs
+  // any more - the report comes from the evening job's /eod/weekly.json (below), the Heatmap's colours move with the
+  // live stream in market hours, and Refresh still runs it on demand. Kept as a no-op so callers need no change.
+  const ensureFresh = useCallback(() => undefined, []);
 
   // 2026-11-26: the evening job builds the report from NSE end-of-day data (/eod/weekly.json), so it is up to date
   // even when nobody opened the app. Used when it is newer than the report on this device. Read again whenever the

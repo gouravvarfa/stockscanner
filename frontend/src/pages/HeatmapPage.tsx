@@ -150,7 +150,11 @@ export function HeatmapPage() {
     return next;
   });
   const lh = useLiveHeatmap(live);
-  const liveOn = live && period === "r1d" && lh.status === "live";
+  // after the close the map keeps the last live values (where the market closed) until a newer report - the evening
+  // end-of-day file - arrives
+  const closedAt = lh.status === "closed" && lh.updatedAt && Object.keys(lh.quotes).length ? lh.updatedAt : null;
+  const frozen = !!closedAt && (!report?.generated_at || closedAt.getTime() > new Date(report.generated_at).getTime());
+  const liveOn = live && period === "r1d" && (lh.status === "live" || frozen);
   type Sector = NonNullable<typeof report>["sectors"][number];
   const stockVal = (st: SectorStock): number | null | undefined => {
     const q = liveOn ? lh.quotes[st.symbol]?.[1] : undefined;
@@ -297,7 +301,7 @@ export function HeatmapPage() {
         {live && (
           <span className="hm-live-note">
             {lh.status === "live" && lh.updatedAt ? `${Object.keys(lh.quotes).length} stocks · ${lh.updatedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}${period !== "r1d" ? " · live colours show on 1 Day" : ""}`
-              : lh.status === "closed" ? "Showing the last close" : lh.status === "connecting" ? "Subscribing on Angel One…" : ""}
+              : lh.status === "closed" ? (frozen && closedAt ? `Where the market closed · last tick ${closedAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "Showing the last close") : lh.status === "connecting" ? "Subscribing on Angel One…" : ""}
           </span>
         )}
         <label className="hm-check">
