@@ -5,6 +5,28 @@ import {
 } from "./panchang/astro";
 import niftyDaily from "../data/niftyDaily.json";
 
+const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
+type Span = { name: string; until: number | null };
+type Swiss = { sunrise: number; sunset: number; ayanamsa: number; tithi: Span[]; nakshatra: Span[]; yoga: Span[]; karana: Span[];
+  planets: { name: Planet; rashi: string; deg: number; nakshatra: string; pada: number; retro: boolean }[] };
+const tm = (m: number | null) => {
+  if (m == null) return "-";
+  const d = Math.floor(m / 1440), r = Math.round(m) % 1440;
+  return `${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}${d > 0 ? " +1" : ""}`;
+};
+const degFmt = (x: number) => `${Math.floor(x)}°${String(Math.floor((x % 1) * 60)).padStart(2, "0")}'`;
+// Choghadiya: 8 parts of the day and of the night, in a fixed cycle; the first one depends on the weekday
+const CHOG = ["Udveg", "Char", "Labh", "Amrit", "Kaal", "Shubh", "Rog"];
+const CHOG_DAY0 = [0, 3, 6, 2, 5, 1, 4];   // Sun..Sat
+const CHOG_NIGHT0 = [5, 1, 4, 0, 3, 6, 2];
+const CHOG_TONE: Record<string, string> = { Amrit: "good", Shubh: "good", Labh: "good", Char: "mid", Udveg: "bad", Rog: "bad", Kaal: "bad" };
+function choghadiya(day: string, rise: number, set: number) {
+  const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
+  const part = (start: number, end: number, first: number) => Array.from({ length: 8 }, (_, i) => ({
+    name: CHOG[(first + i) % 7], start: start + ((end - start) * i) / 8, end: start + ((end - start) * (i + 1)) / 8 }));
+  return { day: part(rise, set, CHOG_DAY0[wd]), night: part(set, rise + 1440, CHOG_NIGHT0[wd]) };
+}
+
 /** Trading Panchang (owner, 2026-12-21: "hnn banao"): the sky of the day, a 0-100 market-day score (personal with the
  *  birth Moon, general without), Rahu Kaal / Yamaganda / Gulika / Abhijit and the session cut into scored pieces. */
 
@@ -113,6 +135,14 @@ export function TradingPanchangPage() {
   const [showBt, setShowBt] = useState(false);
   const bt = useMemo(() => (showBt ? backtest((niftyDaily as unknown as { d: [string, number, number][] }).d, birth) : null), [showBt, birth]);
   const best = sess.best;
+  const [swiss, setSwiss] = useState<Swiss | null>(null);
+  useEffect(() => {
+    let live = true;
+    setSwiss(null);
+    fetch(`${API_BASE}/api/panchang/day?day=${day}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (live) setSwiss(d); }).catch(() => {});
+    return () => { live = false; };
+  }, [day]);
+  const chog = useMemo(() => choghadiya(day, swiss?.sunrise ?? kt.rise, swiss?.sunset ?? kt.set), [day, swiss, kt]);
 
   return (
     <div className="tp-page">
@@ -234,6 +264,52 @@ export function TradingPanchangPage() {
         </div>
       </section>
 
+      <div className="tp-adv">
+        <section className="card tp-panch">
+          <div className="tp-hours-head"><h2>Panchang</h2><span className="muted small">Each element with the time it ends · {swiss ? "Swiss Ephemeris" : "loading Swiss Ephemeris..."}</span></div>
+          {swiss ? (
+            <ul className="tp-panch-list">
+              {(["tithi", "nakshatra", "yoga", "karana"] as const).map((k) => (
+                <li key={k}><span className="tp-panch-k">{k[0].toUpperCase() + k.slice(1)}</span>
+                  <span className="tp-panch-v">{swiss[k].map((x, i) => (
+                    <span key={i}><b>{x.name}</b> <small className="muted">till {tm(x.until)}</small></span>
+                  ))}</span></li>
+              ))}
+              <li><span className="tp-panch-k">Sunrise · Sunset</span><span className="tp-panch-v"><b>{tm(swiss.sunrise)} · {tm(swiss.sunset)}</b></span></li>
+              <li><span className="tp-panch-k">Ayanamsa</span><span className="tp-panch-v"><b>Lahiri {degFmt(swiss.ayanamsa)}</b></span></li>
+            </ul>
+          ) : <p className="muted small">Times are fetched from the server.</p>}
+        </section>
+        <section className="card tp-planets">
+          <div className="tp-hours-head"><h2>Planets at sunrise</h2><span className="muted small">Sidereal (Lahiri) · R = retrograde</span></div>
+          {swiss ? (
+            <table className="tp-ptable">
+              <thead><tr><th>Planet</th><th>Rashi</th><th>Degree</th><th>Nakshatra</th><th>Pada</th></tr></thead>
+              <tbody>{swiss.planets.map((p) => (
+                <tr key={p.name}>
+                  <td><i className="tp-pglyph" style={{ background: P_STYLE[p.name]?.color }}>{P_STYLE[p.name]?.glyph}</i>{p.name}{p.retro && p.name !== "Rahu" && p.name !== "Ketu" ? <span className="tp-retro">R</span> : null}</td>
+                  <td>{p.rashi}</td><td>{degFmt(p.deg)}</td><td>{p.nakshatra}</td><td>{p.pada}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          ) : <p className="muted small">Loading...</p>}
+        </section>
+      </div>
+      <section className="card tp-chog">
+        <div className="tp-hours-head"><h2>Choghadiya</h2><span className="muted small">Amrit, Shubh, Labh are good · Char neutral · Udveg, Rog, Kaal avoid. Market hours are marked.</span></div>
+        {(["day", "night"] as const).map((half) => (
+          <div key={half} className="tp-chog-block">
+            <div className="tp-label">{half === "day" ? "Day" : "Night"}</div>
+            <div className="tp-chog-grid">
+              {chog[half].map((c) => (
+                <div key={c.start} className={`tp-chog-cell ${CHOG_TONE[c.name]}${half === "day" && c.end > 555 && c.start < 930 ? " mkt" : ""}`}>
+                  <b>{c.name}</b><small>{tm(c.start)} – {tm(c.end)}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
       <section className="card tp-bt">
         <div className="tp-hours-head"><h2>Does it work? Nifty backtest</h2>
           <span className="muted small">Every trading day since Oct 2020, grouped by its {birth ? "personal" : "market"} score: how often Nifty closed up and the average move.</span></div>

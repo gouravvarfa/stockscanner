@@ -4460,3 +4460,30 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 @media (max-width: 760px) { .tp-hora-row { flex-direction: column; } }
 .tp-hora-row { flex-wrap: wrap; }
 .tp-hora-cell { min-width: 118px; }
+
+/* Trading Panchang · advanced (Swiss Ephemeris) */
+.tp-adv { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; }
+@media (max-width: 900px) { .tp-adv { grid-template-columns: 1fr; } }
+.tp-panch-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.tp-panch-list li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border, rgba(127,127,127,.2)); }
+.tp-panch-list li:last-child { border-bottom: 0; }
+.tp-panch-k { width: 120px; flex: none; color: var(--muted, #64748b); font-size: 13px; }
+.tp-panch-v { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.tp-panch-v b, .tp-chog-cell b { font-weight: 600; }
+.tp-ptable { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.tp-ptable th { text-align: left; font-weight: 500; color: var(--muted, #64748b); padding: 6px 8px; border-bottom: 1px solid var(--border, rgba(127,127,127,.25)); }
+.tp-ptable td { padding: 6px 8px; border-bottom: 1px solid var(--border, rgba(127,127,127,.12)); white-space: nowrap; }
+.tp-pglyph { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-style: normal; font-size: 12px; margin-right: 8px; vertical-align: middle; }
+.tp-retro { margin-left: 6px; font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(220,38,38,.12); color: #dc2626; font-weight: 600; }
+.tp-chog-block { margin-top: 10px; }
+.tp-chog-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 6px; }
+@media (max-width: 900px) { .tp-chog-grid { grid-template-columns: repeat(4, 1fr); } }
+.tp-chog-cell { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 8px; font-size: 13px; border: 1px solid transparent; }
+.tp-chog-cell small { color: var(--muted, #64748b); font-size: 11px; }
+.tp-chog-cell.good { background: rgba(22,163,74,.1); color: #15803d; }
+.tp-chog-cell.mid { background: rgba(234,179,8,.12); color: #a16207; }
+.tp-chog-cell.bad { background: rgba(220,38,38,.08); color: #b91c1c; }
+.tp-chog-cell.mkt { border-color: currentColor; }
+[data-theme="dark"] .tp-chog-cell.good { color: #4ade80; }
+[data-theme="dark"] .tp-chog-cell.mid { color: #facc15; }
+[data-theme="dark"] .tp-chog-cell.bad { color: #f87171; }

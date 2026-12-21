@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.18",
+    date: "21 Dec 2026",
+    title: "Advanced Panchang",
+    subtitle: "Exact times from the Swiss Ephemeris, the planets and Choghadiya.",
+    theme: "forest",
+    art: "numerology",
+    features: [
+      { tag: "New", icon: "book", title: "Exact end times", text: "Tithi, Nakshatra, Yoga and Karana with the time each one ends, from the Swiss Ephemeris.", to: "/trading-panchang" },
+      { tag: "New", icon: "lotus", title: "Planets table", text: "Every planet's rashi, degree, nakshatra and pada, with R for retrograde.", to: "/trading-panchang" },
+      { tag: "New", icon: "chart", title: "Choghadiya", text: "The 8 day and 8 night parts, good or avoid, with market hours marked.", to: "/trading-panchang" },
+    ],
+  },
+  {
     id: "2026-12-21.17",
     date: "21 Dec 2026",
     title: "Panchang: Hora, Tithi and a Nifty test",

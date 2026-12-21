@@ -16,3 +16,4 @@ pytest
 pytest-asyncio
 truststore
 reportlab>=4.2
+pyswisseph
