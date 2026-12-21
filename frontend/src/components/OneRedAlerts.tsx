@@ -9,41 +9,44 @@ const CHART_TF: Record<string, "1D" | "1W" | "1M"> = { "1d": "1D", "1w": "1W", "
 const price = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const AUTO_CLOSE_MS = 10_000; // owner, 2026-12-21: "pop 10 sec bad apne app chalejaye"
 
-/** The alert sound (owner, 2026-12-21: "pop soud or change karo"): a warm marimba run - four quick rising notes (G5 C6
- *  E6 G6) and a soft low note under the last, each a wooden "tock" (sine with a 4x overtone that dies away fast) and a
- *  round decay. Made in the browser, no sound file; silent when the browser blocks audio until the page is first clicked. */
+/** The alert sound (owner, 2026-12-21: "pop ka sound or change karo"): a soft electric-piano "ding-ding" - two notes a
+ *  fifth apart (A5 then E6) over a quiet A4, each an FM tine (a sine whose brightness fades as it rings) with a gentle
+ *  stereo-free echo. Made in the browser, no sound file; silent when the browser blocks audio until the page is first clicked. */
 function chime() {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
     const out = ctx.createGain();
-    out.gain.value = 0.42;
-    const tone = ctx.createBiquadFilter();
-    tone.type = "lowpass";
-    tone.frequency.value = 5200;
-    tone.connect(out).connect(ctx.destination);
-    const note = (hz: number, at: number, len: number, level: number) => {
-      ([[1, 1, len], [4, 0.22, 0.06], [10, 0.05, 0.02]] as const).forEach(([mult, amp, decay]) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = hz * mult;
-        const t = ctx.currentTime + at;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(level * amp, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-        osc.connect(g).connect(tone);
-        osc.start(t);
-        osc.stop(t + decay + 0.05);
-      });
+    out.gain.value = 0.38;
+    const echo = ctx.createDelay();
+    echo.delayTime.value = 0.19;
+    const echoGain = ctx.createGain();
+    echoGain.gain.value = 0.18;
+    out.connect(ctx.destination);
+    out.connect(echo).connect(echoGain).connect(ctx.destination);
+    const tine = (hz: number, at: number, len: number, level: number) => {
+      const t = ctx.currentTime + at;
+      const car = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const amp = ctx.createGain();
+      car.frequency.value = hz;
+      mod.frequency.value = hz * 2;
+      modGain.gain.setValueAtTime(hz * 1.6, t);            // bright strike ...
+      modGain.gain.exponentialRampToValueAtTime(hz * 0.02, t + 0.35); // ... mellowing into a pure tone
+      amp.gain.setValueAtTime(0.0001, t);
+      amp.gain.exponentialRampToValueAtTime(level, t + 0.006);
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      mod.connect(modGain).connect(car.frequency);
+      car.connect(amp).connect(out);
+      car.start(t); mod.start(t);
+      car.stop(t + len + 0.05); mod.stop(t + len + 0.05);
     };
-    note(783.99, 0, 0.35, 0.7); // G5
-    note(1046.5, 0.09, 0.35, 0.7); // C6
-    note(1318.5, 0.18, 0.4, 0.7); // E6
-    note(1568.0, 0.27, 1.1, 0.8); // G6, rings on
-    note(523.25, 0.27, 1.1, 0.35); // C5 under it
-    setTimeout(() => void ctx.close(), 1800);
+    tine(880, 0, 0.9, 0.55); // A5
+    tine(440, 0, 1.2, 0.18); // A4 under it
+    tine(1318.5, 0.13, 1.3, 0.5); // E6
+    setTimeout(() => void ctx.close(), 2000);
   } catch {
     /* no audio: the popup still shows */
   }

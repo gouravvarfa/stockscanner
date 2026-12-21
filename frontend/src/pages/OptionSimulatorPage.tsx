@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { PageHero } from "../components/PageHero";
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import { delta, impliedVol, maxPain, payoff, pcr, yearsToExpiry, type Leg as PayLeg } from "../services/optionMath";
 import { optionSimApi, type Chain, type ChainRow, type SahiLeg, type SahiSnap, type Underlyings } from "../services/optionSimApi";
 import {
@@ -36,16 +37,6 @@ type Quote = [number, number | null, (number | null)?, (number | null)?, (number
 type Ticket = { c: Contract; side: Side };
 type Status = "loading" | "connecting" | "live" | "closed" | "error";
 
-function Motif() {
-  return (
-    <svg viewBox="-110 -80 220 160" className="motif-svg">
-      <path d="M-95 40 C -40 40, -20 -50, 0 -50 S 40 40, 95 40" fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" />
-      <line x1={0} y1={-62} x2={0} y2={52} className="m-dash" />
-      <circle cx={0} cy={-50} r={6} style={{ fill: "#16a34a" }} />
-    </svg>
-  );
-}
-
 export function OptionSimulatorPage() {
   const [acc, setAcc] = useState<Account>(load);
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(acc)); } catch { /* storage full: this visit still works */ } }, [acc]);
@@ -65,6 +56,8 @@ export function OptionSimulatorPage() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [notes, setNotes] = useState<Trade[]>([]);
   const [stockQuery, setStockQuery] = useState("");
+  const navigate = useNavigate();
+  const exit = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
 
   useEffect(() => { optionSimApi.underlyings().then(setUnders).catch(() => setUnders({ indices: ["NIFTY", "BANKNIFTY"], stocks: [] })); }, []);
   useEffect(() => {
@@ -78,14 +71,19 @@ export function OptionSimulatorPage() {
 
   // contracts of open positions keep their prices even when another chain is on screen
   const held = useMemo(() => Object.keys(acc.positions).sort(), [acc.positions]);
-  const heldKey = held.join(",");
+  // only positions outside this chain need extra contracts in the stream: a new order on a strike that is already
+  // streamed must not reconnect it (that paused trading for a few seconds after every order)
+  const heldKey = useMemo(() => {
+    const inChain = new Set((chain?.strikes ?? []).flatMap((r) => [r.CE, r.PE]).filter(Boolean));
+    return held.filter((s) => !inChain.has(s)).join(",");
+  }, [held, chain]);
   useEffect(() => {
     if (!chain || chain.expiry !== expiry) return;
     let source: EventSource;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const open = () => {
-      setStatus("connecting");
+      setStatus((st) => (st === "live" ? st : "connecting"));
       source = new EventSource(optionSimApi.streamUrl(chain.name, chain.expiry, center, heldKey ? heldKey.split(",") : []));
       source.addEventListener("status", (ev) => {
         try {
@@ -205,44 +203,21 @@ export function OptionSimulatorPage() {
     setNotes([]);
   };
 
-  return (
-    <div className="page os-page">
-      <PageHero
-        tone="b15"
-        eyebrow="Paper trading · live prices"
-        title="Option Simulator"
-        subtitle="Buy and write NIFTY, BANKNIFTY and stock options at live prices with practice money — positions, stop loss, target and P&L, as on a broker's screen."
-        motif={<Motif />}
-      >
-        <span className="hero-pill">Practice only — no real orders</span>
-      </PageHero>
-
-      <section className="os-account" aria-label="Account">
-        <div><span>Capital</span><b>{rs(acc.capital)}</b></div>
-        <div><span>Available</span><b>{rs(sum.available)}</b></div>
-        <div><span>Margin used</span><b>{rs(sum.used)}</b></div>
-        <div><span>Realised</span><b className={tone(acc.realised)}>{rs(acc.realised)}</b></div>
-        <div><span>Open P&amp;L</span><b className={tone(sum.unrealised)}>{rs(sum.unrealised)}</b></div>
-        <div><span>Total P&amp;L</span><b className={tone(sum.total)}>{rs(sum.total)}</b><em>after {rs(acc.charges)} charges</em></div>
-        <button type="button" className="secondary-button os-reset" onClick={reset}>Reset</button>
-      </section>
-
-      {notes.length > 0 && (
-        <div className="os-notes">
-          {notes.map((n) => (
-            <div key={n.id} className="os-note">
-              <b>{n.reason}</b> · {label(n)} {n.side === "SELL" ? "sold" : "bought"} at {num(n.price)} · <span className={tone(n.realised)}>{rs(n.realised)}</span>
-              <button type="button" aria-label="Close" onClick={() => setNotes((x) => x.filter((y) => y.id !== n.id))}>×</button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <section className="card os-bar">
+  const liveText = status === "live" ? "Live" : status === "closed" ? "Market closed" : status === "error" ? "Not available" : "Connecting…";
+  // a full-screen trading screen, like the D · W · M chart (owner, 2026-12-21: "chain choti side me rahe or poora page cover
+  // karle ... jaise apna multi time frame karta hai"; "ui ko thoda proffesional karo"): the chain in a narrow panel on the
+  // left, the account, payoff, positions and orders on the right; each side scrolls on its own
+  // portalled to <body>: the page-in animation's transform would otherwise trap position: fixed inside the content area
+  return createPortal(
+    <div className="os-page os-term" role="region" aria-label="Option Simulator">
+      <header className="os-top">
+        <button type="button" className="os-exit" onClick={exit} aria-label="Leave the simulator" title="Back">←</button>
+        <div className="os-brand"><b>Option Simulator</b><span>Paper trading · practice money</span></div>
         <div className="os-under">
           {(unders?.indices ?? ["NIFTY", "BANKNIFTY"]).map((n) => (
             <button key={n} type="button" className={`os-chip${name === n ? " on" : ""}`} onClick={() => pickUnderlying(n)}>{n}</button>
           ))}
+          {chain && !chain.index && <span className="os-chip on">{chain.name}</span>}
           <input
             className="os-search" list="os-stocks" placeholder="Stock options…" value={stockQuery}
             onChange={(e) => {
@@ -252,20 +227,15 @@ export function OptionSimulatorPage() {
             }}
           />
           <datalist id="os-stocks">{unders?.stocks.map((s) => <option key={s} value={s} />)}</datalist>
-          {chain && !chain.index && <span className="os-chip on">{chain.name}</span>}
         </div>
         <div className="os-spot">
           <span className="os-spot-name">{name}</span>
           <b>{num(spot)}</b>
           {spot != null && spotPrev ? <span className={tone(spot - spotPrev)}>{spot >= spotPrev ? "+" : ""}{num(spot - spotPrev)} ({((spot / spotPrev - 1) * 100).toFixed(2)}%)</span> : null}
-          <span className={`os-live os-live-${status}`}><span className="or-live-dot" aria-hidden="true" />
-            {status === "live" ? "Live" : status === "closed" ? "Market closed" : status === "error" ? "Not available" : "Connecting…"}</span>
+          {chain && <span className="os-lot">Lot {chain.lot.toLocaleString("en-IN")}</span>}
+          <span className={`os-live os-live-${status}`}><span className="or-live-dot" aria-hidden="true" />{liveText}</span>
         </div>
-        {chain && <span className="muted small os-lot">Lot {chain.lot.toLocaleString("en-IN")}</span>}
-      </section>
-
-      {status === "closed" && <p className="os-hint">Paper trading runs in market hours, 9:15 to 3:30. The chain shows its strikes; prices come in when the market opens.</p>}
-      {chainErr && <p className="os-hint os-hint-err">{chainErr}</p>}
+      </header>
 
       {chain && (
         <div className="os-expiries" role="tablist" aria-label="Expiry">
@@ -274,30 +244,54 @@ export function OptionSimulatorPage() {
             return (
               <button key={x} type="button" role="tab" aria-selected={x === chain.expiry} className={`os-expiry${x === chain.expiry ? " on" : ""}`}
                 onClick={() => { setExpiry(x); setWin(null); setCenter(null); }}>
-                <b>{day(x)} '{x.slice(2, 4)}</b><span>{dte === 0 ? "Expiry today" : `${dte} DTE`}</span>
+                <b>{day(x)} '{x.slice(2, 4)}</b><span>{dte === 0 ? "Today" : `${dte}d`}</span>
               </button>
             );
           })}
+          {status === "closed" && <span className="os-closed-note">Market closed · last prices · trading opens 9:15</span>}
+          {chainErr && <span className="os-closed-note os-hint-err">{chainErr}</span>}
         </div>
       )}
 
-      <div className="os-main">
-        <ChainTable rows={rows} quotes={quotes} spot={spot} atm={atm} expiry={chain?.expiry ?? null} name={name}
-          sahi={sahiNow?.rows ?? null} boxRef={chainBox} held={acc.positions} trading={trading} contractOf={contractOf} onPick={(c, side) => setTicket({ c, side })}
-          empty={chainErr ? "—" : "Loading the option chain…"} />
-      </div>
-      {ticket && <aside className="card os-ticket os-ticket-float">
-          <OrderTicket key={`${ticket.c.symbol}-${ticket.side}`} t={ticket} acc={acc} ltp={ltps[ticket.c.symbol] ?? acc.positions[ticket.c.symbol]?.ltp ?? null}
-                spot={spot} trading={trading} onSide={(side) => setTicket({ ...ticket, side })} onClose={() => setTicket(null)}
-                onPlace={(qty, price, sl, target) => { setAcc((a) => fill(a, ticket.c, ticket.side, qty, price, istNow(), "Order", { sl, target })); setTicket(null); }} />
-        </aside>}
-      <div className="os-below">
-        <PayoffPanel acc={acc} name={name} spot={spot} />
-        <div className="os-below-pos"><Positions acc={acc} setAcc={setAcc} trading={trading} /></div>
+      <div className="os-body">
+        <div className="os-left">
+          <ChainTable rows={rows} quotes={quotes} spot={spot} atm={atm} expiry={chain?.expiry ?? null} name={name}
+            sahi={sahiNow?.rows ?? null} boxRef={chainBox} held={acc.positions} trading={trading} contractOf={contractOf} onPick={(c, side) => setTicket({ c, side })}
+            empty={chainErr ? "—" : "Loading the option chain…"} />
+        </div>
+        <div className="os-right">
+          <section className="os-account" aria-label="Account">
+            <div><span>Capital</span><b>{rs(acc.capital)}</b></div>
+            <div><span>Available</span><b>{rs(sum.available)}</b></div>
+            <div><span>Margin used</span><b>{rs(sum.used)}</b></div>
+            <div><span>Realised</span><b className={tone(acc.realised)}>{rs(acc.realised)}</b></div>
+            <div><span>Open P&amp;L</span><b className={tone(sum.unrealised)}>{rs(sum.unrealised)}</b></div>
+            <div><span>Total P&amp;L</span><b className={tone(sum.total)}>{rs(sum.total)}</b><em>after {rs(acc.charges)} charges</em></div>
+            <button type="button" className="secondary-button os-reset" onClick={reset}>Reset</button>
+          </section>
+          {notes.length > 0 && (
+            <div className="os-notes">
+              {notes.map((n) => (
+                <div key={n.id} className="os-note">
+                  <b>{n.reason}</b> · {label(n)} {n.side === "SELL" ? "sold" : "bought"} at {num(n.price)} · <span className={tone(n.realised)}>{rs(n.realised)}</span>
+                  <button type="button" aria-label="Close" onClick={() => setNotes((x) => x.filter((y) => y.id !== n.id))}>×</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <PayoffPanel acc={acc} name={name} spot={spot} />
+          <Positions acc={acc} setAcc={setAcc} trading={trading} />
+          <Trades trades={acc.trades} />
+        </div>
       </div>
 
-      <Trades trades={acc.trades} />
-    </div>
+      {ticket && <aside className="card os-ticket os-ticket-float">
+        <OrderTicket key={`${ticket.c.symbol}-${ticket.side}`} t={ticket} acc={acc} ltp={ltps[ticket.c.symbol] ?? acc.positions[ticket.c.symbol]?.ltp ?? null}
+          spot={spot} trading={trading} onSide={(side) => setTicket({ ...ticket, side })} onClose={() => setTicket(null)}
+          onPlace={(qty, price, sl, target) => { setAcc((a) => fill(a, ticket.c, ticket.side, qty, price, istNow(), "Order", { sl, target })); setTicket(null); }} />
+      </aside>}
+    </div>,
+    document.body,
   );
 }
 
@@ -493,7 +487,7 @@ function ChainTable({ rows, quotes, sahi, spot, atm, expiry, name, boxRef, held,
       <td className={`oc-ltp${cls}`}>
         <span className="oc-price">{num(l.ltp)}</span>
         <span className={`oc-chg ${tone(l.chg)}`}>{l.chg == null ? "" : `${l.chg >= 0 ? "+" : ""}${l.chg.toFixed(1)}%`}</span>
-        {l.delta != null && <span className="oc-delta" title="Delta">Δ {l.delta.toFixed(2)}</span>}
+        {l.delta != null && Math.abs(l.delta) >= 0.01 && <span className="oc-delta" title="Delta">Δ {l.delta.toFixed(2)}</span>}
         {held[l.sym ?? ""] && <span className="oc-held" title="Open position" />}
         <span className="oc-bs">
           <button type="button" className="os-b" disabled={!c || l.ltp == null || !trading} onClick={() => c && onPick(c, "BUY")}>B</button>
@@ -572,6 +566,15 @@ const fmtK = (v: number) => (Math.abs(v) >= 1e5 ? `${(v / 1e5).toFixed(1)}L` : M
  *  net premium and breakevens. */
 function PayoffPanel({ acc, name, spot }: { acc: Account; name: string; spot: number | null }) {
   const [hover, setHover] = useState<number | null>(null);
+  // drawn at its real width so text and lines keep their size on any screen
+  const [boxW, setBoxW] = useState(640);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!box) return;
+    const ro = new ResizeObserver(([e]) => setBoxW(Math.max(320, Math.round(e.contentRect.width))));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box]);
   const pos = Object.values(acc.positions).filter((p) => p.name === name);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(id); }, []);
@@ -583,13 +586,20 @@ function PayoffPanel({ acc, name, spot }: { acc: Account; name: string; spot: nu
   const pf = spot != null ? payoff(legs, spot, now) : null;
   const margin = pos.reduce((m, p) => m + marginOf(p, spot), 0);
   const open = pos.reduce((m, p) => m + (p.ltp != null ? (p.ltp - p.avg) * p.qty : 0), 0);
-  const W = 640, H = 250, L = 48, R = 12, T = 14, B = 26;
+  const W = boxW, H = 260, L = 52, R = 14, T = 16, B = 26;
   if (!pos.length || !pf) {
     return (
-      <section className="card os-payoff os-payoff-empty">
-        <b>Payoff</b>
-        <p>{pos.length ? "Waiting for the live price…" : <>Press <span className="os-b os-mini">B</span> or <span className="os-s os-mini">S</span> on a strike in the chain to build a position — its payoff, max profit, max loss and breakevens show here.</>}</p>
-        <p className="muted small">Orders fill at the live price · ₹{CHARGE_PER_ORDER} an order · written options block an approximate margin (12% of the index, 20% of a stock).</p>
+      <section className="card os-payoff">
+        <div className="os-payoff-head"><b>Payoff</b><span>{name}</span></div>
+        <div className="os-pstats os-pstats-empty">
+          {["Est. margin", "Open P&L", "Max profit", "Max loss", "R:R", "POP", "Net premium", "Breakevens"].map((k) => <div key={k}><span>{k}</span><b>—</b></div>)}
+        </div>
+        <div className="os-chart-empty">
+          {pos.length ? <p>Waiting for the live price…</p> : <>
+            <p>Press <span className="os-b os-mini">B</span> to buy or <span className="os-s os-mini">S</span> to write a strike in the chain.</p>
+            <p className="muted">The payoff on expiry and today, breakevens and the chance of profit show here. Orders fill at the live price · ₹{CHARGE_PER_ORDER} an order · written options block about 12% (index) or 20% (stock) as margin.</p>
+          </>}
+        </div>
       </section>
     );
   }
@@ -602,13 +612,15 @@ function PayoffPanel({ acc, name, spot }: { acc: Account; name: string; spot: nu
   const sy = (y: number) => T + ((yMax - y) / (yMax - yMin)) * (H - T - B);
   const line = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${sx(pf.xs[i]).toFixed(1)},${sy(v).toFixed(1)}`).join("");
   const area = `${line(pf.atExpiry)}L${sx(x1)},${sy(0)}L${sx(x0)},${sy(0)}Z`;
-  const ticks = Array.from({ length: 5 }, (_, i) => x0 + ((x1 - x0) * (i + 0.5)) / 5);
+  const nT = Math.max(4, Math.min(8, Math.round(W / 150)));
+  const ticks = Array.from({ length: nT }, (_, i) => x0 + ((x1 - x0) * (i + 0.5)) / nT);
   const hi = hover != null ? Math.round(((hover - L) / (W - L - R)) * (pf.xs.length - 1)) : null;
   const hx = hi != null && hi >= 0 && hi < pf.xs.length ? hi : null;
   const rr = pf.maxProfit != null && pf.maxLoss != null && pf.maxLoss < 0 ? pf.maxProfit / -pf.maxLoss : null;
   const expDay = new Date(pf.expiryMs + 330 * 60_000).toISOString().slice(0, 10);
   return (
     <section className="card os-payoff">
+      <div className="os-payoff-head"><b>Payoff</b><span>{name} · {pos.length} leg{pos.length === 1 ? "" : "s"}</span></div>
       <div className="os-pstats">
         <div><span>Est. margin</span><b>{rs(margin)}</b></div>
         <div><span>Open P&amp;L</span><b className={tone(open)}>{rs(open)}</b></div>
@@ -619,7 +631,8 @@ function PayoffPanel({ acc, name, spot }: { acc: Account; name: string; spot: nu
         <div><span>{pf.netPremium >= 0 ? "Net credit" : "Net debit"}</span><b>{rs(Math.abs(pf.netPremium))}</b></div>
         <div><span>Breakevens</span><b>{pf.breakevens.length ? pf.breakevens.map((b) => num(b, 0)).join(" · ") : "—"}</b></div>
       </div>
-      <svg className="os-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Payoff chart"
+      <div ref={setBox} className="os-chart-box">
+      <svg className="os-chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Payoff chart"
         onMouseMove={(e) => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); setHover(((e.clientX - r.left) / r.width) * W); }}
         onMouseLeave={() => setHover(null)}>
         <defs>
@@ -635,7 +648,7 @@ function PayoffPanel({ acc, name, spot }: { acc: Account; name: string; spot: nu
             <text x={sx(x)} y={H - 8} className="os-axis" textAnchor="middle">{Math.round(x).toLocaleString("en-IN")}</text>
           </g>
         ))}
-        {[yMax - pad, 0, yMin + pad].map((y) => <text key={y} x={L - 6} y={sy(y) + 4} className="os-axis" textAnchor="end">{fmtK(y)}</text>)}
+        {[yMax - pad, 0, yMin + pad].filter((y) => y === 0 || Math.abs(sy(y) - sy(0)) > 14).map((y) => <text key={y} x={L - 6} y={sy(y) + 4} className="os-axis" textAnchor="end">{fmtK(y)}</text>)}
         {pf.breakevens.map((b) => <line key={b} x1={sx(b)} x2={sx(b)} y1={T} y2={H - B} className="os-be" />)}
         <path d={line(pf.today)} className="os-today" />
         <path d={line(pf.atExpiry)} className="os-expiry-line" />
@@ -649,6 +662,7 @@ function PayoffPanel({ acc, name, spot }: { acc: Account; name: string; spot: nu
           <circle cx={sx(pf.xs[hx])} cy={sy(pf.today[hx])} r={3.5} className="os-dot-today" />
         </>}
       </svg>
+      </div>
       <div className="os-legend">
         {hx != null
           ? <span>At <b>{num(pf.xs[hx], 0)}</b> ({(((pf.xs[hx] / (spot ?? pf.xs[hx])) - 1) * 100).toFixed(1)}%): on {day(expDay)} <b className={tone(pf.atExpiry[hx])}>{rs(pf.atExpiry[hx])}</b> · today <b className={tone(pf.today[hx])}>{rs(pf.today[hx])}</b></span>

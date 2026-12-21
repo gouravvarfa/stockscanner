@@ -20,7 +20,7 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-21.7",
+    id: "2026-12-21.8",
     date: "21 Dec 2026",
     title: "Option chain from SAHI",
     subtitle: "Every strike with exact OI change, IV and delta — on a full-screen, compact option chain.",
@@ -28,9 +28,9 @@ export const RELEASES: Release[] = [
     art: "chart",
     features: [
       { tag: "New", icon: "chart", title: "Every strike, exact OI change", text: "The chain now takes SAHI's data every 3 seconds: OI against yesterday's OI, IV and delta for every strike, including far strikes. Prices still move tick by tick.", to: "/option-simulator" },
-      { tag: "Improved", icon: "grid", title: "Full screen, compact chain", text: "The simulator uses the whole screen; the chain is a tighter grid that scrolls inside its box, so the payoff and positions stay in view.", to: "/option-simulator" },
+      { tag: "Improved", icon: "grid", title: "A full-screen trading screen", text: "The simulator now covers the whole screen, like the D · W · M chart: a compact chain on the left, and the account, payoff, positions and orders on the right. The ← button at the top left goes back.", to: "/option-simulator" },
       { tag: "New", icon: "spark", title: "Chain after market hours", text: "When the market is closed the chain shows the last prices, OI and IV instead of staying empty.", to: "/option-simulator" },
-      { tag: "Improved", icon: "bell", title: "New alert sound", text: "Popups now play a short, warm marimba run.", to: "/" },
+      { tag: "Improved", icon: "bell", title: "New alert sound", text: "Popups now ring a soft two-note electric-piano ding.", to: "/" },
     ],
   },
   {

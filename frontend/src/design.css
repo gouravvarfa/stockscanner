@@ -3981,3 +3981,100 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
   .os-page .oc thead tr:nth-child(2) th:nth-child(3), .os-page .oc tbody tr:not(.oc-spot) td:nth-child(3),
   .os-page .oc thead tr:nth-child(2) th:nth-child(9), .os-page .oc tbody tr:not(.oc-spot) td:nth-child(9) { display: none; }
 }
+.os-below-one { grid-template-columns: minmax(0, 1fr); }
+.os-page .os-empty { font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Option Simulator as a full-screen trading screen (2026-12-21, like the D · W · M chart overlay): top bar, expiry
+   strip, then two panes - the option chain on the left, account / payoff / positions / orders on the right - each
+   scrolling on its own. Live alerts (z 1200) still show above it.
+   --------------------------------------------------------------------------------------------------------------- */
+.os-term { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: var(--bg-page, var(--bg-soft));
+  color: var(--text-primary); animation: or-fade .18s ease both; }
+.os-top { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 16px; flex: none; background: var(--bg-surface);
+  border-bottom: 1px solid var(--border); }
+.os-exit { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg-surface); color: var(--text-secondary); font-size: 17px; cursor: pointer; }
+.os-exit:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.os-brand { display: flex; flex-direction: column; line-height: 1.2; padding-right: 16px; border-right: 1px solid var(--border); flex: none; }
+.os-brand b { font-size: 15px; font-weight: 600; }
+.os-brand span { font-size: 11px; color: var(--text-muted); }
+.os-term .os-under { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.os-term .os-chip { padding: 5px 12px; font-size: 12.5px; }
+.os-term .os-search { width: 140px; padding: 5px 12px; font-size: 12.5px; }
+.os-term .os-spot { align-items: center; gap: 12px; margin-left: auto; white-space: nowrap; }
+.os-term .os-spot b { font-size: 18px; }
+.os-term .os-spot > span:not(.os-spot-name):not(.os-lot):not(.os-live) { font-size: 12.5px; }
+.os-lot { font-size: 12px; color: var(--text-muted); padding-left: 12px; border-left: 1px solid var(--border); }
+.os-term .os-live { padding-left: 12px; border-left: 1px solid var(--border); }
+
+.os-term .os-expiries { flex: none; align-items: center; gap: 4px; margin: 0; padding: 8px 16px; background: var(--bg-surface);
+  border-bottom: 1px solid var(--border); }
+.os-term .os-expiry { flex-direction: row; align-items: baseline; gap: 6px; padding: 5px 11px; border-radius: 6px; }
+.os-term .os-expiry b { font-size: 12.5px; }
+.os-term .os-expiry span { font-size: 11px; }
+.os-closed-note { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+.os-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(540px, 44%) minmax(0, 1fr); }
+.os-left { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--bg-surface); }
+.os-right { min-height: 0; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+.os-right > * { margin: 0 !important; }
+
+/* chain: fills the left pane; the header and stats stay, the rows scroll */
+.os-term .os-chain-card { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+.os-term .os-chain-scroll { flex: 1; min-height: 0; max-height: none; }
+.os-term .oc-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.os-term .oc-stats > div:nth-child(4) { border-left: 0; }
+.os-term .oc-stats > div:nth-child(n+4) { border-top: 1px solid var(--border); }
+.os-term .oc th, .os-term .oc td { text-align: right; vertical-align: middle; }
+.os-term .oc .oc-strike, .os-term .oc th.oc-strike { text-align: center; }
+.os-term .oc .oc-calls { text-align: left; } .os-term .oc .oc-puts { text-align: right; }
+.os-term .oc td { padding: 4px 8px; }
+.os-term .oc-ltp { min-width: 92px; }
+.os-term .oc-price { display: block; font-size: 12.5px; line-height: 1.2; }
+.os-term .oc-chg, .os-term .oc-delta { display: inline; margin: 0; font-size: 10px; line-height: 1.2; color: var(--text-muted); }
+.os-term .oc-chg.text-success { color: var(--success); } .os-term .oc-chg.text-danger { color: var(--danger); }
+.os-term .oc-delta::before { content: "·"; margin: 0 4px; color: var(--text-muted); }
+.os-term .oc-oi { min-width: 66px; }
+/* volume off in the narrow chain (it is the 3rd column a side) */
+.os-term .oc thead tr:nth-child(2) th:nth-child(3), .os-term .oc tbody tr:not(.oc-spot) td:nth-child(3),
+.os-term .oc thead tr:nth-child(2) th:nth-child(9), .os-term .oc tbody tr:not(.oc-spot) td:nth-child(9) { display: none; }
+.os-term .oc-foot { flex: none; }
+
+/* right pane */
+.os-term .os-account { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; grid-template-rows: auto auto; border-radius: 10px; overflow: hidden; }
+.os-term .os-account > div { padding: 8px 12px; }
+.os-term .os-account b { font-size: 14px; }
+.os-term .os-account .os-reset { grid-column: 4; grid-row: 1 / span 2; }
+.os-payoff-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.os-payoff-head b { font-size: 15px; font-weight: 600; }
+.os-payoff-head span { font-size: 12px; color: var(--text-muted); }
+.os-pstats { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.os-pstats-empty b { color: var(--text-muted); }
+.os-chart-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 200px; padding: 16px 24px;
+  text-align: center; font-size: 13px; line-height: 1.6; color: var(--text-secondary);
+  background-image: linear-gradient(to right, var(--border) 1px, transparent 1px); background-size: 20% 100%; background-position: 10% 0; }
+.os-chart-empty p { margin: 0; max-width: 460px; background: var(--bg-surface); }
+.os-term .os-section { padding: 14px 16px; }
+.os-term .os-ticket-float { z-index: 1150; }
+
+@media (max-width: 980px) {
+  .os-top { height: auto; flex-wrap: wrap; padding: 8px 12px; gap: 8px 12px; }
+  .os-term .os-under { order: 3; width: 100%; overflow-x: auto; }
+  .os-body { grid-template-columns: 1fr; overflow-y: auto; }
+  .os-left { min-height: 70vh; border-right: 0; border-bottom: 1px solid var(--border); }
+  .os-right { overflow: visible; }
+  .os-pstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* a chart opened from an alert while the simulator is open shows above it */
+body:has(.os-term) .chart-drawer-backdrop { z-index: 1160; }
+body:has(.os-term) .chart-drawer-wrap { z-index: 1161; }
+.os-term .os-account .os-reset { height: auto; min-height: 100%; align-self: stretch; padding: 0 22px; font-size: 13px; }
+/* the chain's two header rows stick as one block, so no row shows through between them */
+.os-term .oc thead { position: sticky; top: 0; z-index: 3; background: var(--bg-surface); box-shadow: 0 1px 0 var(--border); }
+.os-term .oc thead th, .os-term .oc thead tr:nth-child(2) th { position: static; top: auto; background: var(--bg-surface); }
+.os-term .oc thead th.oc-strike { background: var(--bg-soft); }
+.os-chart-box { width: 100%; overflow: hidden; }
+.os-chart-box .os-chart { width: auto; max-width: none; height: auto; }
+.os-term .os-axis, .os-term .os-spot-label { font-size: 11px; }
+.os-right > * { flex: none; }
