@@ -361,54 +361,38 @@ function LiveAlertsBar() {
 }
 
 function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onBacktest: (symbol: string) => void; onChart: (r: Signal) => void; empty: string }) {
+  // stock cards like Cup's strong-sector cards (owner, 2026-12-21: "live stretegies me one red me value buy me esa hi karo")
   const live = useOneRedLive();
+  if (rows.length === 0) return <p className="muted ls-none">{empty}</p>;
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Stock</th><th>Status</th><th>Red candle</th><th className="num-cell">Greens</th><th className="num-cell">Rally</th>
-            <th className="num-cell">Entry above</th><th className="num-cell">Stop</th><th className="num-cell">Risk</th>
-            <th className="num-cell">RSI</th><th className="num-cell">₹ cr / day</th><th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={`${r.symbol}-${r.tf ?? "1d"}`} className="wk-click" title="Open the chart" onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) onChart(r); }}>
-              <td>
-                <div className="or-stock">
-                  <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
-                  <div>
-                    <b>{r.symbol}</b>{r.a_group && <span className="or-tag-a" title="A Group">A</span>}
-                                        {r.sector && <div className="muted small">{r.sector}</div>}
-                  </div>
-                </div>
-              </td>
-              <td><span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
-                {r.live_today && <div className="muted small">Today · live</div>}
-                {r.status === "waiting" && <div className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</div>}
-                {live.triggers[`${r.symbol}:${r.tf ?? "1d"}`] && r.status !== "triggered" && (
-                  <div><span className="or-live-hit" title="Price reached the entry today (live)">Triggered {live.triggers[`${r.symbol}:${r.tf ?? "1d"}`].at.slice(0, 5)}</span></div>
-                )}</td>
-              <td>{redLabel(r)}<div className="muted small">H {price(r.red[1])} · L {price(r.red[2])}</div></td>
-              <td className="num-cell">{r.greens}</td>
-              <td className="num-cell">+{r.rally_pct}%<div className="muted small">from {day(r.rally_from)}</div></td>
-              <td className="num-cell"><b>{price(r.entry)}</b>
-                {r.status !== "triggered" && live.quotes[r.symbol] != null && (
-                  <div className={`small ${live.quotes[r.symbol] >= r.entry ? "or-live-up" : "muted"}`} title="Live price">
-                    Live {price(live.quotes[r.symbol])}{live.quotes[r.symbol] < r.entry ? ` · ${((r.entry / live.quotes[r.symbol] - 1) * 100).toFixed(1)}% away` : ""}
-                  </div>
-                )}</td>
-              <td className="num-cell">{price(r.stop)}</td>
-              <td className="num-cell">{r.risk_pct.toFixed(1)}%</td>
-              <td className="num-cell">{r.rsi_at_red == null ? "—" : r.rsi_at_red.toFixed(0)}</td>
-              <td className="num-cell">{r.turnover_cr.toLocaleString("en-IN")}</td>
-              <td><button type="button" className="ors-link" onClick={() => onBacktest(r.symbol)}>Backtest</button></td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={11} className="muted">{empty}</td></tr>}
-        </tbody>
-      </table>
+    <div className="cup-strong-grid ls-grid">
+      {rows.map((r) => {
+        const trig = live.triggers[`${r.symbol}:${r.tf ?? "1d"}`];
+        const q = live.quotes[r.symbol];
+        return (
+          <div key={`${r.symbol}-${r.tf ?? "1d"}`} role="button" tabIndex={0} className="cup-strong-card ls-card-stock" title="Open the chart"
+            onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) onChart(r); }}
+            onKeyDown={(e) => { if (e.key === "Enter") onChart(r); }}>
+            <span className="vb-best-top">
+              <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
+              <span className="vb-best-name"><b>{r.symbol}{r.fno && <span className="or-tag-a" title="F&O stock">F&O</span>}{r.a_group && <span className="or-tag-a" title="A Group">A</span>}</b><small>{r.sector ?? ""}</small></span>
+            </span>
+            <span className="ls-card-tags">
+              <span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
+              {r.live_today && <span className="ls-since ls-since-new">Today · live</span>}
+              {r.status === "waiting" && <span className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</span>}
+              {trig && r.status !== "triggered" && <span className="or-live-hit">Triggered {trig.at.slice(0, 5)}</span>}
+            </span>
+            <span className="ls-card-price"><span className="muted">Entry above</span><b>{price(r.entry)}</b></span>
+            {r.status !== "triggered" && q != null && (
+              <span className={`small ${q >= r.entry ? "or-live-up" : "muted"}`}>Live {price(q)}{q < r.entry ? ` · ${((r.entry / q - 1) * 100).toFixed(1)}% away` : ""}</span>
+            )}
+            <span className="ls-card-rsi"><span>Stop <b>{price(r.stop)}</b></span><span>Risk <b>{r.risk_pct.toFixed(1)}%</b></span><span>Rally <b>+{r.rally_pct}%</b></span></span>
+            <span className="ls-card-price small"><span className="muted">{redLabel(r)} · {r.greens} greens</span>
+              <button type="button" className="ors-link" onClick={() => onBacktest(r.symbol)}>Backtest</button></span>
+          </div>
+        );
+      })}
     </div>
   );
 }

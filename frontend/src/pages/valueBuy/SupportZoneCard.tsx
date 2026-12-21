@@ -1,3 +1,4 @@
+import { isFno } from "../../components/MarketTabs";
 import { useMemo, useState } from "react";
 import { useChart } from "../../chart/ChartContext";
 import { StockLogo } from "../../components/StockLogo";
@@ -32,7 +33,6 @@ export type SupportRow = {
 };
 
 const num = (v: number | null | undefined, d = 1) => (v == null ? "—" : v.toFixed(d));
-const dmy = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
 
 /** Opens a row's chart: Bollinger on, drive arrows, Fibonacci when there is a real 78% pullback. */
 export function openRowChart(openChart: ReturnType<typeof useChart>["openChart"], r: SupportRow) {
@@ -79,85 +79,35 @@ export function SupportZoneCard({ rows, strongMap, strongOnly, query, mode = "su
       {list.length === 0 ? (
         <p className="muted" style={{ marginBottom: 0 }}>{only78 ? "No stock with a 78% pullback in this list right now — untick to see every support-zone stock." : "No stock matches."}</p>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Stock</th>
-                <th className="num-cell">Price</th>
-                <th className="num-cell" title="Including this month's candle as of the data date">Monthly RSI (this month)</th>
-                <th className="num-cell">Daily pullback</th>
-                <th>Drives</th>
-                <th>Swing (low → high)</th>
-                <th>Also</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((r) => {
-                const ret = r.retracement;
-                return (
-                  <tr key={r.symbol} className="wk-click" onClick={() => openRowChart(openChart, r)}>
-                    <td>
-                      <span className="logo-line">
-                        <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
-                        <span className="dash-two"><b>{r.symbol}</b><small>{r.company_name}</small></span>
-                        {strongMap[r.symbol] && <span className="vb-sector">{strongMap[r.symbol]}</span>}
-                        {(r.sectors ?? []).map((sc) => (
-                          <span key={sc.key} className={`vb-sec vb-sec-${sc.status}`}>{sc.label}{sc.status === "strong" ? " · Strong" : " · 40"}</span>
-                        ))}
-                        {isBest(r) && <span className="sz-best" title="3-5 daily drives + the 78.6% daily pullback">★ Best</span>}
-                      </span>
-                    </td>
-                    <td className="num-cell">₹{num(r.price, 2)}</td>
-                    <td className="num-cell">
-                      <span className="sz-pull">
-                        <b>{num(r.monthly_rsi)}</b>
-                        {r.month_change_pct != null && <small className="wk-up">month +{num(r.month_change_pct)}%</small>}
-                      </span>
-                    </td>
-                    <td className="num-cell">
-                      {ret ? (
-                        <span className="sz-pull">
-                          {ret.fib78 && <span className="sz-78">78%</span>}
-                          {ret.deepest_pct > 100 ? (
-                            <span className="muted">swing low broken</span>
-                          ) : (
-                            <>
-                              <span>{num(ret.deepest_pct, 0)}% deepest</span>
-                              <small className="muted">now {num(ret.pct, 0)}% · 0.786 at ₹{num(ret.level_786, 2)}</small>
-                            </>
-                          )}
-                        </span>
-                      ) : "—"}
-                    </td>
-                    {(
-                      <td>
-                        <span className="sz-drives">
-                          {(["daily", "weekly"] as const).map((tf) => {
-                            const d = r.drives?.[tf];
-                            return inRange(d) ? (
-                              <span key={tf} className="sz-drive" title={d!.lows.map((l) => `${dmy(l.date)} ₹${num(l.price, 2)}`).join("  →  ")}>
-                                <b>{d!.count} drives</b> {tf === "daily" ? "daily" : "weekly"}
-                                <small>{d!.lows.slice(-d!.count).map((l) => `₹${num(l.price, 0)}`).join(" → ")}</small>
-                              </span>
-                            ) : null;
-                          })}
-                        </span>
-                      </td>
-                    )}
-                    <td className="muted small">{ret ? `₹${num(ret.swing_low, 2)} (${dmy(ret.swing_low_date)}) → ₹${num(ret.swing_high, 2)} (${dmy(ret.swing_high_date)})` : "—"}</td>
-                    <td>
-                      {r.value_buy ? <span className="chip chip-pass">Value Buy</span> : (
-                        <span className="muted small">
-                          {r.conditions.latest_confirmed_weekly_candle_green ? "weekly green" : "weekly not green"} · {r.conditions.daily_key_reversal ? "key reversal" : "no key reversal"}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="cup-strong-grid ls-grid">
+          {list.map((r) => {
+            const ret = r.retracement;
+            const drives = (["daily", "weekly"] as const).filter((tf) => inRange(r.drives?.[tf]));
+            return (
+              <button key={r.symbol} type="button" className="cup-strong-card ls-card-stock" title="Open the chart" onClick={() => openRowChart(openChart, r)}>
+                <span className="vb-best-top">
+                  <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
+                  <span className="vb-best-name"><b>{r.symbol}{isFno(r.symbol) && <span className="or-tag-a" title="F&O stock">F&O</span>}</b><small>{r.company_name}</small></span>
+                </span>
+                <span className="ls-card-tags">
+                  {r.value_buy && <span className="chip chip-pass">Value Buy</span>}
+                  {isBest(r) && <span className="sz-best" title="3-5 daily drives + the 78.6% daily pullback">★ Best</span>}
+                  {ret?.fib78 && <span className="sz-78">78%</span>}
+                  {drives.map((tf) => <span key={tf} className="ls-since ls-since-old">{r.drives![tf]!.count} drives {tf}</span>)}
+                </span>
+                <span className="ls-card-price"><b>₹{num(r.price, 2)}</b>
+                  <span className="muted">{ret ? (ret.deepest_pct > 100 ? "swing low broken" : `${num(ret.deepest_pct, 0)}% pullback`) : ""}</span></span>
+                <span className="ls-card-rsi"><span>Monthly RSI <b>{num(r.monthly_rsi)}</b></span>
+                  {r.month_change_pct != null && <span className="wk-up">month +{num(r.month_change_pct)}%</span>}</span>
+                {(strongMap[r.symbol] || (r.sectors ?? []).length > 0) && (
+                  <span className="ls-card-tags">
+                    {strongMap[r.symbol] && <span className="vb-sector">{strongMap[r.symbol]}</span>}
+                    {(r.sectors ?? []).map((sc) => <span key={sc.key} className={`vb-sec vb-sec-${sc.status}`}>{sc.label}{sc.status === "strong" ? " · Strong" : " · 40"}</span>)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </>

@@ -4304,3 +4304,14 @@ button.ls-sec-chip:hover { filter: brightness(0.95); border-color: currentColor;
 @media (max-width: 1100px) { .ls-board > .ls-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .ls-board > .ls-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ls-filter-row .ls-bar { justify-content: flex-start; } }
 .ls-board > .ls-tabs .ls-tab.active .ls-count { color: var(--accent, #2563eb); background: none; }
+
+/* Live Strategies: stock cards (like Cup's strong-sector cards) */
+.ls-grid { margin-top: 4px; }
+.ls-card-stock { width: 100%; }
+.ls-card-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ls-card-price { display: flex; width: 100%; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.ls-card-price b { font-size: 16px; font-weight: 600; }
+.ls-card-rsi { display: flex; width: 100%; justify-content: space-between; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border, #e5e7eb);
+  font-size: 12px; color: var(--text-secondary); }
+.ls-card-rsi b { font-weight: 600; color: var(--text-primary); }
+.ls-none { padding: 8px 2px; }

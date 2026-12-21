@@ -5,7 +5,7 @@ import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
 import { useLiveStrategies } from "../context/LiveStrategiesContext";
 import { useWeeklyReport } from "../context/WeeklyReportContext";
-import { MarketTabs, inMarket, type Market } from "../components/MarketTabs";
+import { MarketTabs, inMarket, isFno, type Market } from "../components/MarketTabs";
 import {
   LIVE_STRATEGIES, MINOR_RULES, MINOR_STRATEGIES,
   type BaseStock, type EodRow, type LiveBase, type LiveStrategy, type MinorStrategy, type Reading, type Row,
@@ -51,25 +51,16 @@ function Motif() {
   );
 }
 
-function Tags({ s }: { s: BaseStock }) {
+function Tags({ s, noFno }: { s: BaseStock; noFno?: boolean }) {
   return (
     <span className="ls-tags">
       {s.strong && <span className="ls-tag ls-tag-strong">Strong</span>}
       {s.leading && <span className="ls-tag ls-tag-lead">Leading</span>}
-      {s.fno && <span className="ls-tag">F&amp;O</span>}
+      {s.fno && !noFno && <span className="ls-tag">F&amp;O</span>}
     </span>
   );
 }
 
-function RsiCell({ v, eod }: { v: number | null; eod: number | null }) {
-  const diff = v != null && eod != null ? v - eod : 0;
-  return (
-    <td className="num-cell">
-      <span className="ls-rsi">{r1(v)}</span>
-      {Math.abs(diff) >= 0.05 && <span className={`ls-delta ${diff > 0 ? "up" : "down"}`}>{diff > 0 ? "▲" : "▼"}{Math.abs(diff).toFixed(1)}</span>}
-    </td>
-  );
-}
 
 export function LiveStrategiesPage() {
   const live = useLiveStrategies();
@@ -215,40 +206,31 @@ function LiveTable({ name, rows, since, asOf, onChart }: {
   name: LiveStrategy; rows: Row[]; since: Record<string, string>; asOf: string;
   onChart: (symbol: string, strategy: string, r: Reading, explanation: string) => void;
 }) {
+  // stock cards like Cup's "Strong sector cups" (owner, 2026-12-21: "cup pattern me kaise box me stocks dikhrahe hai
+  // waisa system chahiye mujhe")
+  if (rows.length === 0) return <p className="muted ls-none">No stock of a strong or leading sector qualifies right now.</p>;
   return (
-    <div className="table-wrap">
-      <table className="ls-table">
-        <thead>
-          <tr>
-            <th>Stock</th><th>Since</th><th className="num-cell">Price</th><th className="num-cell">Day</th>
-            <th className="num-cell">Daily RSI</th><th className="num-cell">Weekly RSI</th><th className="num-cell">Monthly RSI</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.symbol} className="wk-click" title="Open the chart"
-              onClick={() => onChart(x.symbol, name, x.r, `${name}: RSI D ${r1(x.r.d)} · W ${r1(x.r.w)} · M ${r1(x.r.m)}${x.r.live ? " (live)" : ""}.`)}>
-              <td>
-                <div className="or-stock">
-                  <span className="wk-logo"><StockLogo symbol={x.symbol} /></span>
-                  <div><b>{x.symbol}</b> <Tags s={x.stock} />{x.stock.sector && <div className="muted small">{x.stock.sector}</div>}</div>
-                </div>
-              </td>
-              <td>{x.wasIn
-                ? <span className="ls-since ls-since-old">Since {day(asOf)}</span>
-                : <span className="ls-since ls-since-new">New{since[`${name}:${x.symbol}`] ? ` · ${since[`${name}:${x.symbol}`]}` : " today"}</span>}</td>
-              <td className="num-cell">{price(x.ltp ?? x.stock.close)}</td>
-              <td className={`num-cell ${x.chg == null ? "muted" : x.chg >= 0 ? "text-success" : "text-danger"}`}>
-                {x.chg == null ? "—" : `${x.chg >= 0 ? "+" : ""}${x.chg.toFixed(2)}%`}
-              </td>
-              <RsiCell v={x.r.d} eod={x.stock.d.rsi} />
-              <RsiCell v={x.r.w} eod={x.stock.w?.cur?.rsi ?? null} />
-              <RsiCell v={x.r.m} eod={x.stock.m?.cur?.rsi ?? null} />
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={7} className="muted">No stock of a strong or leading sector qualifies right now.</td></tr>}
-        </tbody>
-      </table>
+    <div className="cup-strong-grid ls-grid">
+      {rows.map((x) => (
+        <button key={x.symbol} type="button" className="cup-strong-card ls-card-stock" title="Open the chart"
+          onClick={() => onChart(x.symbol, name, x.r, `${name}: RSI D ${r1(x.r.d)} · W ${r1(x.r.w)} · M ${r1(x.r.m)}${x.r.live ? " (live)" : ""}.`)}>
+          <span className="vb-best-top">
+            <span className="wk-logo"><StockLogo symbol={x.symbol} /></span>
+            <span className="vb-best-name"><b>{x.symbol}{isFno(x.symbol) && <span className="or-tag-a" title="F&O stock">F&O</span>}</b><small>{x.stock.sector ?? ""}</small></span>
+          </span>
+          <span className="ls-card-tags">
+            {x.wasIn
+              ? <span className="ls-since ls-since-old">Since {day(asOf)}</span>
+              : <span className="ls-since ls-since-new">New{since[`${name}:${x.symbol}`] ? ` · ${since[`${name}:${x.symbol}`]}` : " today"}</span>}
+            <Tags s={x.stock} noFno />
+          </span>
+          <span className="ls-card-price">
+            <b>{price(x.ltp ?? x.stock.close)}</b>
+            <span className={x.chg == null ? "muted" : x.chg >= 0 ? "text-success" : "text-danger"}>{x.chg == null ? "—" : `${x.chg >= 0 ? "+" : ""}${x.chg.toFixed(2)}%`}</span>
+          </span>
+          <span className="ls-card-rsi"><span>D <b>{r1(x.r.d)}</b></span><span>W <b>{r1(x.r.w)}</b></span><span>M <b>{r1(x.r.m)}</b></span></span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -263,35 +245,28 @@ function EodTable({ tab, base, market, onChart }: {
   return (
     <>
       <p className="ls-note">Divergences need the full swing structure, so this tab shows the scan of {day(base.data_as_of)}'s close. A live version is coming next.</p>
-      <div className="table-wrap">
-        <table className="ls-table">
-          <thead>
-            <tr><th>Stock</th><th>Status</th><th>Timeframe</th><th className="num-cell">Daily RSI</th><th className="num-cell">Weekly RSI</th><th className="num-cell">Monthly RSI</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const s = base.stocks[r.symbol];
-              return (
-                <tr key={`${r.kind}-${r.symbol}`} className="wk-click" title={r.explanation}
-                  onClick={() => onChart(r.symbol, tab, { d: r.daily_rsi, w: r.weekly_rsi, m: r.monthly_rsi }, r.explanation)}>
-                  <td>
-                    <div className="or-stock">
-                      <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
-                      <div><b>{r.symbol}</b> {s && <Tags s={s} />}{s?.sector && <div className="muted small">{s.sector}</div>}</div>
-                    </div>
-                  </td>
-                  <td><span className={`ls-since ${r.kind === "Confirmed" ? "ls-since-new" : "ls-since-old"}`}>{r.kind}</span></td>
-                  <td>{r.timeframes.length ? r.timeframes.join(", ") : "—"}</td>
-                  <td className="num-cell">{r1(r.daily_rsi)}</td>
-                  <td className="num-cell">{r1(r.weekly_rsi)}</td>
-                  <td className="num-cell">{r1(r.monthly_rsi)}</td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && <tr><td colSpan={6} className="muted">No {tab} among strong and leading sector stocks at the last close.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      {rows.length === 0 ? <p className="muted ls-none">No {tab} among strong and leading sector stocks at the last close.</p> : (
+        <div className="cup-strong-grid ls-grid">
+          {rows.map((r) => {
+            const s = base.stocks[r.symbol];
+            return (
+              <button key={`${r.kind}-${r.symbol}`} type="button" className="cup-strong-card ls-card-stock" title={r.explanation}
+                onClick={() => onChart(r.symbol, tab, { d: r.daily_rsi, w: r.weekly_rsi, m: r.monthly_rsi }, r.explanation)}>
+                <span className="vb-best-top">
+                  <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
+                  <span className="vb-best-name"><b>{r.symbol}{isFno(r.symbol) && <span className="or-tag-a" title="F&O stock">F&O</span>}</b><small>{s?.sector ?? ""}</small></span>
+                </span>
+                <span className="ls-card-tags">
+                  <span className={`ls-since ${r.kind === "Confirmed" ? "ls-since-new" : "ls-since-old"}`}>{r.kind}</span>
+                  {s && <Tags s={s} noFno />}
+                </span>
+                <span className="ls-card-price"><span className="muted">Timeframe</span><b>{r.timeframes.length ? r.timeframes.join(", ") : "—"}</b></span>
+                <span className="ls-card-rsi"><span>D <b>{r1(r.daily_rsi)}</b></span><span>W <b>{r1(r.weekly_rsi)}</b></span><span>M <b>{r1(r.monthly_rsi)}</b></span></span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
