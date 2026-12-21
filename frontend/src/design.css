@@ -4286,3 +4286,7 @@ body:has(.os-term) .chart-drawer-wrap { z-index: 1161; }
 .or-forming { margin: 10px 0; padding: 12px 14px; }
 .or-forming-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
 .or-forming-head b { font-weight: 600; }
+
+/* Live Strategies: sector chips open the index chart */
+button.ls-sec-chip { cursor: pointer; font: inherit; border: 1px solid transparent; }
+button.ls-sec-chip:hover { filter: brightness(0.95); border-color: currentColor; }

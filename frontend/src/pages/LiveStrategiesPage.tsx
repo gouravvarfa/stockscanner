@@ -4,6 +4,7 @@ import { PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
 import { useLiveStrategies } from "../context/LiveStrategiesContext";
+import { useWeeklyReport } from "../context/WeeklyReportContext";
 import {
   LIVE_STRATEGIES, MINOR_RULES, MINOR_STRATEGIES,
   type BaseStock, type EodRow, type LiveBase, type LiveStrategy, type MinorStrategy, type Reading, type Row,
@@ -93,6 +94,21 @@ export function LiveStrategiesPage() {
 export function LiveStrategiesBoard() {
   const live = useLiveStrategies();
   const { openChart } = useChart();
+  // owner, 2026-12-21: "jo strong sector psu bank wagera aarahe hai unke chart bhi open hojaye": a sector chip opens
+  // its index chart (the index name from the Weekly Sectors report; TradingView when the index is not on Angel One)
+  const { report: weekly } = useWeeklyReport();
+  const openSector = (label: string) => {
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const s = weekly?.sectors?.find((x) => norm(x.label) === norm(label));
+    if (s?.equal_weight || (s && !s.index_label)) {
+      if (s.tv_symbol) window.open(`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(s.tv_symbol)}`, "_blank", "noopener");
+      return;
+    }
+    openChart(s?.index_label ?? `NIFTY ${label.toUpperCase()}`, {
+      strategy: "Strong sector", daily_rsi: s?.rsi.d ?? null, weekly_rsi: s?.rsi.w ?? null, monthly_rsi: s?.rsi.m ?? null,
+      signal_date: null, indicators: { rsi: true, volume: true, bollinger: true },
+    });
+  };
   const [params, setParams] = useSearchParams();
   const fromUrl = params.get("tab") as Tab | null;
   const tab: Tab = fromUrl && (TABS as readonly string[]).includes(fromUrl) ? fromUrl : "Strategy One";
@@ -128,12 +144,12 @@ export function LiveStrategiesBoard() {
           <div className="ls-sec-row">
             <span className="ls-sec-kind ls-sec-strong">Strong sectors</span>
             <span className="ls-sec-note">Index RSI above 60 on D · W · M</span>
-            <span className="ls-sec-list">{base.strong_sectors.length ? base.strong_sectors.map((x) => <span key={x} className="ls-sec-chip ls-chip-strong">{x}</span>) : <span className="muted small">None today</span>}</span>
+            <span className="ls-sec-list">{base.strong_sectors.length ? base.strong_sectors.map((x) => <button type="button" key={x} className="ls-sec-chip ls-chip-strong" title={`Open the ${x} index chart`} onClick={() => openSector(x)}>{x}</button>) : <span className="muted small">None today</span>}</span>
           </div>
           <div className="ls-sec-row">
             <span className="ls-sec-kind ls-sec-lead">Leading sectors</span>
             <span className="ls-sec-note">Leading quadrant · Weekly Sectors</span>
-            <span className="ls-sec-list">{base.leading_sectors.length ? base.leading_sectors.map((x) => <span key={x} className="ls-sec-chip ls-chip-lead">{x}</span>) : <span className="muted small">None this week</span>}</span>
+            <span className="ls-sec-list">{base.leading_sectors.length ? base.leading_sectors.map((x) => <button type="button" key={x} className="ls-sec-chip ls-chip-lead" title={`Open the ${x} index chart`} onClick={() => openSector(x)}>{x}</button>) : <span className="muted small">None this week</span>}</span>
           </div>
         </div>
       )}
@@ -158,16 +174,6 @@ export function LiveStrategiesBoard() {
         )}
       </div>
 
-      {base && isLive(tab) && live.lists && (
-        <div className="act-grid ls-act">
-          <ActBox cls="act-watch" title="New today" note="Qualify now, not in the evening list" rows={live.lists[tab].now.filter((r) => !r.wasIn)}
-            val={(r) => (live.since[`${tab}:${r.symbol}`] ? `since ${live.since[`${tab}:${r.symbol}`]}` : price(r.ltp))} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: qualifies live.`)} />
-          <ActBox cls="act-near" title="Close to it" note="Within 2 RSI points of the rule" rows={live.lists[tab].near}
-            val={(r) => `${(r as Row & { gap: number }).gap.toFixed(1)} away`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: close to qualifying.`)} />
-          <ActBox cls="act-weak" title="Dropped today" note="In the evening list, out at the live price" rows={live.lists[tab].dropped}
-            val={(r) => `D ${r1(r.r.d)}`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: dropped out at the live price.`)} />
-        </div>
-      )}
       {base === undefined && <div className="card ls-empty">Loading…</div>}
       {base === null && <div className="card ls-empty">The evening base is not ready yet. It is built after the market closes.</div>}
       {base && (
@@ -179,6 +185,17 @@ export function LiveStrategiesBoard() {
           {isLive(tab) && live.lists
             ? <LiveTable name={tab} rows={live.lists[tab].now} since={live.since} asOf={base.data_as_of} onChart={chart} />
             : <EodTable tab={tab} base={base} onChart={chart} />}
+        </div>
+      )}
+      {/* owner, 2026-12-21: "new today close to it or dropped today ... scanner wale result ke niche karo" */}
+      {base && isLive(tab) && live.lists && (
+        <div className="act-grid ls-act">
+          <ActBox cls="act-watch" title="New today" note="Qualify now, not in the evening list" rows={live.lists[tab].now.filter((r) => !r.wasIn)}
+            val={(r) => (live.since[`${tab}:${r.symbol}`] ? `since ${live.since[`${tab}:${r.symbol}`]}` : price(r.ltp))} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: qualifies live.`)} />
+          <ActBox cls="act-near" title="Close to it" note="Within 2 RSI points of the rule" rows={live.lists[tab].near}
+            val={(r) => `${(r as Row & { gap: number }).gap.toFixed(1)} away`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: close to qualifying.`)} />
+          <ActBox cls="act-weak" title="Dropped today" note="In the evening list, out at the live price" rows={live.lists[tab].dropped}
+            val={(r) => `D ${r1(r.r.d)}`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: dropped out at the live price.`)} />
         </div>
       )}
 

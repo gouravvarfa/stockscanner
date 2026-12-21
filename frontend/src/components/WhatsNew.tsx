@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.14",
+    date: "21 Dec 2026",
+    title: "Sector charts on Live Strategies",
+    subtitle: "Tap a strong or leading sector to open its chart.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Sector chips open charts", text: "PSU Bank, Pharma, FMCG and the others open their index chart; sectors with no index on Angel One open on TradingView.", to: "/" },
+      { tag: "Improved", icon: "grid", title: "Lists under the results", text: "New today, Close to it and Dropped today now sit below the strategy table.", to: "/" },
+    ],
+  },
+  {
     id: "2026-12-21.13",
     date: "21 Dec 2026",
     title: "Cup and Value Buy: F&O apart",
