@@ -10,7 +10,8 @@ export type OneRedTrigger = {
 /** A red candle forming today on a stock whose rally was running at the last close (Angel One live). */
 export type OneRedForming = {
   symbol: string; greens?: number; rally_pct?: number; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean;
-  sector?: string | null; ltp: number; open: number; high: number; low: number; entry: number; stop: number; risk_pct: number;
+  sector?: string | null; tf?: string; rally_from?: string; turnover_cr?: number; a_group?: boolean;
+  ltp: number; open: number; high: number; low: number; entry: number; stop: number; risk_pct: number;
 };
 export type OneRedLiveStatus = "off" | "connecting" | "live" | "closed" | "error";
 

@@ -135,6 +135,37 @@ def scan_higher(sym: str, df: pd.DataFrame, last_day: pd.Timestamp) -> list[dict
     return rows
 
 
+def watch_higher(sym: str, df: pd.DataFrame, last_day: pd.Timestamp) -> list[dict]:
+    """Weekly / monthly rallies that a red candle of the current (or next) period would turn into a One Red - for the
+    live list (owner, 2026-12-21: "isme weekly or monthly bhi add karna"). "cur" = the period of the last day, still
+    open: the rally before it and its open / high / low so far; "nxt" = the rally up to and including that period, for
+    a new period starting on the next session."""
+    if df is None or len(df) < 60 or df.index[-1] != last_day:
+        return []
+    c_d, v_d = df["close"].astype(float).iloc[-20:], df["volume"].fillna(0).astype(float).iloc[-20:]
+    turnover = float((c_d * v_d).sum() / 20)
+    if turnover < MIN_TURNOVER or c_d.iloc[-1] < MIN_PRICE:
+        return []
+    out = []
+    for tf, cfg in HIGHER.items():
+        bars = higher_bars(df.iloc[-1600:], cfg["period"])
+        if len(bars) < 20:
+            continue
+        o, h, l, c = (bars[k].astype(float).tolist() for k in ("open", "high", "low", "close"))
+        n = len(c)
+        row = {"symbol": sym, "tf": tf, "period": str(last_day.to_period(cfg["period"])), "turnover_cr": round(turnover / 1e7, 1)}
+        g, st, mv = rally_before(o, h, l, c, n - 1)
+        if g >= MIN_GREENS and mv >= cfg["min_move"]:
+            row["cur"] = {"greens": g, "rally_pct": round(mv, 1), "rally_from": bars.index[st].date().isoformat(),
+                          "open": round(o[-1], 2), "high": round(h[-1], 2), "low": round(l[-1], 2)}
+        g, st, mv = rally_before(o, h, l, c, n)
+        if g >= MIN_GREENS and mv >= cfg["min_move"]:
+            row["nxt"] = {"greens": g, "rally_pct": round(mv, 1), "rally_from": bars.index[st].date().isoformat()}
+        if "cur" in row or "nxt" in row:
+            out.append(row)
+    return out
+
+
 def scan_stock(sym: str, df: pd.DataFrame, last_day: pd.Timestamp) -> tuple[dict | None, dict | None]:
     """(One Red row or None, Watch row or None) for one stock."""
     if df is None or len(df) < 30 or df.index[-1] != last_day:
@@ -193,15 +224,16 @@ def scan(store: dict[str, pd.DataFrame], sector_info: dict | None = None, weekly
         fno = frozenset()
     members = (sector_info or {}).get("members", {})
     leading, lead_members = leading_from_weekly(weekly)
-    signals, watch = [], []
+    signals, watch, watch_hi = [], [], []
     for sym, df in store.items():
         try:
             row, w = scan_stock(sym, df, last_day)
             higher = scan_higher(sym, df, last_day)
+            whi = watch_higher(sym, df, last_day)
         except Exception:  # noqa: BLE001 - one bad stock never stops the scan
             logger.exception("one red scan failed for %s", sym)
             continue
-        for r, bucket in [(row, signals), (w, watch)] + [(x, signals) for x in higher]:
+        for r, bucket in [(row, signals), (w, watch)] + [(x, signals) for x in higher] + [(x, watch_hi) for x in whi]:
             if r is not None:
                 tags = members.get(sym, [])
                 r["a_group"] = sym in a_group
@@ -227,7 +259,8 @@ def scan(store: dict[str, pd.DataFrame], sector_info: dict | None = None, weekly
             "strong_sectors": [{"key": x["key"], "label": x["label"], "rsi": x["rsi"]}
                                for x in (sector_info or {}).get("sectors", []) if x["status"] == "strong"],
             "leading_sectors": leading,
-            "signals": signals, "watch": watch}
+            "signals": signals, "watch": watch,
+            "watch_hi": [x for x in watch_hi if x["strong_sector"] or x["leading_sector"]]}
 
 
 def write(out_dir: Path, store: dict[str, pd.DataFrame], sector_info: dict | None = None) -> dict:

@@ -93,3 +93,17 @@ def test_forming_lists_watch_stocks_trading_red():
     rows = one_red_forming(watch, {"A": (98.0, 97.0), "B": (105.0, 100.0)}, {"A": (100.0, 101.0, 97.5), "B": (101.0, 106.0, 100.5)})
     assert [r["symbol"] for r in rows] == ["A"]
     assert rows[0]["entry"] == 101.05 and rows[0]["stop"] == 97.5
+
+
+def test_weekly_forming_combines_the_running_week_with_today():
+    from backend.api.live import one_red_forming, one_red_watch_hi
+
+    payload = {"watch_hi": [{"symbol": "W", "tf": "1w", "period": "2026-12-19/2026-12-25", "strong_sector": True,
+                             "cur": {"greens": 4, "rally_pct": 15.0, "rally_from": "2026-11-20", "open": 100.0, "high": 104.0, "low": 99.0},
+                             "nxt": {"greens": 5, "rally_pct": 18.0, "rally_from": "2026-11-20"}}]}
+    same = one_red_watch_hi(payload, "2026-12-22")
+    assert same[0]["p_open"] == 100.0 and same[0]["greens"] == 4
+    rows = one_red_forming(same, {"W": (98.0, 101.0)}, {"W": (101.0, 102.0, 97.0)})
+    assert rows[0]["tf"] == "1w" and rows[0]["entry"] == 104.05 and rows[0]["stop"] == 97.0
+    nxt = one_red_watch_hi(payload, "2026-12-28")
+    assert nxt[0]["p_open"] is None and nxt[0]["greens"] == 5

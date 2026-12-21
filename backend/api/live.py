@@ -178,7 +178,34 @@ def one_red_watch(payload: dict) -> list[dict]:
     rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
     return [{"symbol": r["symbol"], "greens": r.get("greens"), "rally_pct": r.get("rally_pct"), "fno": bool(r.get("fno")),
              "leading_sector": bool(r.get("leading_sector")), "strong_sector": bool(r.get("strong_sector")),
-             "sector": r.get("sector")} for r in rows[:ONE_RED_WATCH_MAX]]
+             "sector": r.get("sector")} for r in rows[:ONE_RED_WATCH_MAX]] + one_red_watch_hi(payload)
+
+
+def one_red_watch_hi(payload: dict, today: str | None = None) -> list[dict]:
+    """Weekly / monthly rallies (evening file's watch_hi): the current period's rally and its open / high / low so
+    far when today is in the same week / month as the file's last day, else the rally for a new period."""
+    import pandas as pd
+
+    from backend.eod.one_red_scan import HIGHER
+
+    day = pd.Timestamp(today or _ist_today())
+    out = []
+    for r in payload.get("watch_hi", []):
+        cfg = HIGHER.get(r.get("tf"))
+        if not cfg:
+            continue
+        same = str(day.to_period(cfg["period"])) == r.get("period")
+        x = r.get("cur") if same else r.get("nxt")
+        if not x:
+            continue
+        out.append({"symbol": r["symbol"], "tf": r["tf"], "greens": x["greens"], "rally_pct": x["rally_pct"],
+                    "rally_from": x["rally_from"], "turnover_cr": r.get("turnover_cr"), "a_group": bool(r.get("a_group")),
+                    "fno": bool(r.get("fno")), "leading_sector": bool(r.get("leading_sector")),
+                    "strong_sector": bool(r.get("strong_sector")), "sector": r.get("sector"),
+                    "p_open": x.get("open") if same else None, "p_high": x.get("high") if same else None,
+                    "p_low": x.get("low") if same else None})
+    out.sort(key=lambda w: -(w["rally_pct"] or 0))
+    return out[:ONE_RED_WATCH_MAX]
 
 
 def one_red_forming(watch: list[dict], quotes: dict, ohlc: dict) -> list[dict]:
@@ -191,11 +218,14 @@ def one_red_forming(watch: list[dict], quotes: dict, ohlc: dict) -> list[dict]:
         if q is None or x is None:
             continue
         o, h, l = x
+        if w.get("p_open"):  # a week / month already running: combine it with today's candle
+            o, h, l = w["p_open"], max(h, w["p_high"]), min(l, w["p_low"])
         ltp = q[0]
         if ltp >= o:
             continue
         entry = round(h + 0.05, 2)
-        out.append({**w, "ltp": ltp, "open": o, "high": h, "low": l, "entry": entry, "stop": round(l, 2),
+        w = {k: v for k, v in w.items() if k not in ("p_open", "p_high", "p_low")}
+        out.append({"tf": "1d", **w, "ltp": ltp, "open": o, "high": h, "low": l, "entry": entry, "stop": round(l, 2),
                     "risk_pct": round((entry - l) / entry * 100, 2)})
     return out
 
@@ -319,8 +349,8 @@ async def stream_one_red() -> StreamingResponse:
                     yield msg("quotes", {"q": changed})
                 forming = one_red_forming(watch, quotes, service.ohlc([w["symbol"] for w in watch]) if hasattr(service, "ohlc") else {})
                 _one_red_today.update(day=_ist_today(), rows=forming)
-                if [(f["symbol"], f["entry"], f["stop"]) for f in forming] != sent_forming:
-                    sent_forming = [(f["symbol"], f["entry"], f["stop"]) for f in forming]
+                if [(f["symbol"], f["tf"], f["entry"], f["stop"]) for f in forming] != sent_forming:
+                    sent_forming = [(f["symbol"], f["tf"], f["entry"], f["stop"]) for f in forming]
                     yield msg("forming", {"rows": forming})
                 if market_hours.market_state() != "MARKET_OPEN":
                     yield msg("status", {"market": market_hours.market_state()})

@@ -20,6 +20,7 @@ type Base = {
 type Signal = Base & {
   status: "new" | "waiting" | "triggered"; red_date: string; sessions_ago: number; red: [number, number, number, number];
   entry: number; stop: number; risk_pct: number; rsi_at_red: number | null; triggered_on: string | null; tf?: Tf;
+  live_today?: boolean;
 };
 type Tf = "1d" | "1w" | "1M";
 type Watch = Base & { day_high: number; day_low: number };
@@ -113,30 +114,55 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   const pass = (r: Base) => inSector(r) && (!aGroup || r.a_group) && r.rally_pct >= minRally && r.greens >= minGreens;
   const keep = (r: Base) => inMarket(r) && pass(r);
   const onTf = (r: Signal) => (r.tf ?? "1d") === tfPick;
+  // owner, 2026-12-21: "one red angel one se leliya karo ... eod wala part hatado": today's red candles from Angel One
+  // join the list as New red; yesterday's New reds move to Waiting; those rally stocks leave the running-rally list.
+  const live = useOneRedLive();
+  const merged = useMemo(() => {
+    if (!data) return { signals: [] as Signal[], watch: [] as Watch[], today: null as string | null };
+    if (!live.forming.length) return { signals: data.signals, watch: data.watch, today: null };
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const byWatch = new Map(data.watch.map((w) => [w.symbol, w]));
+    const fresh: Signal[] = live.forming.flatMap((f) => {
+      const w: Base = byWatch.get(f.symbol) ?? { symbol: f.symbol, close: f.ltp, change_pct: 0, rsi: null, above_sma20: false,
+        rise_20d_pct: 0, turnover_cr: f.turnover_cr ?? 0, greens: f.greens ?? 0, rally_from: f.rally_from ?? today,
+        rally_pct: f.rally_pct ?? 0, a_group: !!f.a_group, strong_sector: !!f.strong_sector, sector: f.sector ?? null,
+        fno: f.fno, leading_sector: f.leading_sector };
+      const tf = (f.tf ?? "1d") as Tf;
+      return [{ ...w, close: f.ltp, greens: f.greens ?? w.greens, rally_pct: f.rally_pct ?? w.rally_pct, status: "new" as const,
+        red_date: today, sessions_ago: 0, red: [f.open, f.high, f.low, f.ltp] as [number, number, number, number],
+        entry: f.entry, stop: f.stop, risk_pct: f.risk_pct, rsi_at_red: null, triggered_on: null, tf, live_today: true }];
+    });
+    const todayKeys = new Set(fresh.map((r) => `${r.symbol}:${r.tf}`));
+    const todaySyms = new Set(fresh.filter((r) => r.tf === "1d").map((r) => r.symbol));
+    const older = data.signals.filter((r) => !todayKeys.has(`${r.symbol}:${r.tf ?? "1d"}`)).map((r) =>
+      (r.tf ?? "1d") === "1d" && r.status !== "triggered" && r.red_date < today
+        ? { ...r, status: "waiting" as const, sessions_ago: r.sessions_ago + 1 } : r);
+    return { signals: [...fresh, ...older], watch: data.watch.filter((w) => !todaySyms.has(w.symbol)), today };
+  }, [data, live.forming]);
   const marketCount = useMemo(() => {
     const c = { all: 0, fno: 0, equity: 0 };
-    const rows: Base[] = [...(data?.signals ?? []).filter(onTf), ...(tfPick === "1d" ? data?.watch ?? [] : [])];
+    const rows: Base[] = [...merged.signals.filter(onTf), ...(tfPick === "1d" ? merged.watch : [])];
     for (const r of rows) if (pass(r)) { c.all++; c[r.fno ? "fno" : "equity"]++; }
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, sectors, aGroup, minRally, minGreens, tfPick]);
+  }, [merged, sectors, aGroup, minRally, minGreens, tfPick]);
   const tfCount = useMemo(() => {
     const c = { "1d": 0, "1w": 0, "1M": 0 };
-    for (const r of data?.signals ?? []) if (keep(r)) c[r.tf ?? "1d"]++;
+    for (const r of merged.signals) if (keep(r)) c[r.tf ?? "1d"]++;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, sectors, aGroup, minRally, minGreens, market]);
-  const signals = useMemo(() => (data?.signals ?? []).filter((r) => keep(r) && onTf(r)),
+  }, [merged, sectors, aGroup, minRally, minGreens, market]);
+  const signals = useMemo(() => merged.signals.filter((r) => keep(r) && onTf(r)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, sectors, aGroup, minRally, minGreens, market, tfPick]);
+    [merged, sectors, aGroup, minRally, minGreens, market, tfPick]);
   const fresh = signals.filter((r) => r.status !== "triggered");
   const broke = signals.filter((r) => r.status === "triggered");
   const freshNew = fresh.filter((r) => r.status === "new");
   const freshWait = fresh.filter((r) => r.status === "waiting");
   const best = signals.reduce<Signal | null>((b, r) => (bestScore(r) > (b ? bestScore(b) : -Infinity) ? r : b), null);
-  const watch = useMemo(() => (data?.watch ?? []).filter(keep),
+  const watch = useMemo(() => merged.watch.filter(keep),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, sectors, aGroup, minRally, minGreens, market]);
+    [merged, sectors, aGroup, minRally, minGreens, market]);
 
   if (data === undefined) return <div className="card state-block"><div className="state-title">Loading the scanner…</div></div>;
   if (data === null) {
@@ -162,14 +188,13 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
       <div className="card">
         <div className="dash-card-head">
           <h2 style={{ margin: 0 }}>One Red scanner</h2>
-          <span className="muted small">Every NSE stock · daily, weekly and monthly candles to {day(data.data_as_of)} {data.data_as_of.slice(0, 4)} · updates every evening</span>
+          <span className="muted small">Every NSE stock · daily, weekly and monthly candles · {merged.today ? `today live from Angel One (${day(merged.today)})` : `to ${day(data.data_as_of)} ${data.data_as_of.slice(0, 4)}`} · live in market hours</span>
         </div>
         <p className="muted small" style={{ margin: "8px 0 0" }}>
           A big rally of {data.rules.min_greens} or more green candles in a row, then the first red candle. Buy above the red high, stop at the
           red low. Stocks trading at least ₹{data.rules.min_turnover_cr} crore a day. Filters are at the bottom of the page.
         </p>
         <LiveAlertsBar />
-        <FormingToday onChart={(sym) => openChart(sym)} />
         <div className="or-tabs-row">
           <div className="aw-seg or-market or-tf" role="tablist" aria-label="Timeframe">
             {(["1d", "1w", "1M"] as const).map((k) => (
@@ -314,47 +339,6 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
 
 /** Live entry alerts for the list (2026-12-21, owner: "Entry ka trigger ... live ... alret tayar karo"): the switch,
  * what the stream is doing, and the browser's desktop-notification permission. */
-/** One Red candles forming today, live from Angel One (owner, 2026-12-21: "one red angel one se leliya karo update
- * kardiya karo market ke dauran hi jaise live stretegies horahi hai"): stocks whose rally was running at the last
- * close and whose candle is red right now. Final only after the close; the evening NSE file then confirms them. */
-function FormingToday({ onChart }: { onChart: (symbol: string) => void }) {
-  const live = useOneRedLive();
-  if (!live.enabled || (!live.forming.length && live.status !== "live")) return null;
-  return (
-    <section className="card or-forming">
-      <div className="or-forming-head">
-        <b>{live.formingFinal ? "Today's One Red (Angel One, closed)" : "One Red forming today · live"}</b>
-        <span className="muted small">
-          {live.formingFinal ? "Red candles of today after a running rally — the evening NSE list confirms them"
-            : "Rally stocks of strong and leading sectors trading red right now — final at 3:30"}
-        </span>
-      </div>
-      {!live.forming.length ? <div className="muted small">No rally stock is red right now.</div> : (
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead><tr><th>Stock</th><th className="num-cell">Greens</th><th className="num-cell">Rally</th><th className="num-cell">Live</th>
-              <th className="num-cell">Entry above</th><th className="num-cell">Stop</th><th className="num-cell">Risk</th><th>Sector</th></tr></thead>
-            <tbody>
-              {live.forming.map((r) => (
-                <tr key={r.symbol}>
-                  <td><button type="button" className="ors-link" onClick={() => onChart(r.symbol)}>{r.symbol}</button></td>
-                  <td className="num-cell">{r.greens ?? "—"}</td>
-                  <td className="num-cell">{r.rally_pct != null ? `${r.rally_pct}%` : "—"}</td>
-                  <td className="num-cell">{price(r.ltp)}</td>
-                  <td className="num-cell">{price(r.entry)}</td>
-                  <td className="num-cell">{price(r.stop)}</td>
-                  <td className="num-cell">{r.risk_pct}%</td>
-                  <td className="muted small">{r.sector ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function LiveAlertsBar() {
   const live = useOneRedLive();
   const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
@@ -401,6 +385,7 @@ function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onB
                 </div>
               </td>
               <td><span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
+                {r.live_today && <div className="muted small">Today · live</div>}
                 {r.status === "waiting" && <div className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</div>}
                 {live.triggers[`${r.symbol}:${r.tf ?? "1d"}`] && r.status !== "triggered" && (
                   <div><span className="or-live-hit" title="Price reached the entry today (live)">Triggered {live.triggers[`${r.symbol}:${r.tf ?? "1d"}`].at.slice(0, 5)}</span></div>
