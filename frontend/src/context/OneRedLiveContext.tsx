@@ -65,16 +65,22 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
       setAlerts([]);
       return;
     }
+    let source: EventSource;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const open = () => {
     setStatus("connecting");
-    const source = new EventSource(`${API_BASE}/api/live/one-red`);
+    source = new EventSource(`${API_BASE}/api/live/one-red`);
     source.addEventListener("status", (event) => {
       try {
         const s = JSON.parse((event as MessageEvent).data) as { market: string; error?: string; setups?: number };
         if (s.market !== "MARKET_OPEN") {
           setStatus("closed");
+          stopped = true;
           source.close();
         } else if (s.error) {
           setStatus("error");
+          stopped = true;
           source.close();
         } else {
           setSetups(s.setups ?? 0);
@@ -107,8 +113,22 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
         /* skip a bad packet */
       }
     });
-    source.onerror = () => setStatus((cur) => (cur === "closed" || cur === "error" ? cur : "connecting"));
-    return () => source.close();
+    // EventSource retries a dropped connection by itself, but not an HTTP error (e.g. a 404 while Render restarts
+    // into a new deploy): it closes for good and the page sat on "connecting" (2026-12-21). Then it is opened again.
+    source.onerror = () => {
+      setStatus((cur) => (cur === "closed" || cur === "error" ? cur : "connecting"));
+      if (source.readyState === EventSource.CLOSED && !stopped) {
+        clearTimeout(retry);
+        retry = setTimeout(() => { if (!stopped) open(); }, 10_000);
+      }
+    };
+    };
+    open();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      source.close();
+    };
   }, [enabled]);
 
   return (

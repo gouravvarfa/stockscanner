@@ -320,13 +320,13 @@ function LiveAlertsBar() {
     : live.status === "live" ? `Watching ${live.setups} setups — a popup comes the moment a price crosses its entry`
     : live.status === "closed" ? "Market closed — alerts start at 9:15 on the next trading day"
     : live.status === "error" ? "The One Red list could not be loaded for live alerts"
-    : "Connecting…";
+    : null; // still connecting: the connection itself shows in the navbar only (owner, 2026-12-21)
   return (
     <div className="or-live-bar">
       <button type="button" className={`ors-chip${live.enabled ? " on" : ""}`} aria-pressed={live.enabled} onClick={() => live.setEnabled(!live.enabled)}>
         <span className="ors-check" aria-hidden="true">{live.enabled ? "✓" : ""}</span>Live entry alerts
       </button>
-      <span className={`or-live-state or-live-${live.enabled ? live.status : "off"}`}><span className="or-live-dot" aria-hidden="true" />{text}</span>
+      {text && <span className={`or-live-state or-live-${live.enabled ? live.status : "off"}`}><span className="or-live-dot" aria-hidden="true" />{text}</span>}
       {live.enabled && perm === "default" && (
         <button type="button" className="ors-link" onClick={() => void Notification.requestPermission().then(setPerm)}>Allow desktop notifications</button>
       )}

@@ -275,7 +275,7 @@ export function HeatmapPage() {
           title="Live 1 Day colours from Angel One while switched on (market hours only)"
         >
           <span className="hm-live-dot" aria-hidden="true" />
-          {!live ? "Live off" : lh.status === "live" ? "Live" : lh.status === "closed" ? "Market closed" : lh.status === "error" ? "Live unavailable" : "Connecting…"}
+          {!live ? "Live off" : lh.status === "live" ? "Live" : lh.status === "closed" ? "Market closed" : lh.status === "error" ? "Live unavailable" : "Live"}
         </button>
         {live && (
           <span className="hm-live-note">
