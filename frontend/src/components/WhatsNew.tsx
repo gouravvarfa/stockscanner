@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.4",
+    date: "21 Dec 2026",
+    title: "Minor GFS, live",
+    subtitle: "GFS on the intraday charts: daily and hourly RSI above 60 with the 15-minute RSI pulling back — its own section under Live Strategies.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "bolt", title: "Minor GFS", text: "Daily RSI above 60, hourly RSI above 60 and the 15-minute RSI between 38 and 45 — for stocks of strong and leading sectors, worked out from the live price.", to: "/?minor=Minor%20GFS#minor" },
+      { tag: "New", icon: "spark", title: "Minor Advanced GFS", text: "The same daily and hourly strength with the 15-minute RSI between 58 and 65, in its own tab.", to: "/?minor=Minor%20Advanced%20GFS#minor" },
+      { tag: "New", icon: "bell", title: "Alerts too", text: "A stock that comes into Minor GFS pops up on any page with its daily, hourly and 15-minute RSI, and opens on the 15-minute chart. Once a day per stock; it closes by itself after 10 seconds.", to: "/?minor=Minor%20GFS#minor" },
+    ],
+  },
+  {
     id: "2026-12-21.3",
     date: "21 Dec 2026",
     title: "Live Strategies",

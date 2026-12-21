@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
-import { LIVE_STRATEGIES, classify, istDay, type LiveBase, type LiveStrategy, type Row } from "../services/liveStrategies";
+import {
+  LIVE_STRATEGIES, MINOR_STRATEGIES, classify, classifyMinor, istDay,
+  type Intraday, type LiveBase, type LiveStrategy, type MinorRow, type MinorStrategy, type Row,
+} from "../services/liveStrategies";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 const ENABLED_KEY = "liveStrategyAlerts";
@@ -8,16 +11,22 @@ const SHOWN_KEY = "liveStrategyAlertsShown";
 
 export type LiveStatus = "off" | "connecting" | "live" | "closed" | "error";
 export type StrategyAlert = {
-  key: string; strategy: LiveStrategy; symbol: string; at: string; ltp: number | null;
+  key: string; strategy: LiveStrategy | MinorStrategy; symbol: string; at: string; ltp: number | null;
   d: number; w: number | null; m: number | null; sector: string | null; fno: boolean;
+  /** Minor GFS alerts: hourly and 15-minute RSI */
+  h?: number | null; m15?: number | null;
 };
 export type Lists = Record<LiveStrategy, ReturnType<typeof classify>>;
+export type MinorLists = Record<MinorStrategy, MinorRow[]>;
 
 type Value = {
   base: LiveBase | null | undefined;
   status: LiveStatus;
   quotes: Record<string, number>;
   lists: Lists | null;
+  /** Minor GFS: hourly / 15-minute states from the server (null until the first message, market hours only) */
+  intraday: Intraday | null;
+  minor: MinorLists | null;
   /** "STRATEGY:SYMBOL" -> HH:MM when it first qualified live today (while the app was open) */
   since: Record<string, string>;
   enabled: boolean;
@@ -60,6 +69,7 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<LiveBase | null | undefined>(undefined);
   const [status, setStatus] = useState<LiveStatus>("off");
   const [quotes, setQuotes] = useState<Record<string, number>>({});
+  const [intraday, setIntraday] = useState<Intraday | null>(null);
   const [since, setSince] = useState<Record<string, string>>({});
   const [alerts, setAlerts] = useState<StrategyAlert[]>([]);
   const [watchers, setWatchers] = useState(0);
@@ -107,6 +117,11 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
           } else setStatus("live");
         } catch { /* a bad status message never breaks the app */ }
       });
+      source.addEventListener("intraday", (event) => {
+        try {
+          setIntraday(JSON.parse((event as MessageEvent).data) as Intraday);
+        } catch { /* skip a bad packet */ }
+      });
       source.addEventListener("quotes", (event) => {
         try {
           const { q } = JSON.parse((event as MessageEvent).data) as { q: Record<string, number> };
@@ -136,6 +151,11 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
     const day = istDay();
     return Object.fromEntries(LIVE_STRATEGIES.map((n) => [n, classify(base, n, quotes, day)])) as Lists;
   }, [base, quotes]);
+  const minor = useMemo<MinorLists | null>(() => {
+    if (!base || !intraday) return null;
+    const day = istDay();
+    return Object.fromEntries(MINOR_STRATEGIES.map((n) => [n, classifyMinor(base, n, quotes, intraday, day)])) as MinorLists;
+  }, [base, quotes, intraday]);
 
   // new live qualifiers: stamped with the time, and one popup a day each (only ones not in the evening list)
   const enabledRef = useRef(enabled);
@@ -154,6 +174,16 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
           sector: row.stock.sector, fno: row.stock.fno });
       }
     }
+    // Minor GFS has no evening list: every live qualifier is new today (shown with its hourly / 15-minute RSI)
+    if (minor) for (const name of MINOR_STRATEGIES) {
+      for (const row of minor[name]) {
+        if (row.ltp == null) continue;
+        const key = `${name}:${row.symbol}`;
+        stamp[key] = at;
+        fresh.push({ key, strategy: name, symbol: row.symbol, at, ltp: row.ltp, d: row.r.d, w: null, m: null,
+          h: row.r.h, m15: row.r.m15, sector: row.stock.sector, fno: row.stock.fno });
+      }
+    }
     setSince((cur) => {
       const add = Object.keys(stamp).filter((k) => !(k in cur));
       return add.length ? { ...cur, ...Object.fromEntries(add.map((k) => [k, stamp[k]])) } : cur;
@@ -164,12 +194,12 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
     if (!pop.length) return;
     markShown(pop.map((a) => a.key));
     setAlerts((cur) => [...cur, ...pop].slice(-6));
-  }, [lists]);
+  }, [lists, minor]);
 
   useEffect(() => { if (!enabled) setAlerts([]); }, [enabled]);
 
   return (
-    <Ctx.Provider value={{ base, status, quotes, lists, since, enabled, setEnabled, alerts, dismiss, watch }}>
+    <Ctx.Provider value={{ base, status, quotes, lists, intraday, minor, since, enabled, setEnabled, alerts, dismiss, watch }}>
       {children}
     </Ctx.Provider>
   );

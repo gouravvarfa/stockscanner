@@ -1,6 +1,6 @@
 import baseJson from "../../public/eod/live_base.json";
 import { describe, expect, it } from "vitest";
-import { LIVE_STRATEGIES, classify, reading, stepRsi, type BaseStock, type LiveBase } from "./liveStrategies";
+import { LIVE_STRATEGIES, classify, minorQualifies, minorReading, reading, stepRsi, type BaseStock, type LiveBase } from "./liveStrategies";
 
 describe("stepRsi", () => {
   it("matches the Python step (backend/eod/live_base.step)", () => {
@@ -38,5 +38,26 @@ describe("the evening file", () => {
       const want = base.eod[name].map((r) => r.symbol).sort();
       expect(got, name).toEqual(want);
     }
+  });
+});
+
+describe("Minor GFS", () => {
+  const st: BaseStock = {
+    d: { ag: 2, al: 1, c: 100, rsi: 66.7 }, w: null, m: null, div: false, fno: false, strong: true, leading: false, sector: "X", close: 100,
+  };
+  it("daily and hourly above 60, 15-minute 38-45 (ends out) or 58-65 (ends in)", () => {
+    expect(minorQualifies("Minor GFS", { d: 61, h: 61, m15: 40 })).toBe(true);
+    expect(minorQualifies("Minor GFS", { d: 61, h: 61, m15: 45 })).toBe(false);
+    expect(minorQualifies("Minor GFS", { d: 60, h: 61, m15: 40 })).toBe(false);
+    expect(minorQualifies("Minor GFS", { d: 61, h: 60, m15: 40 })).toBe(false);
+    expect(minorQualifies("Minor Advanced GFS", { d: 61, h: 61, m15: 58 })).toBe(true);
+    expect(minorQualifies("Minor Advanced GFS", { d: 61, h: 61, m15: 65 })).toBe(true);
+    expect(minorQualifies("Minor Advanced GFS", { d: 61, h: 61, m15: 65.1 })).toBe(false);
+  });
+  it("steps the forming hourly and 15-minute bars with the live price", () => {
+    const r = minorReading(st, "2026-12-18", "2026-12-21", 101, { m: [1, 1, 100], h: [3, 1, 99] });
+    expect(r.m15).toBeCloseTo(stepRsi({ ag: 1, al: 1, c: 100, rsi: 50 }, 101), 12);
+    expect(r.h).toBeCloseTo(stepRsi({ ag: 3, al: 1, c: 99, rsi: 75 }, 101), 12);
+    expect(r.d).toBeCloseTo(stepRsi(st.d, 101), 12);
   });
 });

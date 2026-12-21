@@ -4,7 +4,10 @@ import { PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
 import { useChart } from "../chart/ChartContext";
 import { useLiveStrategies } from "../context/LiveStrategiesContext";
-import { LIVE_STRATEGIES, type BaseStock, type EodRow, type LiveBase, type LiveStrategy, type Reading, type Row } from "../services/liveStrategies";
+import {
+  LIVE_STRATEGIES, MINOR_RULES, MINOR_STRATEGIES,
+  type BaseStock, type EodRow, type LiveBase, type LiveStrategy, type MinorStrategy, type Reading, type Row,
+} from "../services/liveStrategies";
 
 /**
  * Live Strategies (2026-12-21, owner: "Strategy One, GFS, Advanced GFS, 50 GFS ... live ... or prd karo or nrd bhi ...
@@ -179,6 +182,7 @@ export function LiveStrategiesBoard() {
             val={(r) => `D ${r1(r.r.d)}`} onPick={(r) => chart(r.symbol, tab, r.r, `${tab}: dropped out at the live price.`)} />
         </div>
       )}
+      {base && <MinorSection />}
     </div>
   );
 }
@@ -288,5 +292,87 @@ function ActBox<T extends Row>({ cls, title, note, rows, val, onPick }: {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Minor GFS (2026-12-21, owner: "minor gfs ka bhi karna hai ... uska section alag banana uske niche"): daily and hourly
+ *  RSI above 60 with the 15-minute RSI in the GFS band (38-45) or, for Minor Advanced GFS, 58-65. Intraday, so live
+ *  in market hours only. */
+function MinorSection() {
+  const live = useLiveStrategies();
+  const { openChart } = useChart();
+  const [params, setParams] = useSearchParams();
+  const fromUrl = params.get("minor") as MinorStrategy | null;
+  const tab: MinorStrategy = fromUrl && (MINOR_STRATEGIES as readonly string[]).includes(fromUrl) ? fromUrl : "Minor GFS";
+  const setTab = (t: MinorStrategy) => setParams((p) => { const n = new URLSearchParams(p); n.set("minor", t); return n; }, { replace: true });
+  const rows = live.minor?.[tab] ?? [];
+  const it = live.intraday;
+  const band = MINOR_RULES[tab];
+  const rule = `Daily RSI above ${MINOR_RULES.daily_min} · Hourly above ${MINOR_RULES.hourly_min} · 15-min ${tab === "Minor GFS" ? `between ${band.m15_min} and ${band.m15_max}` : `${band.m15_min}–${band.m15_max}`}`;
+  const state = live.status === "closed" ? "Intraday strategy — it runs in market hours, 9:15 to 3:30."
+    : live.status === "error" || live.status === "off" ? "Live prices are needed for the hourly and 15-minute RSI."
+    : !it ? "Getting hourly and 15-minute candles…"
+    : it.loading || it.loaded < it.total ? `Getting hourly and 15-minute candles — ${it.loaded} of ${it.total} stocks ready` : null;
+  return (
+    <section className="ls-minor" id="minor" aria-labelledby="ls-minor-title">
+      <div className="ls-minor-head">
+        <div>
+          <h2 id="ls-minor-title">Minor GFS</h2>
+          <p className="muted small">Hourly and 15-minute RSI, live · stocks of strong and leading sectors with a daily RSI above 60</p>
+        </div>
+        {it && <span className="hero-pill ls-minor-pill">{it.loaded} stocks watched</span>}
+      </div>
+      <div className="ls-tabs" role="tablist" aria-label="Minor strategy">
+        {MINOR_STRATEGIES.map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} className={`ls-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
+            <span>{t}</span>
+            <span className="ls-count">{live.minor ? live.minor[t].length : "·"}</span>
+            <span className="ls-mode ls-mode-live">15m</span>
+          </button>
+        ))}
+      </div>
+      <div className="card ls-card">
+        <div className="ls-card-head">
+          <h2>{tab}</h2>
+          <span className="muted small">{rule}</span>
+        </div>
+        {state && <p className="ls-note">{state}</p>}
+        <div className="table-wrap">
+          <table className="ls-table">
+            <thead>
+              <tr>
+                <th>Stock</th><th>Since</th><th className="num-cell">Price</th><th className="num-cell">Day</th>
+                <th className="num-cell">Daily RSI</th><th className="num-cell">Hourly RSI</th><th className="num-cell">15-min RSI</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((x) => (
+                <tr key={x.symbol} className="wk-click" title="Open the 15-minute chart"
+                  onClick={() => openChart(x.symbol, {
+                    strategy: tab, daily_rsi: x.r.d, weekly_rsi: null, monthly_rsi: null, signal_date: null, timeframe: "15m",
+                    divergence_timeframe: "15 min", explanation: `${tab}: RSI D ${r1(x.r.d)} · 1H ${r1(x.r.h)} · 15m ${r1(x.r.m15)} (live).`,
+                  })}>
+                  <td>
+                    <div className="or-stock">
+                      <span className="wk-logo"><StockLogo symbol={x.symbol} /></span>
+                      <div><b>{x.symbol}</b> <Tags s={x.stock} />{x.stock.sector && <div className="muted small">{x.stock.sector}</div>}</div>
+                    </div>
+                  </td>
+                  <td><span className="ls-since ls-since-new">{live.since[`${tab}:${x.symbol}`] ? `Since ${live.since[`${tab}:${x.symbol}`]}` : "Now"}</span></td>
+                  <td className="num-cell">{price(x.ltp ?? x.stock.close)}</td>
+                  <td className={`num-cell ${x.chg == null ? "muted" : x.chg >= 0 ? "text-success" : "text-danger"}`}>
+                    {x.chg == null ? "—" : `${x.chg >= 0 ? "+" : ""}${x.chg.toFixed(2)}%`}
+                  </td>
+                  <td className="num-cell"><span className="ls-rsi">{r1(x.r.d)}</span></td>
+                  <td className="num-cell"><span className="ls-rsi">{r1(x.r.h)}</span></td>
+                  <td className="num-cell"><span className="ls-rsi">{r1(x.r.m15)}</span></td>
+                </tr>
+              ))}
+              {rows.length === 0 && <tr><td colSpan={7} className="muted">{live.status === "live" && it && !it.loading ? `No stock is in ${tab} right now.` : "—"}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }

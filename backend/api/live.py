@@ -269,7 +269,9 @@ async def stream_one_red() -> StreamingResponse:
 STRATEGIES_EVERY = 2.0
 STRATEGIES_MAX = 400
 _LIVE_BASE_URL = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/live_base.json"
-_live_base_syms: dict = {"at": 0.0, "as_of": None, "list": []}
+_live_base_syms: dict = {"at": 0.0, "as_of": None, "list": [], "minor": []}
+MINOR_DAILY_MIN = 55.0  # Minor GFS candidates: daily RSI at the last close (the rule needs 60+ live)
+MINOR_SEND_EVERY = 10.0
 
 
 async def live_base_symbols() -> tuple[str | None, list[str]]:
@@ -283,11 +285,36 @@ async def live_base_symbols() -> tuple[str | None, list[str]]:
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             data = (await client.get(_LIVE_BASE_URL)).json()
-        syms = sorted(data.get("stocks", {}))[:STRATEGIES_MAX]
+        stocks = data.get("stocks", {})
+        syms = sorted(stocks)[:STRATEGIES_MAX]
+        minor = [s for s in syms if ((stocks[s].get("d") or {}).get("rsi") or 0) >= MINOR_DAILY_MIN]
     except Exception:  # noqa: BLE001 - keep the last good list
         return _live_base_syms["as_of"], _live_base_syms["list"]
-    _live_base_syms.update(at=time.time(), as_of=data.get("data_as_of"), list=syms)
+    _live_base_syms.update(at=time.time(), as_of=data.get("data_as_of"), list=syms, minor=minor)
     return _live_base_syms["as_of"], syms
+
+
+def minor_round(quotes: dict, sent: dict) -> dict | None:
+    """One stream round of the Minor GFS engine: start / repair its fetch, close bars from the prices, and the
+    message to send when something changed (at most every MINOR_SEND_EVERY seconds while it is still loading)."""
+    import datetime as dt
+    import time
+
+    import pandas as pd
+
+    from backend.live.market_hours import IST
+    from backend.live.minor_gfs import engine
+
+    now = dt.datetime.now(IST).replace(tzinfo=None)
+    engine.ensure(_live_base_syms.get("minor") or [], now.date())
+    engine.on_quotes(quotes, pd.Timestamp(now))
+    status = engine.status()
+    if engine.version == sent["version"] and status == sent["status"]:
+        return None
+    if status["loading"] and time.time() - sent["at"] < MINOR_SEND_EVERY:
+        return None
+    sent.update(version=engine.version, at=time.time(), status=status)
+    return {**status, "states": engine.payload()}
 
 
 @router.get("/strategies")
@@ -310,17 +337,23 @@ async def stream_strategies() -> StreamingResponse:
             return
         await service.acquire_many(symbols)
         sent: dict[str, float] = {}
+        minor_sent = {"version": -1, "at": 0.0, "status": None}
         try:
             yield msg("status", {"market": state, "as_of": as_of, "symbols": len(symbols)})
             while True:
                 await asyncio.sleep(STRATEGIES_EVERY)
+                quotes = service.quotes(symbols)
                 changed = {}
-                for sym, (ltp, _prev) in service.quotes(symbols).items():
+                for sym, (ltp, _prev) in quotes.items():
                     if sent.get(sym) != ltp:
                         sent[sym] = ltp
                         changed[sym] = ltp
                 if changed:
                     yield msg("quotes", {"q": changed})
+                # Minor GFS (2026-12-21): hourly / 15-minute RSI states of the candidates
+                event = minor_round(quotes, minor_sent)
+                if event is not None:
+                    yield msg("intraday", event)
                 if market_hours.market_state() != "MARKET_OPEN":
                     yield msg("status", {"market": market_hours.market_state()})
                     return

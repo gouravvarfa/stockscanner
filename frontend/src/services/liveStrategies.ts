@@ -117,3 +117,49 @@ export function classify(base: LiveBase, name: LiveStrategy, quotes: Record<stri
   near.sort((a, b) => a.gap - b.gap);
   return { now, dropped, near: near.slice(0, 12) };
 }
+
+/* ---- Minor GFS (2026-12-21, owner: "daily 60 uppar hourly 60 uppar or 15 minute 38 45 rsi toh minor gfs or fir wahi
+   advanced ke liye 15 minute par 58 se 65 tak") ---------------------------------------------------------------------
+   The server sends each candidate's hourly and 15-minute RSI state after the last completed bar ([avg gain, avg loss,
+   close], from backend/live/minor_gfs.py); the bar still forming is stepped here with the live price. */
+export const MINOR_STRATEGIES = ["Minor GFS", "Minor Advanced GFS"] as const;
+export type MinorStrategy = (typeof MINOR_STRATEGIES)[number];
+export type Packed = [number, number, number];
+export type Intraday = { loaded: number; total: number; loading: boolean; states: Record<string, { m: Packed | null; h: Packed | null }> };
+export const MINOR_RULES = {
+  daily_min: 60, hourly_min: 60,
+  "Minor GFS": { m15_min: 38, m15_max: 45 },
+  "Minor Advanced GFS": { m15_min: 58, m15_max: 65 },
+} as const;
+
+const unpack = (p: Packed): WState => ({ ag: p[0], al: p[1], c: p[2], rsi: rsiOf(p[0], p[1]) });
+export type MinorReading = { d: number; h: number | null; m15: number | null };
+export type MinorRow = { symbol: string; stock: BaseStock; r: MinorReading; ltp: number | null; chg: number | null };
+
+export function minorReading(s: BaseStock, asOf: string, day: string, ltp: number | null | undefined, st?: { m: Packed | null; h: Packed | null }): MinorReading {
+  const live = ltp != null && ltp > 0;
+  const step = (p: Packed | null | undefined) => (p ? (live ? stepRsi(unpack(p), ltp as number) : rsiOf(p[0], p[1])) : null);
+  return { d: live && day > asOf ? stepRsi(s.d, ltp as number) : s.d.rsi, h: step(st?.h), m15: step(st?.m) };
+}
+
+/** Minor GFS: daily and hourly RSI above 60, 15-minute RSI between 38 and 45 (like GFS's daily band, ends excluded).
+ *  Minor Advanced GFS: the same with the 15-minute RSI 58-65 (ends included, like Advanced GFS). */
+export function minorQualifies(name: MinorStrategy, r: MinorReading): boolean {
+  if (r.h == null || r.m15 == null) return false;
+  if (!(r.d > MINOR_RULES.daily_min && r.h > MINOR_RULES.hourly_min)) return false;
+  const b = MINOR_RULES[name];
+  return name === "Minor GFS" ? b.m15_min < r.m15 && r.m15 < b.m15_max : b.m15_min <= r.m15 && r.m15 <= b.m15_max;
+}
+
+export function classifyMinor(base: LiveBase, name: MinorStrategy, quotes: Record<string, number>, intraday: Intraday | null, day: string): MinorRow[] {
+  if (!intraday) return [];
+  const out: MinorRow[] = [];
+  for (const [symbol, st] of Object.entries(intraday.states)) {
+    const stock = base.stocks[symbol];
+    if (!stock) continue;
+    const ltp = quotes[symbol] ?? null;
+    const r = minorReading(stock, base.data_as_of, day, ltp, st);
+    if (minorQualifies(name, r)) out.push({ symbol, stock, r, ltp, chg: ltp != null && stock.close ? (ltp / stock.close - 1) * 100 : null });
+  }
+  return out.sort((a, b) => a.symbol.localeCompare(b.symbol));
+}

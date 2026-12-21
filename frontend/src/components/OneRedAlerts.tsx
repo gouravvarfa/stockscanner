@@ -34,13 +34,15 @@ function chime() {
   }
 }
 
-const rsi = (v: number | null) => (v == null ? "—" : v.toFixed(1));
+const rsi = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
+/** D · W · M for the RSI strategies, D · 1H · 15m for Minor GFS */
+const rsiLine = (a: StrategyAlert) => (a.m15 !== undefined ? `D ${rsi(a.d)} · 1H ${rsi(a.h)} · 15m ${rsi(a.m15)}` : `D ${rsi(a.d)} · W ${rsi(a.w)} · M ${rsi(a.m)}`);
 
 function strategyNotice(a: StrategyAlert) {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     new Notification(`${a.strategy}: ${a.symbol}`, {
-      body: `Qualifies live now · RSI D ${rsi(a.d)} · W ${rsi(a.w)} · M ${rsi(a.m)}${a.ltp != null ? ` · price ${price(a.ltp)}` : ""}`,
+      body: `Qualifies live now · RSI ${rsiLine(a)}${a.ltp != null ? ` · price ${price(a.ltp)}` : ""}`,
       tag: `live-strategy-${a.key}`,
     });
   } catch {
@@ -115,7 +117,7 @@ export function OneRedAlerts() {
           </div>
           <div className="ora-sym">{a.symbol}</div>
           <div className="ora-text">
-            RSI D <b>{rsi(a.d)}</b> · W <b>{rsi(a.w)}</b> · M <b>{rsi(a.m)}</b>
+            RSI <b>{rsiLine(a)}</b>
             {a.ltp != null ? ` · ${price(a.ltp)}` : ""}{a.sector ? ` · ${a.sector}` : ""}{a.fno ? " · F&O" : ""}
           </div>
           <div className="ora-actions">
@@ -125,15 +127,15 @@ export function OneRedAlerts() {
               onClick={() => {
                 openChart(a.symbol, {
                   strategy: a.strategy, daily_rsi: a.d, weekly_rsi: a.w, monthly_rsi: a.m, signal_date: null,
-                  timeframe: "1D", divergence_timeframe: "Daily",
-                  explanation: `${a.strategy} qualifies live at ${a.at}: RSI D ${rsi(a.d)} · W ${rsi(a.w)} · M ${rsi(a.m)}.`,
+                  timeframe: a.m15 !== undefined ? "15m" : "1D", divergence_timeframe: "Daily",
+                  explanation: `${a.strategy} qualifies live at ${a.at}: RSI ${rsiLine(a)}.`,
                 });
                 sDismiss(a.key);
               }}
             >
               Open chart
             </button>
-            <button type="button" className="ora-btn" onClick={() => { navigate(`/?tab=${encodeURIComponent(a.strategy)}`); sDismiss(a.key); }}>Live list</button>
+            <button type="button" className="ora-btn" onClick={() => { navigate(a.m15 !== undefined ? `/?minor=${encodeURIComponent(a.strategy)}#minor` : `/?tab=${encodeURIComponent(a.strategy)}`); sDismiss(a.key); }}>Live list</button>
           </div>
         </div>
       ))}
