@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { PageHero } from "../components/PageHero";
+import { impliedVol, maxPain, pcr, yearsToExpiry } from "../services/optionMath";
 import { optionSimApi, type Chain, type ChainRow, type Underlyings } from "../services/optionSimApi";
 import {
   CHARGE_PER_ORDER, DEFAULT_CAPITAL, fill, newAccount, onPrices, orderNeeds, setLevels, settleExpired, summary,
@@ -30,7 +31,8 @@ function load(): Account {
   return newAccount(DEFAULT_CAPITAL, istDay());
 }
 
-type Quote = [number, number | null];
+/** [last price, previous close, day volume, open interest, OI change %] from /api/options/stream */
+type Quote = [number, number | null, (number | null)?, (number | null)?, (number | null)?];
 type Ticket = { c: Contract; side: Side };
 type Status = "loading" | "connecting" | "live" | "closed" | "error";
 
@@ -140,14 +142,20 @@ export function OptionSimulatorPage() {
   }, [spot, name]);
   const sum = summary(acc, spots);
 
-  const rows: ChainRow[] = useMemo(() => {
-    if (!chain) return [];
-    if (win && status === "live") return chain.strikes.filter((r) => r.strike >= win.from && r.strike <= win.to);
-    const mid = spot ?? chain.strikes[Math.floor(chain.strikes.length / 2)]?.strike ?? 0;
-    const i = chain.strikes.reduce((b, r, k) => (Math.abs(r.strike - mid) < Math.abs(chain.strikes[b].strike - mid) ? k : b), 0);
-    return chain.strikes.slice(Math.max(0, i - 12), i + 13);
-  }, [chain, win, status, spot]);
+  // the whole chain (owner, 2026-12-21: "sari chain dikhni chahiye"), scrolled to the at-the-money strike
+  const rows: ChainRow[] = chain?.strikes ?? [];
   const atm = spot != null && rows.length ? rows.reduce((b, r) => (Math.abs(r.strike - spot) < Math.abs(b.strike - spot) ? r : b), rows[0]).strike : null;
+
+  const chainBox = useRef<HTMLDivElement>(null);
+  const scrolledFor = useRef("");
+  useEffect(() => {
+    const key = `${chain?.name}:${chain?.expiry}`;
+    if (atm == null || !chainBox.current || scrolledFor.current === key) return;
+    const row = chainBox.current.querySelector<HTMLElement>(`[data-strike="${atm}"]`);
+    if (!row) return;
+    scrolledFor.current = key;
+    chainBox.current.scrollTop = row.offsetTop - chainBox.current.clientHeight / 2 + row.clientHeight / 2;
+  }, [atm, chain]);
 
   const contractOf = (r: ChainRow, kind: "CE" | "PE"): Contract | null => {
     const sym = r[kind];
@@ -236,48 +244,9 @@ export function OptionSimulatorPage() {
       {chainErr && <p className="os-hint os-hint-err">{chainErr}</p>}
 
       <div className="os-main">
-        <section className="card os-chain-card">
-          <div className="table-wrap">
-            <table className="os-chain">
-              <thead>
-                <tr>
-                  <th className="os-c">Calls</th><th className="num-cell os-c">LTP</th><th className="num-cell os-c">Chg</th>
-                  <th className="os-strike">Strike</th>
-                  <th className="num-cell os-p">Chg</th><th className="num-cell os-p">LTP</th><th className="os-p os-right">Puts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const cq = r.CE ? quotes[r.CE] : undefined;
-                  const pq = r.PE ? quotes[r.PE] : undefined;
-                  const ce = contractOf(r, "CE");
-                  const pe = contractOf(r, "PE");
-                  const itmC = spot != null && r.strike < spot;
-                  const itmP = spot != null && r.strike > spot;
-                  const chg = (q?: Quote) => (q && q[1] ? ((q[0] / q[1] - 1) * 100) : null);
-                  const btns = (c: Contract | null, q?: Quote) => (
-                    <span className="os-bs">
-                      <button type="button" className="os-b" disabled={!c || !q || !trading} onClick={() => c && setTicket({ c, side: "BUY" })}>B</button>
-                      <button type="button" className="os-s" disabled={!c || !q || !trading} onClick={() => c && setTicket({ c, side: "SELL" })}>S</button>
-                    </span>
-                  );
-                  return (
-                    <tr key={r.strike} className={r.strike === atm ? "os-atm" : ""}>
-                      <td className={itmC ? "os-itm" : ""}>{btns(ce, cq)}{acc.positions[r.CE ?? ""] && <span className="os-held" title="Open position">●</span>}</td>
-                      <td className={`num-cell ${itmC ? "os-itm" : ""}`}><b>{num(cq?.[0])}</b></td>
-                      <td className={`num-cell small ${itmC ? "os-itm" : ""} ${tone(chg(cq))}`}>{chg(cq) == null ? "" : `${chg(cq)!.toFixed(1)}%`}</td>
-                      <td className="os-strike">{num(r.strike, r.strike % 1 ? 2 : 0)}{r.strike === atm && <span className="os-atm-tag">ATM</span>}</td>
-                      <td className={`num-cell small ${itmP ? "os-itm" : ""} ${tone(chg(pq))}`}>{chg(pq) == null ? "" : `${chg(pq)!.toFixed(1)}%`}</td>
-                      <td className={`num-cell ${itmP ? "os-itm" : ""}`}><b>{num(pq?.[0])}</b></td>
-                      <td className={`os-right ${itmP ? "os-itm" : ""}`}>{acc.positions[r.PE ?? ""] && <span className="os-held" title="Open position">●</span>}{btns(pe, pq)}</td>
-                    </tr>
-                  );
-                })}
-                {!rows.length && <tr><td colSpan={7} className="muted">{chainErr ? "—" : "Loading the option chain…"}</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <ChainTable rows={rows} quotes={quotes} spot={spot} atm={atm} expiry={chain?.expiry ?? null} name={name}
+          boxRef={chainBox} held={acc.positions} trading={trading} contractOf={contractOf} onPick={(c, side) => setTicket({ c, side })}
+          empty={chainErr ? "—" : "Loading the option chain…"} />
 
         <aside className="card os-ticket">
           {ticket
@@ -424,5 +393,122 @@ function Trades({ trades }: { trades: Trade[] }) {
       )}
       {trades.length > 15 && <button type="button" className="ors-link" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${trades.length}`}</button>}
     </section>
+  );
+}
+
+const compact = (v: number | null | undefined) => {
+  if (v == null) return "—";
+  const a = Math.abs(v);
+  return a >= 1e7 ? `${(v / 1e7).toFixed(2)}Cr` : a >= 1e5 ? `${(v / 1e5).toFixed(2)}L` : a >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : `${Math.round(v)}`;
+};
+
+type Leg = { sym?: string; ltp: number | null; chg: number | null; vol: number | null; oi: number | null; oiChg: number | null; oiPct: number | null; iv: number | null };
+
+function legOf(sym: string | undefined, q: Quote | undefined, kind: "CE" | "PE", strike: number, spot: number | null, t: number): Leg {
+  if (!q) return { sym, ltp: null, chg: null, vol: null, oi: null, oiChg: null, oiPct: null, iv: null };
+  const [ltp, prev, vol, oi, oiPct] = q;
+  const oiChg = oi != null && oiPct != null && oiPct > -100 ? oi - oi / (1 + oiPct / 100) : null;
+  return { sym, ltp, chg: prev ? (ltp / prev - 1) * 100 : null, vol: vol ?? null, oi: oi ?? null, oiChg, oiPct: oiPct ?? null,
+    iv: spot != null ? impliedVol(kind, ltp, spot, strike, t) : null };
+}
+
+/** The option chain, laid out like a broker's (owner, 2026-12-21: "sahi wala proper option chain deta hai ... ui sahi
+ *  karo"): OI with a bar, OI change, volume, IV and LTP each side of the strike; a line marks the underlying's price;
+ *  Buy / Sell appear on the row under the pointer; PCR, max pain and ATM IV on top. */
+function ChainTable({ rows, quotes, spot, atm, expiry, name, boxRef, held, trading, contractOf, onPick, empty }: {
+  rows: ChainRow[]; quotes: Record<string, Quote>; spot: number | null; atm: number | null; expiry: string | null; name: string;
+  boxRef: RefObject<HTMLDivElement | null>; held: Account["positions"]; trading: boolean;
+  contractOf: (r: ChainRow, kind: "CE" | "PE") => Contract | null; onPick: (c: Contract, side: Side) => void; empty: string;
+}) {
+  const t = expiry ? yearsToExpiry(expiry) : 0;
+  const legs = rows.map((r) => ({
+    r, ce: legOf(r.CE, r.CE ? quotes[r.CE] : undefined, "CE", r.strike, spot, t), pe: legOf(r.PE, r.PE ? quotes[r.PE] : undefined, "PE", r.strike, spot, t),
+  }));
+  const maxOi = Math.max(1, ...legs.flatMap((l) => [l.ce.oi ?? 0, l.pe.oi ?? 0]));
+  const oiRows = legs.map((l) => ({ strike: l.r.strike, ceOi: l.ce.oi, peOi: l.pe.oi }));
+  const ratio = pcr(oiRows);
+  const pain = maxPain(oiRows);
+  const atmLeg = legs.find((l) => l.r.strike === atm);
+  const atmIv = atmLeg ? [atmLeg.ce.iv, atmLeg.pe.iv].filter((x): x is number => x != null) : [];
+  const totCe = oiRows.reduce((a, r) => a + (r.ceOi ?? 0), 0), totPe = oiRows.reduce((a, r) => a + (r.peOi ?? 0), 0);
+  const days = expiry ? Math.max(0, Math.ceil(t * 365)) : null;
+  const spotAfter = spot == null ? -1 : legs.findIndex((l) => l.r.strike > spot); // the spot line goes before this row
+
+  const side = (l: Leg, kind: "CE" | "PE", r: ChainRow) => {
+    const c = contractOf(r, kind);
+    const itm = spot != null && (kind === "CE" ? r.strike < spot : r.strike > spot);
+    const cls = itm ? " oc-itm" : "";
+    const ltpCell = (
+      <td className={`oc-ltp${cls}`}>
+        <span className="oc-price">{num(l.ltp)}</span>
+        <span className={`oc-chg ${tone(l.chg)}`}>{l.chg == null ? "" : `${l.chg >= 0 ? "+" : ""}${l.chg.toFixed(1)}%`}</span>
+        {held[l.sym ?? ""] && <span className="oc-held" title="Open position" />}
+        <span className="oc-bs">
+          <button type="button" className="os-b" disabled={!c || l.ltp == null || !trading} onClick={() => c && onPick(c, "BUY")}>B</button>
+          <button type="button" className="os-s" disabled={!c || l.ltp == null || !trading} onClick={() => c && onPick(c, "SELL")}>S</button>
+        </span>
+      </td>
+    );
+    const oiCell = (
+      <td className={`oc-oi${cls}`}>
+        <span className={`oc-bar oc-bar-${kind}`} style={{ width: `${((l.oi ?? 0) / maxOi) * 100}%` }} />
+        <span className="oc-num">{compact(l.oi)}</span>
+      </td>
+    );
+    const cells = [
+      oiCell,
+      <td key="oic" className={`oc-n${cls} ${tone(l.oiChg)}`}>{l.oiChg == null ? "—" : `${l.oiChg > 0 ? "+" : ""}${compact(l.oiChg)}`}</td>,
+      <td key="vol" className={`oc-n${cls}`}>{compact(l.vol)}</td>,
+      <td key="iv" className={`oc-n${cls}`}>{l.iv == null ? "—" : (l.iv * 100).toFixed(1)}</td>,
+      ltpCell,
+    ];
+    return kind === "CE" ? cells : [...cells].reverse();
+  };
+
+  return (
+    <section className="card os-chain-card">
+      <div className="oc-stats">
+        <div><span>PCR</span><b>{ratio == null ? "—" : ratio.toFixed(2)}</b></div>
+        <div><span>Max pain</span><b>{pain == null ? "—" : num(pain, 0)}</b></div>
+        <div><span>ATM IV</span><b>{atmIv.length ? `${((atmIv.reduce((a, b) => a + b, 0) / atmIv.length) * 100).toFixed(1)}%` : "—"}</b></div>
+        <div><span>Call OI</span><b>{compact(totCe || null)}</b></div>
+        <div><span>Put OI</span><b>{compact(totPe || null)}</b></div>
+        <div><span>Expiry</span><b>{expiry ? `${day(expiry)}${days != null ? ` · ${days}d` : ""}` : "—"}</b></div>
+      </div>
+      <div className="table-wrap os-chain-scroll" ref={boxRef}>
+        <table className="oc">
+          <thead>
+            <tr className="oc-head-sides"><th colSpan={5} className="oc-calls">Calls</th><th /><th colSpan={5} className="oc-puts">Puts</th></tr>
+            <tr>
+              <th>OI</th><th>OI chg</th><th>Volume</th><th>IV</th><th className="oc-ltp-h">LTP</th>
+              <th className="oc-strike">Strike</th>
+              <th className="oc-ltp-h">LTP</th><th>IV</th><th>Volume</th><th>OI chg</th><th>OI</th>
+            </tr>
+          </thead>
+          <tbody>
+            {legs.map((l, i) => (
+              <ChainRowView key={l.r.strike} spotLine={i === spotAfter && spot != null ? `${name} ${num(spot)}` : null}>
+                <tr data-strike={l.r.strike} className={l.r.strike === atm ? "oc-atm" : ""}>
+                  {side(l.ce, "CE", l.r)}
+                  <td className="oc-strike">{num(l.r.strike, l.r.strike % 1 ? 2 : 0)}</td>
+                  {side(l.pe, "PE", l.r)}
+                </tr>
+              </ChainRowView>
+            ))}
+            {!legs.length && <tr><td colSpan={11} className="muted">{empty}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="oc-foot muted small">OI and volume live from the exchange feed · IV worked out from the live price (Black-Scholes, 6.5% rate) · tap a row's B or S to trade</p>
+    </section>
+  );
+}
+
+function ChainRowView({ spotLine, children }: { spotLine: string | null; children: ReactNode }) {
+  return (
+    <>
+      {spotLine && <tr className="oc-spot"><td colSpan={11}><div className="oc-spotline"><span>{spotLine}</span></div></td></tr>}
+      {children}
+    </>
   );
 }

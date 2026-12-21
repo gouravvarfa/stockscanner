@@ -52,6 +52,14 @@ EXCHANGE_TYPE_BY_EXCH_SEG: dict[str, int] = {"NSE": 1, "NFO": 2}
 
 MODE_LTP = 1
 MODE_QUOTE = 2
+MODE_SNAP_QUOTE = 3
+# NFO contracts (options, futures) are subscribed in SnapQuote mode (2026-12-21, Option Simulator: "sahi wala proper
+# option chain deta hai"), which adds the open interest to the Quote packet; NSE stocks stay on the smaller Quote packet.
+SNAP_EXCHANGE_TYPES = {2}
+
+
+def mode_for(exchange_type: int) -> int:
+    return MODE_SNAP_QUOTE if exchange_type in SNAP_EXCHANGE_TYPES else MODE_QUOTE
 
 # ---- PROTOCOL (Quote-mode, mode=2) binary tick layout ----------------------
 # All multi-byte integer fields are little-endian, per SmartAPI's documented
@@ -72,6 +80,11 @@ _OFF_HIGH_PRICE = 99              # int64, paise
 _OFF_LOW_PRICE = 107              # int64, paise
 _OFF_CLOSE_PRICE = 115            # int64, paise — previous day's close
 _QUOTE_PACKET_MIN_LEN = 123
+# SnapQuote (mode=3) continues the Quote packet:
+_OFF_LAST_TRADED_TIME = 123       # int64
+_OFF_OPEN_INTEREST = 131          # int64 - contracts' open interest (units)
+_OFF_OI_CHANGE_PCT = 139          # double - open interest change vs the previous day, %
+_SNAP_PACKET_MIN_LEN = 147
 
 
 @dataclass
@@ -82,6 +95,8 @@ class Tick:
     exchange_timestamp: dt.datetime  # IST, tz-aware
     day_volume: float | None  # cumulative today, None if unavailable/unparsed
     prev_close: float | None = None  # previous session's close (live Heatmap's day change), None if unparsed
+    open_interest: float | None = None  # SnapQuote only (NFO)
+    oi_change_pct: float | None = None  # SnapQuote only (NFO)
 
 
 def build_subscribe_message(correlation_id: str, exchange_type: int, tokens: list[str], mode: int = MODE_QUOTE) -> str:
@@ -115,10 +130,16 @@ def parse_tick(frame: bytes) -> Tick | None:
         day_volume = struct.unpack_from("<q", frame, _OFF_VOLUME_TRADED_TODAY)[0]
         close_paise = struct.unpack_from("<q", frame, _OFF_CLOSE_PRICE)[0]
         exchange_timestamp = dt.datetime.fromtimestamp(exch_ts_ms / 1000.0, tz=IST)
+        oi = oi_chg = None
+        if len(frame) >= _SNAP_PACKET_MIN_LEN and frame[_OFF_SUBSCRIPTION_MODE] == MODE_SNAP_QUOTE:
+            oi = float(struct.unpack_from("<q", frame, _OFF_OPEN_INTEREST)[0])
+            chg = struct.unpack_from("<d", frame, _OFF_OI_CHANGE_PCT)[0]
+            oi_chg = chg if chg == chg and abs(chg) < 1e7 else None  # NaN / garbage -> unknown
         return Tick(
             token=token, exchange_type=exchange_type, ltp=ltp_paise / 100.0,
             exchange_timestamp=exchange_timestamp, day_volume=float(day_volume),
             prev_close=close_paise / 100.0 if close_paise > 0 else None,
+            open_interest=oi, oi_change_pct=oi_chg,
         )
     except (struct.error, ValueError, UnicodeDecodeError, OSError, OverflowError) as exc:
         logger.warning("Live tick frame failed to parse (dropped, not fabricated): %s", exc)
@@ -163,12 +184,12 @@ class AngelOneWebSocketTransport:
     async def subscribe(self, exchange_type: int, tokens: list[str]) -> None:
         if self._ws is None:
             raise RuntimeError("AngelOneWebSocketTransport.subscribe() called before connect()")
-        await self._ws.send(build_subscribe_message(self._correlation_id, exchange_type, tokens))
+        await self._ws.send(build_subscribe_message(self._correlation_id, exchange_type, tokens, mode_for(exchange_type)))
 
     async def unsubscribe(self, exchange_type: int, tokens: list[str]) -> None:
         if self._ws is None:
             return
-        await self._ws.send(build_unsubscribe_message(self._correlation_id, exchange_type, tokens))
+        await self._ws.send(build_unsubscribe_message(self._correlation_id, exchange_type, tokens, mode_for(exchange_type)))
 
     async def ticks(self) -> AsyncIterator[Tick]:
         if self._ws is None:

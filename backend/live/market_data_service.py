@@ -84,6 +84,8 @@ class MarketDataService:
         self._stopped = asyncio.Event()
         # live Heatmap (2026-12-20): last price + previous close per symbol, and bulk subscribe / unsubscribe
         self._quotes: dict[str, tuple[float, float | None]] = {}
+        # Option Simulator (2026-12-21): day volume, open interest and its change % per symbol (OI: NFO only)
+        self._details: dict[str, tuple[float | None, float | None, float | None]] = {}
         self._batching = False
         self._premapped: dict[str, object] = {}
         self._bulk_refs: dict[str, int] = {}  # references held by acquire_many (the Heatmap) per symbol
@@ -128,6 +130,10 @@ class MarketDataService:
         if symbols is None:
             return dict(self._quotes)
         return {s: self._quotes[s] for s in symbols if s in self._quotes}
+
+    def details(self, symbols: list[str]) -> dict[str, tuple[float | None, float | None, float | None]]:
+        """symbol -> (day volume, open interest, OI change %) for every subscribed symbol that has ticked."""
+        return {s: self._details[s] for s in symbols if s in self._details}
 
     async def acquire_many(self, symbols: list[str], premapped: dict | None = None) -> None:
         """One reference on each symbol (the live Heatmap's ~660 stocks): tokens resolved in one scrip-master pass and
@@ -213,6 +219,7 @@ class MarketDataService:
         token, info = entry
         del self._symbols_by_token[token]
         self._quotes.pop(symbol, None)
+        self._details.pop(symbol, None)
         if self._batching:
             return  # release_many sends one bulk unsubscribe and stops the connection when nothing is left
         exchange_type = EXCHANGE_TYPE_BY_EXCH_SEG.get(info.exch_seg)
@@ -301,6 +308,7 @@ class MarketDataService:
         try:
             self._last_tick_at = tick.exchange_timestamp
             self._quotes[info.symbol] = (tick.ltp, tick.prev_close)
+            self._details[info.symbol] = (tick.day_volume, tick.open_interest, tick.oi_change_pct)
             if self.subscriptions.count(info.symbol) <= self._bulk_refs.get(info.symbol, 0):
                 return  # only the Heatmap wants it: the price is enough, no candles to build or charts to tell
             candles = info.candles.on_tick(tick.exchange_timestamp, tick.ltp, tick.day_volume)

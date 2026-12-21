@@ -59,6 +59,9 @@ async def test_stream_subscribes_spot_and_window_and_releases(monkeypatch):
         async def release_many(self, symbols):
             Svc.released = list(symbols)
 
+        def details(self, symbols):
+            return {"NIFTY": (0.0, None, None)}
+
         def quotes(self, symbols=None):
             return {"NIFTY": (26010.0, 25950.0), idx.chain("NIFTY")["strikes"][0]["CE"]: (120.5, 110.0)}
 
@@ -83,5 +86,5 @@ async def test_stream_subscribes_spot_and_window_and_releases(monkeypatch):
     assert Svc.acquired[0] == (["NIFTY"], ["NIFTY"])
     assert len(Svc.acquired[1][0]) == 4  # CE and PE of both strikes in the window
     assert events[0][1]["contracts"] == 4
-    assert events[1][1]["q"]["NIFTY"] == [26010.0, 25950.0]
+    assert events[1][1]["q"]["NIFTY"] == [26010.0, 25950.0, 0.0, None, None]
     assert sorted(Svc.released) == sorted(["NIFTY"] + Svc.acquired[1][0])

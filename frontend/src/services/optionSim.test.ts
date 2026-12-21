@@ -56,3 +56,29 @@ describe("paper trading", () => {
     expect(b.realised).toBe(40 * 65);
   });
 });
+
+import { bsPrice, delta, impliedVol, maxPain, pcr, yearsToExpiry } from "./optionMath";
+
+describe("option maths", () => {
+  it("implied volatility gives back the price it came from", () => {
+    const t = 30 / 365;
+    for (const kind of ["CE", "PE"] as const) {
+      const p = bsPrice(kind, 26000, 26200, t, 0.14);
+      expect(impliedVol(kind, p, 26000, 26200, t)).toBeCloseTo(0.14, 6);
+    }
+    expect(bsPrice("CE", 100, 100, 1, 0.2, 0)).toBeCloseTo(7.9656, 3); // textbook value
+    expect(delta("CE", 100, 100, 1, 0.2, 0)).toBeCloseTo(0.5398, 3);
+    expect(impliedVol("CE", 0.5, 26000, 25000, 0.01)).toBeNull(); // below intrinsic
+  });
+  it("time to expiry ends at 15:30 IST", () => {
+    expect(yearsToExpiry("2026-12-22", Date.parse("2026-12-22T15:30:00+05:30"))).toBe(0);
+    expect(yearsToExpiry("2026-12-22", Date.parse("2026-12-21T15:30:00+05:30")) * 365).toBeCloseTo(1, 9);
+  });
+  it("PCR and max pain from open interest", () => {
+    const rows = [
+      { strike: 100, ceOi: 10, peOi: 50 }, { strike: 110, ceOi: 30, peOi: 30 }, { strike: 120, ceOi: 60, peOi: 5 },
+    ];
+    expect(pcr(rows)).toBeCloseTo(85 / 100, 9);
+    expect(maxPain(rows)).toBe(110);
+  });
+});

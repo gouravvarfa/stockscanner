@@ -15,6 +15,6 @@ export const optionSimApi = {
   chain: (name: string, expiry?: string) =>
     get<Chain>(`/api/options/chain?name=${encodeURIComponent(name)}${expiry ? `&expiry=${encodeURIComponent(expiry)}` : ""}`),
   streamUrl: (name: string, expiry: string, center: number | null, extra: string[]) =>
-    `${API_BASE}/api/options/stream?name=${encodeURIComponent(name)}&expiry=${encodeURIComponent(expiry)}&width=12`
+    `${API_BASE}/api/options/stream?name=${encodeURIComponent(name)}&expiry=${encodeURIComponent(expiry)}&width=70`
     + (center != null ? `&center=${center}` : "") + (extra.length ? `&extra=${encodeURIComponent(extra.join(","))}` : ""),
 };

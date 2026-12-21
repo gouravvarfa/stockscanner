@@ -17,7 +17,7 @@ from backend.services.provider_factory import get_angelone_provider, get_live_ma
 router = APIRouter(prefix="/api/options", tags=["options"])
 
 STREAM_EVERY = 1.0
-MAX_WIDTH = 20
+MAX_WIDTH = 70  # the whole chain (owner, 2026-12-21: "sari chain dikhni chahiye"): up to 141 strikes, 282 contracts
 MAX_EXTRA = 40
 SPOT_WAIT_S = 4.0
 
@@ -90,13 +90,16 @@ async def stream(
             held.extend(sorted(contracts))
             yield msg("status", {"market": state, "spot": spot is not None, "from": rows[0]["strike"] if rows else None,
                                  "to": rows[-1]["strike"] if rows else None, "contracts": len(contracts)})
-            sent: dict[str, float] = {}
+            sent: dict[str, list] = {}
             while True:
                 changed = {}
+                details = service.details(held)
                 for sym, (ltp, prev) in service.quotes(held).items():
-                    if sent.get(sym) != ltp:
-                        sent[sym] = ltp
-                        changed[sym] = [ltp, prev]
+                    vol, oi, oi_chg = details.get(sym, (None, None, None))
+                    row = [ltp, prev, vol, oi, None if oi_chg is None else round(oi_chg, 2)]  # price, prev close, volume, OI, OI %
+                    if sent.get(sym) != row:
+                        sent[sym] = row
+                        changed[sym] = row
                 if changed:
                     yield msg("quotes", {"q": changed})
                 if market_hours.market_state() != "MARKET_OPEN":
