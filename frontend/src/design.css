@@ -3923,12 +3923,13 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .os-expiry.on { border-color: #7c3aed; background: color-mix(in srgb, #7c3aed 10%, var(--bg-surface)); }
 .os-expiry.on b { color: #7c3aed; }
 .oc-delta { display: block; font-size: 10.5px; color: var(--text-muted); }
-.os-main { grid-template-columns: minmax(0, 1fr) 440px; }
-@media (max-width: 1250px) { .os-main { grid-template-columns: 1fr; } }
-.os-side-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.os-side-col .os-ticket { position: static; }
-.os-side-col table { font-size: 12.5px; }
-.os-side-col section { overflow-x: auto; }
+/* the chain covers the page; the order ticket floats at the right, payoff and positions sit under the chain */
+.os-main { grid-template-columns: minmax(0, 1fr); }
+.os-ticket-float { position: fixed; right: 20px; bottom: 20px; top: auto; width: 340px; max-height: calc(100vh - 110px); overflow-y: auto; z-index: 60; box-shadow: 0 12px 40px rgba(15, 23, 42, .22); }
+@media (max-width: 640px) { .os-ticket-float { left: 10px; right: 10px; bottom: 74px; width: auto; } }
+.os-below { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; }
+@media (max-width: 1100px) { .os-below { grid-template-columns: 1fr; } }
+.os-below-pos { min-width: 0; overflow-x: auto; }
 .os-payoff { padding: 14px; }
 .os-payoff-empty b { font-size: 15px; font-weight: 600; }
 .os-payoff-empty p { font-size: 13px; line-height: 1.5; color: var(--text-secondary); margin: 8px 0 0; }

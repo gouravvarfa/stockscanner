@@ -255,18 +255,15 @@ export function OptionSimulatorPage() {
         <ChainTable rows={rows} quotes={quotes} spot={spot} atm={atm} expiry={chain?.expiry ?? null} name={name}
           boxRef={chainBox} held={acc.positions} trading={trading} contractOf={contractOf} onPick={(c, side) => setTicket({ c, side })}
           empty={chainErr ? "—" : "Loading the option chain…"} />
-
-        <div className="os-side-col">
-        {ticket && <aside className="card os-ticket">
-          {ticket
-            ? <OrderTicket key={`${ticket.c.symbol}-${ticket.side}`} t={ticket} acc={acc} ltp={quotes[ticket.c.symbol]?.[0] ?? acc.positions[ticket.c.symbol]?.ltp ?? null}
+      </div>
+      {ticket && <aside className="card os-ticket os-ticket-float">
+          <OrderTicket key={`${ticket.c.symbol}-${ticket.side}`} t={ticket} acc={acc} ltp={quotes[ticket.c.symbol]?.[0] ?? acc.positions[ticket.c.symbol]?.ltp ?? null}
                 spot={spot} trading={trading} onSide={(side) => setTicket({ ...ticket, side })} onClose={() => setTicket(null)}
                 onPlace={(qty, price, sl, target) => { setAcc((a) => fill(a, ticket.c, ticket.side, qty, price, istNow(), "Order", { sl, target })); setTicket(null); }} />
-            : null}
         </aside>}
+      <div className="os-below">
         <PayoffPanel acc={acc} name={name} spot={spot} />
-        <Positions acc={acc} setAcc={setAcc} trading={trading} />
-        </div>
+        <div className="os-below-pos"><Positions acc={acc} setAcc={setAcc} trading={trading} /></div>
       </div>
 
       <Trades trades={acc.trades} />
