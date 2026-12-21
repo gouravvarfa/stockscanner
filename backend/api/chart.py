@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Response
 from backend.providers.market_data_router import DataUnavailableError
 from backend.schemas.chart import ChartCandleOut, ChartCandlesResponse
 from backend.services import chart_service
+from backend.providers.angelone_provider import priority_requests
 from backend.services.provider_factory import get_angelone_provider
 
 router = APIRouter(prefix="/api/chart", tags=["chart"])
@@ -28,7 +29,8 @@ async def get_candles(
         raise HTTPException(status_code=400, detail="symbol is required")
 
     try:
-        df = await chart_service.get_candles(get_angelone_provider(), symbol, timeframe, long_history=long_history)
+        with priority_requests():  # a chart is someone waiting: ahead of background jobs (2026-12-21)
+            df = await chart_service.get_candles(get_angelone_provider(), symbol, timeframe, long_history=long_history)
     except chart_service.ChartUnsupportedTimeframeError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except DataUnavailableError as exc:

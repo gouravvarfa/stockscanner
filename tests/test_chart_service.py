@@ -7,6 +7,13 @@ from backend.providers.market_data_router import DataUnavailableError
 from backend.services import chart_service
 
 
+@pytest.fixture(autouse=True)
+def _fresh_daily_cache():
+    chart_service.clear_daily_cache()
+    yield
+    chart_service.clear_daily_cache()
+
+
 @dataclass
 class FakeScripMatch:
     token: str
@@ -210,3 +217,36 @@ async def test_a_sector_index_name_charts_the_index():
     provider = FakeAngelOneProvider({"ONE_DAY": _bars(30, "D")})
     df = await chart_service.get_candles(provider, "NIFTY PSU BANK", "1D")
     assert len(df) == 30 and provider.requested_intervals == ["ONE_DAY"]
+
+
+async def test_daily_timeframes_share_one_angel_one_fetch():
+    # 2026-12-21: 1D, 1W and 1M of one stock come from ONE daily fetch while it is fresh
+    provider = FakeAngelOneProvider({"ONE_DAY": _bars(300, "B")})
+    d = await chart_service.get_candles(provider, "BEL", "1D")
+    w = await chart_service.get_candles(provider, "BEL", "1W")
+    m = await chart_service.get_candles(provider, "BEL", "1M")
+    assert provider.requested_intervals == ["ONE_DAY"]
+    assert len(d) == 300 and len(w) > 0 and len(m) > 0
+
+
+async def test_requests_arriving_together_share_the_fetch():
+    import asyncio
+
+    provider = FakeAngelOneProvider({"ONE_DAY": _bars(50, "B")})
+    await asyncio.gather(*(chart_service.get_candles(provider, "BEL", tf) for tf in ("1D", "1W", "1M", "1D")))
+    assert provider.requested_intervals == ["ONE_DAY"]
+
+
+async def test_1d_keeps_only_its_own_window_of_the_deeper_daily_fetch():
+    provider = FakeAngelOneProvider({"ONE_DAY": _bars(1500, "D")})
+    df = await chart_service.get_candles(provider, "BEL", "1D")
+    assert (df.index[-1] - df.index[0]).days == chart_service._LOOKBACK_DAYS["1D"]
+
+
+async def test_stale_daily_cache_is_fetched_again(monkeypatch):
+    provider = FakeAngelOneProvider({"ONE_DAY": _bars(20, "B")})
+    await chart_service.get_candles(provider, "BEL", "1D")
+    monkeypatch.setattr(chart_service, "DAILY_TTL_OPEN_S", -1)
+    monkeypatch.setattr(chart_service, "DAILY_TTL_CLOSED_S", -1)
+    await chart_service.get_candles(provider, "BEL", "1D")
+    assert provider.requested_intervals == ["ONE_DAY", "ONE_DAY"]

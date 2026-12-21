@@ -7,8 +7,10 @@ fresh TOTP-based login each time would waste Angel's rate limits and the
 from __future__ import annotations
 
 import asyncio
-
+import contextlib
+import contextvars
 import datetime as dt
+import time
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -41,6 +43,29 @@ async def _rate_limit_pause() -> None:
 
 RATE_LIMIT_PAUSE_S = 4.0
 
+# 2026-12-21 (owner: "chart bhot dhire open horaha hai"): live, the Weekly Sectors report and other background fetches
+# kept Angel One's rate limit busy, so a chart waited behind them through rounds of HTTP 403 - BEL's daily chart took
+# 25 s. A chart request now marks its calls as priority: while one is in flight, background calls wait (at most
+# PRIORITY_WAIT_MAX_S, so a stream of charts can never stall a job for good) before sending their next request.
+PRIORITY_WAIT_MAX_S = 20.0
+_priority = contextvars.ContextVar("angelone_priority", default=False)
+
+
+@contextlib.contextmanager
+def priority_requests():
+    """Marks every Angel One call made inside this block (in this task) as a priority, user-facing call."""
+    token = _priority.set(True)
+    try:
+        yield
+    finally:
+        _priority.reset(token)
+
+
+# 2026-12-21: under a long rate-limit spell every request that still got 403 after its pause re-logged in - about one
+# login a minute live, and each login can end the session of anything else on the same account. A 403 that persists
+# now re-logs in at most once per RELOGIN_MIN_GAP_S; inside that gap the 403 is just raised (it is the rate limit).
+RELOGIN_MIN_GAP_S = 120.0
+
 class AngelOneNotConfiguredError(RuntimeError):
     pass
 
@@ -52,6 +77,10 @@ def _format_angel_date(moment: dt.datetime) -> str:
 class AngelOneProvider:
     def __init__(self) -> None:
         self._session: AngelOneSession | None = None
+        self._priority_inflight = 0
+        self._priority_idle = asyncio.Event()
+        self._priority_idle.set()
+        self._last_relogin_at: float | None = None
 
     async def _ensure_session(self) -> AngelOneSession:
         credentials = angelone_credential_store.get_credentials()
@@ -79,23 +108,48 @@ class AngelOneProvider:
         return await self._ensure_session()
 
     async def _fetch_rows(self, call):
+        """One candle request, with chart requests first (see PRIORITY_WAIT_MAX_S)."""
+        if _priority.get():
+            self._priority_inflight += 1
+            self._priority_idle.clear()
+            try:
+                return await self._fetch_rows_with_recovery(call)
+            finally:
+                self._priority_inflight -= 1
+                if self._priority_inflight == 0:
+                    self._priority_idle.set()
+        if not self._priority_idle.is_set():
+            try:
+                await asyncio.wait_for(self._priority_idle.wait(), PRIORITY_WAIT_MAX_S)
+            except asyncio.TimeoutError:
+                pass
+        return await self._fetch_rows_with_recovery(call)
+
+    async def _fetch_rows_with_recovery(self, call):
         """One candle request with recovery (2026-11-23).
         - Rate limit (HTTP 403 / too many requests): pause and retry with the SAME session - no re-login.
         - Still failing, or any other API error: the session may be dead (Angel allows ONE active session per account;
           a login elsewhere silently kills ours), so exactly one fresh login and one retry. Only the first caller that
           sees the dead session resets it; parallel callers reuse the new one instead of each logging in again
-          (every login kills the session the others are using - that cascade made whole scans crawl)."""
+          (every login kills the session the others are using - that cascade made whole scans crawl).
+        - A 403 that persists re-logs in at most once per RELOGIN_MIN_GAP_S (2026-12-21)."""
         session = await self._ensure_session()
         try:
             return await call(session)
         except AngelOneApiError as exc:
+            last = exc
             if _rate_limited(exc):
                 await _rate_limit_pause()
                 try:
                     return await call(session)
-                except AngelOneApiError:
-                    pass
+                except AngelOneApiError as again:
+                    last = again
             if self._session is session:
+                now = time.monotonic()
+                recent = self._last_relogin_at is not None and now - self._last_relogin_at < RELOGIN_MIN_GAP_S
+                if _rate_limited(last) and recent:
+                    raise last
+                self._last_relogin_at = now
                 self.reset_session()
             session = await self._ensure_session()
             return await call(session)

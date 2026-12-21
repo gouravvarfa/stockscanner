@@ -12,9 +12,14 @@ dropped rather than shown as if it were a completed bar.
 """
 from __future__ import annotations
 
+import asyncio
+import time
+from collections import OrderedDict
+
 import pandas as pd
 
 from backend.indicators.resample import resample_ohlcv
+from backend.live import market_hours
 from backend.providers.angelone_provider import AngelOneProvider
 from backend.providers.market_data_router import MONTHLY_RSI_LOOKBACK_DAYS, DataUnavailableError
 
@@ -51,6 +56,43 @@ _LOOKBACK_DAYS = {
 
 class ChartUnsupportedTimeframeError(RuntimeError):
     pass
+
+
+# 2026-12-21 (owner: "chart bhot dhire open horaha hai"): 1D, 1W, 1M and the frontend's today-fill each fetched the same
+# daily candles separately - three or four Angel One calls for one chart, every open. Now one fetch of the 1W/1M depth
+# (with today's forming candle) serves all of them for a short while; 1D gets the same rows it always had (its last
+# _LOOKBACK_DAYS["1D"] days). Requests that arrive together share the one call. Live candles still come from the
+# WebSocket feed; this only holds the history the chart opens with.
+DAILY_TTL_OPEN_S = 60.0
+DAILY_TTL_CLOSED_S = 15 * 60.0
+DAILY_CACHE_MAX = 64
+_daily_cache: "OrderedDict[tuple, tuple[float, pd.DataFrame]]" = OrderedDict()
+_daily_locks: dict[tuple, asyncio.Lock] = {}
+
+
+def clear_daily_cache() -> None:
+    _daily_cache.clear()
+    _daily_locks.clear()
+
+
+async def _daily_bars(angelone: AngelOneProvider, match) -> pd.DataFrame:
+    key = (id(angelone), match.exch_seg, match.token)
+    ttl = DAILY_TTL_OPEN_S if market_hours.market_state() == "MARKET_OPEN" else DAILY_TTL_CLOSED_S
+    lock = _daily_locks.setdefault(key, asyncio.Lock())
+    async with lock:
+        hit = _daily_cache.get(key)
+        if hit is not None and time.monotonic() - hit[0] < ttl:
+            _daily_cache.move_to_end(key)
+            return hit[1]
+        df = await angelone.get_intraday_ohlc(
+            match.exch_seg, match.token, "ONE_DAY", MONTHLY_RSI_LOOKBACK_DAYS, include_partial=True,
+        )
+        _daily_cache[key] = (time.monotonic(), df)
+        _daily_cache.move_to_end(key)
+        while len(_daily_cache) > DAILY_CACHE_MAX:
+            old, _ = _daily_cache.popitem(last=False)
+            _daily_locks.pop(old, None)
+        return df
 
 
 async def get_candles(angelone: AngelOneProvider, symbol: str, timeframe: str, long_history: bool = False) -> pd.DataFrame:
@@ -109,6 +151,17 @@ async def get_candles(angelone: AngelOneProvider, symbol: str, timeframe: str, l
     # Angel One already has, never fabricated; every OTHER caller of
     # get_intraday_ohlc (the scanner, Expiry Level 1/5) omits this and
     # keeps seeing confirmed-only candles, unaffected.
+    if timeframe in ("1D", "1W", "1M"):
+        daily = await _daily_bars(angelone, match)
+        if timeframe == "1D":
+            if daily.empty:
+                return daily
+            return daily[daily.index >= daily.index[-1] - pd.Timedelta(days=days)]
+        if daily.empty:
+            return daily
+        rule = _AGGREGATE_FROM[timeframe][1]
+        return resample_ohlcv(daily, rule, include_partial=True).dropna(subset=["open", "high", "low", "close"])
+
     if timeframe in _NATIVE_INTERVAL:
         return await angelone.get_intraday_ohlc(
             match.exch_seg, match.token, _NATIVE_INTERVAL[timeframe], days,

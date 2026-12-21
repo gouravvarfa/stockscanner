@@ -159,3 +159,82 @@ async def test_include_partial_keeps_todays_still_forming_daily_bar(monkeypatch)
 
     assert len(with_today) == len(confirmed_only) + 1
     assert float(with_today["close"].iloc[-1]) == 5.5
+
+
+async def test_persistent_rate_limit_relogs_in_at_most_once_per_gap(monkeypatch):
+    # 2026-12-21: live, every request still 403 after its pause re-logged in - about one login a minute
+    login_calls = {"count": 0}
+
+    async def fake_login(*a, **kw):
+        login_calls["count"] += 1
+        return _session(f"login-{login_calls['count']}")
+
+    async def always_403(session, **kw):
+        raise AngelOneApiError("Angel One returned a non-JSON response (HTTP 403).", "data", retryable=True)
+
+    monkeypatch.setattr(angelone_provider_module, "login", fake_login)
+    monkeypatch.setattr(angelone_provider_module, "get_candle_data", always_403)
+    monkeypatch.setattr(angelone_provider_module, "RATE_LIMIT_PAUSE_S", 0)
+
+    provider = AngelOneProvider()
+    for _ in range(4):
+        with pytest.raises(AngelOneApiError):
+            await provider.get_intraday_ohlc("NSE", "3045", "ONE_DAY", days_back=5)
+    assert login_calls["count"] == 2  # the first login + one re-login, not one per request
+
+
+async def test_background_call_waits_while_a_chart_call_is_in_flight(monkeypatch):
+    import asyncio
+
+    from backend.providers.angelone_provider import priority_requests
+
+    order: list[str] = []
+    chart_started = asyncio.Event()
+    release_chart = asyncio.Event()
+
+    async def fake_login(*a, **kw):
+        return _session("s")
+
+    async def fake_get_candle_data(session, **kw):
+        tag = kw["symbol_token"]
+        order.append(f"start {tag}")
+        if tag == "CHART":
+            chart_started.set()
+            await release_chart.wait()
+        order.append(f"end {tag}")
+        return [_SAMPLE_ROW]
+
+    monkeypatch.setattr(angelone_provider_module, "login", fake_login)
+    monkeypatch.setattr(angelone_provider_module, "get_candle_data", fake_get_candle_data)
+    provider = AngelOneProvider()
+
+    async def chart():
+        with priority_requests():
+            await provider.get_intraday_ohlc("NSE", "CHART", "ONE_DAY", days_back=5)
+
+    chart_task = asyncio.create_task(chart())
+    await chart_started.wait()
+    job_task = asyncio.create_task(provider.get_intraday_ohlc("NSE", "JOB", "ONE_DAY", days_back=5))
+    await asyncio.sleep(0.05)
+    assert "start JOB" not in order  # held back while the chart call runs
+    release_chart.set()
+    await asyncio.gather(chart_task, job_task)
+    assert order == ["start CHART", "end CHART", "start JOB", "end JOB"]
+
+
+async def test_background_wait_is_capped(monkeypatch):
+    import asyncio
+
+    async def fake_login(*a, **kw):
+        return _session("s")
+
+    async def fake_get_candle_data(session, **kw):
+        return [_SAMPLE_ROW]
+
+    monkeypatch.setattr(angelone_provider_module, "login", fake_login)
+    monkeypatch.setattr(angelone_provider_module, "get_candle_data", fake_get_candle_data)
+    monkeypatch.setattr(angelone_provider_module, "PRIORITY_WAIT_MAX_S", 0.05)
+    provider = AngelOneProvider()
+    provider._priority_idle.clear()  # a chart call that never finishes
+    df = await asyncio.wait_for(provider.get_intraday_ohlc("NSE", "JOB", "ONE_DAY", days_back=5), 2)
+    assert not df.empty
