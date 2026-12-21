@@ -25,7 +25,7 @@ export const RELEASES: Release[] = [
     title: "Heatmap stays where the market closed",
     subtitle: "No more updating on its own - live in market hours, then it holds the close.",
     theme: "forest",
-    art: "grid",
+    art: "chart",
     features: [
       { tag: "Improved", icon: "grid", title: "Holds the close", text: "After 3:30 the Heatmap keeps the last live colours - even after a reload - until the evening end-of-day file brings the official close.", to: "/heatmap" },
       { tag: "Improved", icon: "spark", title: "No automatic re-runs", text: "Sectors update from the evening end-of-day file only; Refresh still runs it whenever you want.", to: "/heatmap" },

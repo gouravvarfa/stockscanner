@@ -349,7 +349,7 @@ function MinorSection() {
               {rows.map((x) => (
                 <tr key={x.symbol} className="wk-click" title="Open daily, hourly and 15-minute charts side by side"
                   onClick={() => openChart(x.symbol, {
-                    strategy: tab, daily_rsi: x.r.d, weekly_rsi: null, monthly_rsi: null, signal_date: null, timeframe: "15m", multi: ["1D", "1H", "15m"],
+                    strategy: tab, daily_rsi: x.r.d, weekly_rsi: null, monthly_rsi: null, signal_date: null, timeframe: "15m", multi: ["15m", "1H", "1D"],
                     divergence_timeframe: "15 min", explanation: `${tab}: RSI D ${r1(x.r.d)} · 1H ${r1(x.r.h)} · 15m ${r1(x.r.m15)} (live).`,
                   })}>
                   <td>

@@ -72,7 +72,7 @@ export async function fetchCandles(
   }
   if (isEodOnly(symbol)) return []; // a Market Weather index: only its end-of-day file, never the API
   const bars = await askApi();
-  cache.set(key, { bars, fetchedAt: Date.now() });
+  if (bars.length) cache.set(key, { bars, fetchedAt: Date.now() }); // an empty answer is never kept: the next open asks again
   return bars;
 }
 

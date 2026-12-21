@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { fetchCandles, fetchTodayFill } from "./chartDatafeed";
-import { OHLCReadout } from "./OHLCReadout";
+import { clearChartCache, fetchCandles, fetchTodayFill } from "./chartDatafeed";
+import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { EOD_TIMEFRAMES, TIMEFRAMES, isEodOnly, type ChartDataStatus, type IndicatorSettings, type Timeframe } from "./chartTypes";
 import { useTradingViewChart } from "./useTradingViewChart";
@@ -10,7 +10,7 @@ import { useTradingViewChart } from "./useTradingViewChart";
  * Daily, weekly and monthly side by side over the whole page (2026-12-20, owner: "jab chart open kare tab ki daily
  * weekly monthly parallely ek me dikhe esa option jo ki poore page par cover ho", with a three-pane 1D / 1W / 1M
  * reference). Each pane is its own chart with the RSI pane (60 / 40 lines) and the indicators chosen in the main chart;
- * volume is left out to give the price room. Same data as the main chart (end-of-day files, then the API).
+ * volume in its own pane under the price. Same data as the main chart (end-of-day files, then the API).
  */
 
 // the three panes open on daily / weekly / monthly; each can be switched to any timeframe (owner: "15 minute hai hourly
@@ -27,16 +27,23 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
   const options = isEodOnly(symbol) ? EOD_TIMEFRAMES : TIMEFRAMES;
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ChartDataStatus>("loading");
+  // candles come from Angel One through the server and now and then fail or come back empty: the pane tries again by
+  // itself (3 s, 6 s, 12 s ... at most 30 s apart) until it loads (owner, 2026-12-21: "auto wah khud ho nhi khula toh")
+  const [attempt, setAttempt] = useState(0);
   const { crosshair, setData, showLast, fitContent, zoom, rsiLatest, paneTops } = useTradingViewChart(containerRef, { indicators, chartType: "candles", timeframe: tf });
 
   useEffect(() => {
     const controller = new AbortController();
     let alive = true;
     setStatus("loading");
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const retryLater = () => {
+      retryTimer = setTimeout(() => { if (alive) { clearChartCache(symbol); setAttempt((a) => a + 1); } }, Math.min(30_000, 3000 * 2 ** attempt));
+    };
     fetchCandles(symbol, tf, controller.signal)
       .then((bars) => {
         if (!alive) return;
-        if (!bars.length) { setStatus("empty"); return; }
+        if (!bars.length) { setStatus("empty"); if (!isEodOnly(symbol)) retryLater(); return; }
         setData(bars);
         showLast(VISIBLE[tf] ?? bars.length);
         setStatus("ready");
@@ -44,10 +51,10 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
           .then((filled) => { if (alive && filled) setData(filled, { fit: false }); })
           .catch(() => undefined);
       })
-      .catch(() => { if (alive && !controller.signal.aborted) setStatus("error"); });
-    return () => { alive = false; controller.abort(); };
+      .catch(() => { if (alive && !controller.signal.aborted) { setStatus("error"); retryLater(); } });
+    return () => { alive = false; clearTimeout(retryTimer); controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, tf]);
+  }, [symbol, tf, attempt]);
 
   const rsi = crosshair?.rsi ?? rsiLatest;
   return (
@@ -58,8 +65,13 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
             {options.map((o) => <option key={o} value={o}>{TF_NAME[o]}</option>)}
           </select>
         </span>
-        <OHLCReadout readout={crosshair} showVolume={false} />
+        <OHLCReadout readout={crosshair} showVolume={!indicators.volume} />
       </div>
+      {indicators.volume && paneTops.volume !== null && (
+        <div className="chart-pane-legend" style={{ top: paneTops.volume + 4 }}>
+          Vol <strong>{fmtVolume(crosshair?.volume ?? null)}</strong>
+        </div>
+      )}
       {indicators.rsi && paneTops.rsi !== null && (
         <div className="chart-pane-legend" style={{ top: paneTops.rsi + 4 }}>
           RSI {indicators.rsiPeriod} <strong className="rsi-value">{rsi == null ? "—" : rsi.toFixed(1)}</strong>
@@ -76,7 +88,7 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
       <div ref={containerRef} className="chart-canvas-el" />
       {status !== "ready" && (
         <div className="chart-status-overlay">
-          <p>{status === "loading" ? `Loading ${label.toLowerCase()}…` : status === "empty" ? `No ${label.toLowerCase()} data.` : "Could not load this chart."}</p>
+          <p>{status === "loading" ? `Loading ${label.toLowerCase()}…` : status === "empty" ? `No ${label.toLowerCase()} data yet - trying again…` : "Could not load - trying again…"}</p>
         </div>
       )}
     </div>
@@ -92,8 +104,11 @@ export function MultiTimeframeView({ symbol, title, indicators, onIndicators, on
 }) {
   const tfs = timeframes?.length ? timeframes : DEFAULT_TFS;
   // the main chart's indicators (RSI length / 60-40 lines, Bollinger), changed here for all three panes and kept
-  // for the single chart too; volume stays off to give the price room
-  const ind: IndicatorSettings = { ...indicators, volume: false };
+  // for the single chart too
+  // volume in its own pane under the price (owner, 2026-12-21: "chart me niche proper volume bhi show ho"), on by default
+  // here; switched off from Indicators for these three panes only
+  const [vol, setVol] = useState(true);
+  const ind: IndicatorSettings = { ...indicators, volume: vol };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onBack(); };
     window.addEventListener("keydown", onKey);
@@ -108,7 +123,7 @@ export function MultiTimeframeView({ symbol, title, indicators, onIndicators, on
         <strong>{title}</strong>
         <span className="mtf-sub">{note ?? "Three timeframes · pick each one from its menu · scroll to zoom, drag to move"}</span>
         <div className="mtf-actions">
-          <IndicatorsMenu value={ind} onChange={(next) => onIndicators({ ...next, volume: indicators.volume })} />
+          <IndicatorsMenu value={ind} onChange={(next) => { setVol(next.volume); onIndicators({ ...next, volume: indicators.volume }); }} />
           <button type="button" className="chart-toolbar-btn" onClick={onBack}>Single chart</button>
           <button type="button" className="icon-button" aria-label="Close chart" onClick={onClose}>✕</button>
         </div>
