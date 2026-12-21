@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { PageHero } from "../components/PageHero";
 import { delta, impliedVol, maxPain, payoff, pcr, yearsToExpiry, type Leg as PayLeg } from "../services/optionMath";
-import { optionSimApi, type Chain, type ChainRow, type Underlyings } from "../services/optionSimApi";
+import { optionSimApi, type Chain, type ChainRow, type SahiLeg, type SahiSnap, type Underlyings } from "../services/optionSimApi";
 import {
   CHARGE_PER_ORDER, DEFAULT_CAPITAL, fill, marginOf, newAccount, onPrices, orderNeeds, setLevels, settleExpired, summary,
   type Account, type Contract, type Side, type Trade,
@@ -56,6 +56,9 @@ export function OptionSimulatorPage() {
   const [chain, setChain] = useState<Chain | null>(null);
   const [chainErr, setChainErr] = useState<string | null>(null);
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
+  // SAHI's whole chain for the option chain only (owner, 2026-12-21: "poora sahi ka add karo ... bus option chain ke liya"):
+  // OI, previous OI, IV and Greeks of every strike, every 3 s
+  const [sahi, setSahi] = useState<{ key: string; spot: number | null; rows: SahiSnap["rows"] }>({ key: "", spot: null, rows: {} });
   const [status, setStatus] = useState<Status>("loading");
   const [win, setWin] = useState<{ from: number; to: number } | null>(null);
   const [center, setCenter] = useState<number | null>(null);
@@ -97,6 +100,13 @@ export function OptionSimulatorPage() {
           }
         } catch { /* ignore a bad message */ }
       });
+      source.addEventListener("sahi", (ev) => {
+        try {
+          const snap = JSON.parse((ev as MessageEvent).data) as SahiSnap;
+          const key = `${chain.name}:${chain.expiry}`;
+          setSahi((cur) => ({ key, spot: snap.spot ?? (cur.key === key ? cur.spot : null), rows: cur.key === key ? { ...cur.rows, ...snap.rows } : snap.rows }));
+        } catch { /* skip */ }
+      });
       source.addEventListener("quotes", (ev) => {
         try {
           const { q } = JSON.parse((ev as MessageEvent).data) as { q: Record<string, Quote> };
@@ -114,7 +124,8 @@ export function OptionSimulatorPage() {
     return () => { stopped = true; clearTimeout(retry); source.close(); };
   }, [chain, expiry, center, heldKey]);
 
-  const spot = quotes[name]?.[0] ?? null;
+  const sahiNow = chain && sahi.key === `${chain.name}:${chain.expiry}` ? sahi : null;
+  const spot = quotes[name]?.[0] ?? sahiNow?.spot ?? null;
   const spotPrev = quotes[name]?.[1] ?? null;
   const step = chain && chain.strikes.length > 1 ? chain.strikes[1].strike - chain.strikes[0].strike : 0;
   // re-centre the streamed strikes when the price walks near the edge of the window
@@ -124,7 +135,19 @@ export function OptionSimulatorPage() {
   }, [spot, win, step]);
 
   // live prices: mark positions, run stop losses and targets
-  const ltps = useMemo(() => Object.fromEntries(Object.entries(quotes).map(([k, v]) => [k, v[0]])), [quotes]);
+  const ltps = useMemo(() => {
+    const out: Record<string, number> = {};
+    if (chain && sahiNow) {  // contracts the Angel feed does not carry take SAHI's price
+      for (const r of chain.strikes) {
+        const legs = sahiNow.rows[String(r.strike)];
+        if (!legs) continue;
+        if (r.CE && legs[0]?.[0] != null) out[r.CE] = legs[0][0];
+        if (r.PE && legs[1]?.[0] != null) out[r.PE] = legs[1][0];
+      }
+    }
+    for (const [k, v] of Object.entries(quotes)) out[k] = v[0];
+    return out;
+  }, [quotes, chain, sahiNow]);
   const accRef = useRef(acc);
   useEffect(() => { accRef.current = acc; }, [acc]);
   useEffect(() => {
@@ -143,7 +166,14 @@ export function OptionSimulatorPage() {
   const sum = summary(acc, spots);
 
   // the whole chain (owner, 2026-12-21: "sari chain dikhni chahiye"), scrolled to the at-the-money strike
-  const rows: ChainRow[] = chain?.strikes ?? [];
+  // plus the strikes only SAHI lists (owner: "usme bhot sari strike price milti hai"), shown with SAHI's prices
+  const rows: ChainRow[] = useMemo(() => {
+    const base = chain?.strikes ?? [];
+    if (!sahiNow) return base;
+    const have = new Set(base.map((r) => r.strike));
+    const more = Object.keys(sahiNow.rows).map(Number).filter((k) => Number.isFinite(k) && !have.has(k)).map((strike) => ({ strike }));
+    return more.length ? [...base, ...more].sort((a, b) => a.strike - b.strike) : base;
+  }, [chain, sahiNow]);
   const atm = spot != null && rows.length ? rows.reduce((b, r) => (Math.abs(r.strike - spot) < Math.abs(b.strike - spot) ? r : b), rows[0]).strike : null;
 
   const chainBox = useRef<HTMLDivElement>(null);
@@ -253,11 +283,11 @@ export function OptionSimulatorPage() {
 
       <div className="os-main">
         <ChainTable rows={rows} quotes={quotes} spot={spot} atm={atm} expiry={chain?.expiry ?? null} name={name}
-          boxRef={chainBox} held={acc.positions} trading={trading} contractOf={contractOf} onPick={(c, side) => setTicket({ c, side })}
+          sahi={sahiNow?.rows ?? null} boxRef={chainBox} held={acc.positions} trading={trading} contractOf={contractOf} onPick={(c, side) => setTicket({ c, side })}
           empty={chainErr ? "—" : "Loading the option chain…"} />
       </div>
       {ticket && <aside className="card os-ticket os-ticket-float">
-          <OrderTicket key={`${ticket.c.symbol}-${ticket.side}`} t={ticket} acc={acc} ltp={quotes[ticket.c.symbol]?.[0] ?? acc.positions[ticket.c.symbol]?.ltp ?? null}
+          <OrderTicket key={`${ticket.c.symbol}-${ticket.side}`} t={ticket} acc={acc} ltp={ltps[ticket.c.symbol] ?? acc.positions[ticket.c.symbol]?.ltp ?? null}
                 spot={spot} trading={trading} onSide={(side) => setTicket({ ...ticket, side })} onClose={() => setTicket(null)}
                 onPlace={(qty, price, sl, target) => { setAcc((a) => fill(a, ticket.c, ticket.side, qty, price, istNow(), "Order", { sl, target })); setTicket(null); }} />
         </aside>}
@@ -408,7 +438,19 @@ const compact = (v: number | null | undefined) => {
 
 type Leg = { sym?: string; ltp: number | null; chg: number | null; vol: number | null; oi: number | null; oiChg: number | null; oiPct: number | null; iv: number | null; delta: number | null };
 
-function legOf(sym: string | undefined, q: Quote | undefined, kind: "CE" | "PE", strike: number, spot: number | null, t: number): Leg {
+/** One side of a strike: the Angel tick for the price when it has one (the fastest), SAHI's chain for OI change (from
+ *  the previous day's OI), IV and delta, and for everything when Angel has no tick for the contract. */
+function legOf(sym: string | undefined, q: Quote | undefined, kind: "CE" | "PE", strike: number, spot: number | null, t: number, s?: SahiLeg | null): Leg {
+  if (s && s[0] != null) {
+    const ltp = q?.[0] ?? s[0];
+    const prev = q?.[1] ?? s[1];
+    const oi = s[3] ?? q?.[3] ?? null;
+    const oiChg = s[3] != null && s[4] != null ? s[3] - s[4] : null;
+    const iv = s[5] ?? (spot != null ? impliedVol(kind, ltp, spot, strike, t) : null);
+    return { sym, ltp, chg: prev ? (ltp / prev - 1) * 100 : null, vol: q?.[2] ?? s[2], oi, oiChg,
+      oiPct: oiChg != null && s[4] ? (oiChg / s[4]) * 100 : null, iv,
+      delta: s[6] ?? (spot != null && iv != null ? delta(kind, spot, strike, t, iv) : null) };
+  }
   if (!q) return { sym, ltp: null, chg: null, vol: null, oi: null, oiChg: null, oiPct: null, iv: null, delta: null };
   const [ltp, prev, vol, oi, oiPct] = q;
   const oiChg = oi != null && oiPct != null && oiPct > -100 ? oi - oi / (1 + oiPct / 100) : null;
@@ -420,15 +462,19 @@ function legOf(sym: string | undefined, q: Quote | undefined, kind: "CE" | "PE",
 /** The option chain, laid out like a broker's (owner, 2026-12-21: "sahi wala proper option chain deta hai ... ui sahi
  *  karo"): OI with a bar, OI change, volume, IV and LTP each side of the strike; a line marks the underlying's price;
  *  Buy / Sell appear on the row under the pointer; PCR, max pain and ATM IV on top. */
-function ChainTable({ rows, quotes, spot, atm, expiry, name, boxRef, held, trading, contractOf, onPick, empty }: {
-  rows: ChainRow[]; quotes: Record<string, Quote>; spot: number | null; atm: number | null; expiry: string | null; name: string;
+function ChainTable({ rows, quotes, sahi, spot, atm, expiry, name, boxRef, held, trading, contractOf, onPick, empty }: {
+  rows: ChainRow[]; quotes: Record<string, Quote>; sahi: SahiSnap["rows"] | null; spot: number | null; atm: number | null; expiry: string | null; name: string;
   boxRef: RefObject<HTMLDivElement | null>; held: Account["positions"]; trading: boolean;
   contractOf: (r: ChainRow, kind: "CE" | "PE") => Contract | null; onPick: (c: Contract, side: Side) => void; empty: string;
 }) {
   const t = expiry ? yearsToExpiry(expiry) : 0;
-  const legs = rows.map((r) => ({
-    r, ce: legOf(r.CE, r.CE ? quotes[r.CE] : undefined, "CE", r.strike, spot, t), pe: legOf(r.PE, r.PE ? quotes[r.PE] : undefined, "PE", r.strike, spot, t),
-  }));
+  const legs = rows.map((r) => {
+    const s = sahi?.[String(r.strike)];
+    return {
+      r, ce: legOf(r.CE, r.CE ? quotes[r.CE] : undefined, "CE", r.strike, spot, t, s?.[0]),
+      pe: legOf(r.PE, r.PE ? quotes[r.PE] : undefined, "PE", r.strike, spot, t, s?.[1]),
+    };
+  });
   const maxOi = Math.max(1, ...legs.flatMap((l) => [l.ce.oi ?? 0, l.pe.oi ?? 0]));
   const oiRows = legs.map((l) => ({ strike: l.r.strike, ceOi: l.ce.oi, peOi: l.pe.oi }));
   const ratio = pcr(oiRows);
@@ -505,7 +551,7 @@ function ChainTable({ rows, quotes, spot, atm, expiry, name, boxRef, held, tradi
           </tbody>
         </table>
       </div>
-      <p className="oc-foot muted small">OI and volume live from the exchange feed · IV worked out from the live price (Black-Scholes, 6.5% rate) · tap a row's B or S to trade</p>
+      <p className="oc-foot muted small">{sahi ? "Prices live from Angel One · OI, OI change, IV and delta from SAHI, every 3 seconds" : "OI and volume live from the exchange feed · IV worked out from the live price (Black-Scholes, 6.5% rate)"} · tap a row's B or S to trade</p>
     </section>
   );
 }

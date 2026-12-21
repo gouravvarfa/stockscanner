@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query
 from starlette.responses import StreamingResponse
 
 from backend.providers.angelone_scrip_master import ScripMatch
-from backend.services import option_chain
+from backend.services import option_chain, sahi_client
 from backend.services.provider_factory import get_angelone_provider, get_live_market_data_service
 
 router = APIRouter(prefix="/api/options", tags=["options"])
@@ -20,6 +20,31 @@ STREAM_EVERY = 1.0
 MAX_WIDTH = 70  # the whole chain (owner, 2026-12-21: "sari chain dikhni chahiye"): up to 141 strikes, 282 contracts
 MAX_EXTRA = 40
 SPOT_WAIT_S = 4.0
+SAHI_EVERY = 3.0  # SAHI's whole chain (OI, previous OI, IV, Greeks, every strike); its limit is 2 calls/s per user
+
+
+@router.get("/sahi")
+async def sahi_status() -> dict:
+    return {"configured": sahi_client.configured(), "error": sahi_client.client.last_error}
+
+
+async def _sahi_rows(name: str, expiry: str, sent: dict) -> dict | None:
+    """SAHI's chain as {"spot", "rows": {strike: [CE leg, PE leg]}} with only the strikes that changed since `sent`;
+    None when SAHI is not set up or not answering (the Angel prices still flow)."""
+    if not sahi_client.configured():
+        return None
+    try:
+        data = await sahi_client.client.chain(name, expiry)
+    except Exception:  # noqa: BLE001  (SAHI down / rate limited: try again next round)
+        return None
+    rows = {}
+    for k, legs in data["strikes"].items():
+        row = [legs.get("CE"), legs.get("PE")]
+        key = f"{k:g}"
+        if sent.get(key) != row:
+            sent[key] = row
+            rows[key] = row
+    return {"spot": data.get("spot"), "rows": rows}
 
 
 @router.get("/underlyings")
@@ -57,16 +82,21 @@ async def stream(
 
     async def event_generator():
         state = market_hours.market_state()
-        if state != "MARKET_OPEN":
-            yield msg("status", {"market": state})
-            return
         index = await option_chain.get_index()
         data = index.chain(name, expiry)
         if data is None:
             yield msg("status", {"market": state, "error": f"No options for {name}"})
             return
+        sahi_sent: dict = {}
+        if state != "MARKET_OPEN":  # closed: SAHI's last prices, OI and IV once, so the chain is not empty
+            snap = await _sahi_rows(name, data["expiry"], sahi_sent)
+            if snap:
+                yield msg("sahi", snap)
+            yield msg("status", {"market": state})
+            return
         spot = await _spot_match(name, data["index"])
         held: list[str] = []
+        sahi_task: asyncio.Task | None = None
         try:
             if spot is not None:
                 await service.acquire_many([name], {name: spot})
@@ -91,7 +121,18 @@ async def stream(
             yield msg("status", {"market": state, "spot": spot is not None, "from": rows[0]["strike"] if rows else None,
                                  "to": rows[-1]["strike"] if rows else None, "contracts": len(contracts)})
             sent: dict[str, list] = {}
+            sahi_task = asyncio.ensure_future(_sahi_rows(name, data["expiry"], sahi_sent))
+            sahi_next = 0.0
+            loop = asyncio.get_running_loop()
             while True:
+                if sahi_task is not None and sahi_task.done():
+                    snap = sahi_task.result()
+                    sahi_task = None
+                    sahi_next = loop.time() + SAHI_EVERY
+                    if snap and (snap["rows"] or snap["spot"] is not None):
+                        yield msg("sahi", snap)
+                elif sahi_task is None and loop.time() >= sahi_next:
+                    sahi_task = asyncio.ensure_future(_sahi_rows(name, data["expiry"], sahi_sent))
                 changed = {}
                 details = service.details(held)
                 for sym, (ltp, prev) in service.quotes(held).items():
@@ -107,6 +148,8 @@ async def stream(
                     return
                 await asyncio.sleep(STREAM_EVERY)
         finally:
+            if sahi_task is not None:
+                sahi_task.cancel()
             if held:
                 await service.release_many(held)
 

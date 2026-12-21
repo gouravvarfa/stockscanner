@@ -3955,3 +3955,29 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .os-legend b { font-weight: 600; }
 .os-key { display: inline-block; width: 16px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--text-primary); }
 .os-key-today { border-top: 2px dashed #2563eb; }
+
+/* Option Simulator, full screen and a compact chain (2026-12-21: "ui poora open hona chahiye ... chain thodi choti karo ...
+   proper proffesional karo"): the page uses the whole width; the chain is a dense, fixed-height terminal-style grid
+   that scrolls inside, so the payoff and positions stay in view under it */
+.app-content:has(.os-page) { max-width: none; }
+.os-page .os-chain-scroll { max-height: min(46vh, 520px); }
+.os-page .oc { font-size: 12px; }
+.os-page .oc td { padding: 3px 8px; line-height: 1.25; }
+.os-page .oc th { padding: 5px 8px; font-size: 10.5px; }
+.os-page .oc thead tr:nth-child(2) th { top: 21px; }
+.os-page .oc .oc-head-sides th { padding: 4px 8px 0; font-size: 10.5px; }
+.os-page .oc .oc-strike { min-width: 70px; font-size: 12px; }
+.os-page .oc-oi { min-width: 72px; }
+.os-page .oc-bar { top: 3px; bottom: 3px; }
+.os-page .oc-price { font-weight: 600; }
+.os-page .oc-chg, .os-page .oc-delta { font-size: 10px; }
+.os-page .oc-delta { display: inline; margin-left: 6px; }
+.os-page .oc-stats > div { padding: 7px 12px; }
+.os-page .oc-stats b { font-size: 13.5px; }
+.os-page .oc-foot { margin: 0; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 11px; }
+.os-page .oc tbody tr:nth-child(even) td:not(.oc-strike):not(.oc-itm) { background: color-mix(in srgb, var(--bg-soft) 45%, transparent); }
+.os-page .oc-chg { display: inline; margin-left: 6px; }
+@media (max-width: 1300px) {
+  .os-page .oc thead tr:nth-child(2) th:nth-child(3), .os-page .oc tbody tr:not(.oc-spot) td:nth-child(3),
+  .os-page .oc thead tr:nth-child(2) th:nth-child(9), .os-page .oc tbody tr:not(.oc-spot) td:nth-child(9) { display: none; }
+}

@@ -2,6 +2,9 @@ const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 
 export type ChainRow = { strike: number; CE?: string; PE?: string };
 export type Chain = { name: string; expiry: string; expiries: string[]; lot: number; index: boolean; strikes: ChainRow[] };
+/** SAHI's leg (rupees): [ltp, prev close, volume, OI, previous OI, IV (fraction), delta, gamma, theta, vega] */
+export type SahiLeg = [number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null];
+export type SahiSnap = { spot: number | null; rows: Record<string, [SahiLeg | null, SahiLeg | null]> };
 export type Underlyings = { indices: string[]; stocks: string[] };
 
 async function get<T>(path: string): Promise<T> {
