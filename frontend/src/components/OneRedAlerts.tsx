@@ -52,6 +52,7 @@ function chime() {
   }
 }
 
+const MAX_CARDS = 3;
 const rsi = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
 /** D · W · M for the RSI strategies, D · 1H · 15m for Minor GFS */
 const rsiLine = (a: StrategyAlert) => (a.m15 !== undefined ? `D ${rsi(a.d)} · 1H ${rsi(a.h)} · 15m ${rsi(a.m15)}` : `D ${rsi(a.d)} · W ${rsi(a.w)} · M ${rsi(a.m)}`);
@@ -123,9 +124,21 @@ export function OneRedAlerts() {
   useEffect(() => () => { for (const t of timers.current.values()) clearTimeout(t); }, []);
 
   if (!alerts.length && !strat.alerts.length) return null;
+  // at most MAX_CARDS cards at a time (one on a phone, by CSS) so a burst of alerts never covers the screen; the rest
+  // wait their turn, and "Clear all" closes them together
+  const total = alerts.length + strat.alerts.length;
+  const shownS = strat.alerts.slice(0, MAX_CARDS);
+  const shownR = alerts.slice(0, Math.max(0, MAX_CARDS - shownS.length));
+  const clearAll = () => { strat.alerts.forEach((a) => sDismiss(a.key)); alerts.forEach((a) => dismiss(a.key)); };
   return (
     <div className="ora-stack" role="region" aria-label="Live alerts" aria-live="polite">
-      {strat.alerts.map((a) => (
+      {total > 1 && (
+        <div className="ora-more">
+          <span><b>{total}</b> new alerts</span>
+          <button type="button" onClick={clearAll}>Clear all</button>
+        </div>
+      )}
+      {shownS.map((a) => (
         <div key={`s:${a.key}`} className="ora-card ora-card-strategy">
           <div className="ora-head">
             <span className="ora-dot" aria-hidden="true" />
@@ -157,7 +170,7 @@ export function OneRedAlerts() {
           </div>
         </div>
       ))}
-      {alerts.map((a) => (
+      {shownR.map((a) => (
         <div key={a.key} className="ora-card">
           <div className="ora-head">
             <span className="ora-dot" aria-hidden="true" />

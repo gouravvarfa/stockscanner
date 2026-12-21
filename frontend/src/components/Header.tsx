@@ -127,7 +127,7 @@ export function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
           style={{ cursor: "pointer", border: "none", background: "transparent", font: "inherit", color: "inherit" }}
         >
           <span className={connOk ? "dot" : "dot closed"} style={connOk ? undefined : { background: connBusy ? "#f59e0b" : "#ef4444" }} />
-          <span>{connOk ? "Connected" : connBusy ? (conn.phase === "waking" ? "Server waking…" : "Connecting…") : "Disconnected"}</span>
+          <span className="conn-text">{connOk ? "Connected" : connBusy ? (conn.phase === "waking" ? "Server waking…" : "Connecting…") : "Disconnected"}</span>
         </button>
         <div className="market-status">
           <span className={open ? "dot" : "dot closed"} />

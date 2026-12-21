@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
 import { delta, impliedVol, maxPain, payoff, pcr, yearsToExpiry, type Leg as PayLeg } from "../services/optionMath";
 import { optionSimApi, type Chain, type ChainRow, type SahiLeg, type SahiSnap, type Underlyings } from "../services/optionSimApi";
 import {
@@ -56,8 +55,11 @@ export function OptionSimulatorPage() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [notes, setNotes] = useState<Trade[]>([]);
   const [stockQuery, setStockQuery] = useState("");
-  const navigate = useNavigate();
-  const exit = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
+  // leaving the full screen stays on this page (owner, 2026-12-21: "bahar ayenge toh ... ussi page par rahe or bole
+  // enter into"): a landing card with the account and an Enter button. The stream keeps running here, so stop losses
+  // and targets still work.
+  const [full, setFull] = useState(true);
+  const exit = () => setFull(false);
 
   useEffect(() => { optionSimApi.underlyings().then(setUnders).catch(() => setUnders({ indices: ["NIFTY", "BANKNIFTY"], stocks: [] })); }, []);
   useEffect(() => {
@@ -208,10 +210,42 @@ export function OptionSimulatorPage() {
   // karle ... jaise apna multi time frame karta hai"; "ui ko thoda proffesional karo"): the chain in a narrow panel on the
   // left, the account, payoff, positions and orders on the right; each side scrolls on its own
   // portalled to <body>: the page-in animation's transform would otherwise trap position: fixed inside the content area
+  if (!full) {
+    const open = Object.values(acc.positions);
+    return (
+      <div className="page os-landing">
+        <section className="card os-land-card">
+          <div className="os-land-head">
+            <span className="os-land-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 17c4 0 5-10 9-10s5 10 9 10" /><path d="M12 4v16" strokeDasharray="2 3" /></svg>
+            </span>
+            <div>
+              <h1>Option Simulator</h1>
+              <p>Buy and write NIFTY, BANKNIFTY and stock options at live prices with practice money — full option chain, payoff chart, stop loss and target.</p>
+            </div>
+            <span className={`os-live os-live-${status}`}><span className="or-live-dot" aria-hidden="true" />{liveText}</span>
+          </div>
+          <div className="os-land-stats">
+            <div><span>Available</span><b>{rs(sum.available)}</b></div>
+            <div><span>Margin used</span><b>{rs(sum.used)}</b></div>
+            <div><span>Open positions</span><b>{open.length}</b></div>
+            <div><span>Open P&amp;L</span><b className={tone(sum.unrealised)}>{rs(sum.unrealised)}</b></div>
+            <div><span>Total P&amp;L</span><b className={tone(sum.total)}>{rs(sum.total)}</b></div>
+          </div>
+          {open.length > 0 && <p className="os-land-note">Your stop losses and targets keep running while this page is open.</p>}
+          <div className="os-land-actions">
+            <button type="button" className="primary-button os-enter" onClick={() => setFull(true)}>Enter Option Simulator</button>
+            <span className="muted small">Opens full screen · ← at the top left brings you back here</span>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return createPortal(
     <div className="os-page os-term" role="region" aria-label="Option Simulator">
       <header className="os-top">
-        <button type="button" className="os-exit" onClick={exit} aria-label="Leave the simulator" title="Back">←</button>
+        <button type="button" className="os-exit" onClick={exit} aria-label="Leave full screen" title="Leave full screen">←</button>
         <div className="os-brand"><b>Option Simulator</b><span>Paper trading · practice money</span></div>
         <div className="os-under">
           {(unders?.indices ?? ["NIFTY", "BANKNIFTY"]).map((n) => (
@@ -219,7 +253,7 @@ export function OptionSimulatorPage() {
           ))}
           {chain && !chain.index && <span className="os-chip on">{chain.name}</span>}
           <input
-            className="os-search" list="os-stocks" placeholder="Stock options…" value={stockQuery}
+            className="os-search" list="os-stocks" placeholder="Stocks…" value={stockQuery}
             onChange={(e) => {
               const v = e.target.value.toUpperCase();
               setStockQuery(v);
@@ -266,8 +300,8 @@ export function OptionSimulatorPage() {
             <div><span>Margin used</span><b>{rs(sum.used)}</b></div>
             <div><span>Realised</span><b className={tone(acc.realised)}>{rs(acc.realised)}</b></div>
             <div><span>Open P&amp;L</span><b className={tone(sum.unrealised)}>{rs(sum.unrealised)}</b></div>
-            <div><span>Total P&amp;L</span><b className={tone(sum.total)}>{rs(sum.total)}</b><em>after {rs(acc.charges)} charges</em></div>
-            <button type="button" className="secondary-button os-reset" onClick={reset}>Reset</button>
+            <div><span>Total P&amp;L <em>· {rs(acc.charges)} charges</em></span><b className={tone(sum.total)}>{rs(sum.total)}</b></div>
+            <button type="button" className="os-reset-mini" onClick={reset} title="Start again with fresh capital">Reset</button>
           </section>
           {notes.length > 0 && (
             <div className="os-notes">
@@ -545,7 +579,7 @@ function ChainTable({ rows, quotes, sahi, spot, atm, expiry, name, boxRef, held,
           </tbody>
         </table>
       </div>
-      <p className="oc-foot muted small">{sahi ? "Prices live from Angel One · OI, OI change, IV and delta from SAHI, every 3 seconds" : "OI and volume live from the exchange feed · IV worked out from the live price (Black-Scholes, 6.5% rate)"} · tap a row's B or S to trade</p>
+      <p className="oc-foot muted small">{sahi ? "Live prices · OI, IV and delta from SAHI" : "Live prices and OI · IV from the price (Black-Scholes)"} · hover a row for B / S</p>
     </section>
   );
 }

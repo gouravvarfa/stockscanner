@@ -20,7 +20,7 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-21.8",
+    id: "2026-12-21.9",
     date: "21 Dec 2026",
     title: "Option chain from SAHI",
     subtitle: "Every strike with exact OI change, IV and delta — on a full-screen, compact option chain.",
@@ -28,7 +28,8 @@ export const RELEASES: Release[] = [
     art: "chart",
     features: [
       { tag: "New", icon: "chart", title: "Every strike, exact OI change", text: "The chain now takes SAHI's data every 3 seconds: OI against yesterday's OI, IV and delta for every strike, including far strikes. Prices still move tick by tick.", to: "/option-simulator" },
-      { tag: "Improved", icon: "grid", title: "A full-screen trading screen", text: "The simulator now covers the whole screen, like the D · W · M chart: a compact chain on the left, and the account, payoff, positions and orders on the right. The ← button at the top left goes back.", to: "/option-simulator" },
+      { tag: "Improved", icon: "grid", title: "A full-screen trading screen", text: "The simulator covers the whole screen, like the D · W · M chart: a compact chain on the left; account, payoff, positions and orders on the right. ← leaves full screen and stays on the page, with an Enter button to go back in.", to: "/option-simulator" },
+      { tag: "Improved", icon: "spark", title: "Better on phones", text: "On a phone the chain shows OI and LTP each side, the order ticket opens along the bottom, and alerts come one at a time with a Clear all.", to: "/option-simulator" },
       { tag: "New", icon: "spark", title: "Chain after market hours", text: "When the market is closed the chain shows the last prices, OI and IV instead of staying empty.", to: "/option-simulator" },
       { tag: "Improved", icon: "bell", title: "New alert sound", text: "Popups now ring a soft two-note electric-piano ding.", to: "/" },
     ],
