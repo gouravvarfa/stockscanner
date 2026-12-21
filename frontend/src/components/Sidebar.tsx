@@ -62,6 +62,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/numerology", label: "Numerology", icon: StarIcon, tone: "#b45309" }, // 2026-12-16 owner: "angel projection ke niche rakho"
   { to: "/anniversary-dates", label: "Anniversary Dates", icon: HistoryIcon, tone: "#b45309" },
   { to: "/event-days", label: "Event Days", icon: HistoryIcon, tone: "#0369a1" },
+  { to: "/trading-panchang", label: "Trading Panchang", icon: StarIcon, tone: "#ea580c" },
   { to: "/astro-watch", label: "Astro Watch", icon: StarIcon, tone: "#d97706" },
 ];
 

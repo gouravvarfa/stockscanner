@@ -15,7 +15,7 @@ import { NAV_ITEMS } from "./components/Sidebar";
 const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
   "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/one-red": "b15", "/live-strategies": "dash", "/option-simulator": "b15", "/gann-time": "gann",
-  "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/usd-inr": "rotation", "/astro-watch": "astro", "/stocks": "scanner", "/history": "history",
+  "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/usd-inr": "rotation", "/astro-watch": "astro", "/trading-panchang": "astro", "/stocks": "scanner", "/history": "history",
   "/settings": "settings", "/numerology": "astro",
 };
 import { BottomNav } from "./components/BottomNav";
@@ -46,6 +46,7 @@ import { WeeklySectorsPage } from "./pages/WeeklySectorsPage";
 import { ValueBuyPage } from "./pages/ValueBuyPage";
 import { HeatmapPage } from "./pages/HeatmapPage";
 import { AstroWatchPage } from "./pages/AstroWatchPage";
+import { TradingPanchangPage } from "./pages/TradingPanchangPage";
 import { ScanHistoryPage } from "./pages/ScanHistoryPage";
 import { Settings } from "./pages/Settings";
 import { TopBottomBacktest } from "./pages/TopBottomBacktest";
@@ -140,6 +141,7 @@ export default function App() {
             <Route path="/value-buy" element={<ValueBuyPage />} />
             <Route path="/heatmap" element={<HeatmapPage />} />
             <Route path="/astro-watch" element={<AstroWatchPage />} />
+            <Route path="/trading-panchang" element={<TradingPanchangPage />} />
             <Route path="/numerology" element={<NumerologyPage />} />
             <Route path="/history" element={<ScanHistoryPage />} />
             <Route

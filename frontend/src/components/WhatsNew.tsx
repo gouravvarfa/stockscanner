@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.16",
+    date: "21 Dec 2026",
+    title: "Trading Panchang",
+    subtitle: "The day's sky, a market-day score and the hours to trade or avoid.",
+    theme: "forest",
+    art: "numerology",
+    features: [
+      { tag: "New", icon: "lotus", title: "Sky and score", text: "Where the Moon and planets are today, and a score out of 100 - personal once you add your birth Moon and nakshatra.", to: "/trading-panchang" },
+      { tag: "New", icon: "bell", title: "Key times", text: "Best window of the session, Rahu Kaal, Yamaganda, Gulika, Abhijit, sunrise and when the Moon changes nakshatra (Mumbai times).", to: "/trading-panchang" },
+      { tag: "New", icon: "chart", title: "Market hours", text: "9:15 to 3:30 cut into stretches, each with its score.", to: "/trading-panchang" },
+    ],
+  },
+  {
     id: "2026-12-21.15",
     date: "21 Dec 2026",
     title: "Stock cards and strategy logos",
