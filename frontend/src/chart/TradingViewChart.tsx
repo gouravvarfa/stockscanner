@@ -129,7 +129,10 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   // Daily + weekly + monthly side by side over the whole page (2026-12-20, owner: "sab me karna ... jab jab chart open
   // kare waha yah aaye", then "option hona chahiye na ki kholte hi open hojaye"): a button on every chart; a chart
   // always opens single
-  const [multi, setMulti] = useState(false);
+  // ... except where the signal asks for it (owner, 2026-12-21: Minor GFS / Minor Advanced GFS open "multi time frame
+  // me uske according" - daily, hourly and 15-minute, the three its rules read)
+  const [multi, setMulti] = useState(!!signalContext?.multi?.length);
+  useEffect(() => { setMulti(!!signalContext?.multi?.length); }, [symbol, signalContext]);
   const [indicators, setIndicators] = useState<IndicatorSettings>(loadIndicatorPrefs);
   const [status, setStatus] = useState<ChartDataStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -348,6 +351,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
           <div ref={containerRef} className="chart-canvas-el" />
           {multi && (
             <MultiTimeframeView symbol={symbol} title={signalContext?.title ?? symbol} indicators={indicators} onIndicators={setIndicators}
+              timeframes={signalContext?.multi} note={signalContext?.multi?.length ? signalContext.explanation : undefined}
               onBack={() => setMulti(false)} onClose={onClose} />
           )}
 

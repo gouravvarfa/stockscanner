@@ -93,6 +93,8 @@ export interface ChartSignalContext {
   indicators?: Partial<IndicatorSettings>;
   /** The timeframe to open on (e.g. One Red scanner: the candle the setup is on). */
   timeframe?: Timeframe;
+  /** Open straight in the side-by-side view on these timeframes (Minor GFS: daily, hourly, 15-minute). */
+  multi?: Timeframe[];
 }
 
 export interface ChartState {

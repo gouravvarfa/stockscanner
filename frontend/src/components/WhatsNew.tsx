@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21.10",
+    date: "21 Dec 2026",
+    title: "Minor GFS charts: D · 1H · 15m",
+    subtitle: "Minor GFS and Minor Advanced GFS now open on the three timeframes their rules read, side by side.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "chart", title: "Daily, hourly and 15-minute together", text: "Open chart on a Minor GFS or Minor Advanced GFS alert, or a row in its table, opens the full-page view with daily, 1-hour and 15-minute charts and the RSI under each. Single chart goes back to one chart.", to: "/?minor=Minor%20GFS#minor" },
+      { tag: "Improved", icon: "spark", title: "Option Simulator start page", text: "Leaving the full screen shows a start page: your account, NIFTY / BANKNIFTY / stock to jump straight into, and how it works.", to: "/option-simulator" },
+    ],
+  },
+  {
     id: "2026-12-21.9",
     date: "21 Dec 2026",
     title: "Option chain from SAHI",

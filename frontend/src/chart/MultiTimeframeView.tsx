@@ -83,9 +83,14 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
   );
 }
 
-export function MultiTimeframeView({ symbol, title, indicators, onIndicators, onBack, onClose }: {
+export function MultiTimeframeView({ symbol, title, indicators, onIndicators, onBack, onClose, timeframes, note }: {
   symbol: string; title: string; indicators: IndicatorSettings; onIndicators: (next: IndicatorSettings) => void; onBack: () => void; onClose: () => void;
+  /** the panes' starting timeframes (default daily / weekly / monthly) */
+  timeframes?: Timeframe[];
+  /** a line under the title, e.g. the signal's RSI readings */
+  note?: string;
 }) {
+  const tfs = timeframes?.length ? timeframes : DEFAULT_TFS;
   // the main chart's indicators (RSI length / 60-40 lines, Bollinger), changed here for all three panes and kept
   // for the single chart too; volume stays off to give the price room
   const ind: IndicatorSettings = { ...indicators, volume: false };
@@ -101,7 +106,7 @@ export function MultiTimeframeView({ symbol, title, indicators, onIndicators, on
     <div className="mtf-overlay" role="dialog" aria-label={`${title} daily, weekly and monthly`}>
       <div className="mtf-head">
         <strong>{title}</strong>
-        <span className="mtf-sub">Three timeframes · pick each one from its menu · scroll to zoom, drag to move</span>
+        <span className="mtf-sub">{note ?? "Three timeframes · pick each one from its menu · scroll to zoom, drag to move"}</span>
         <div className="mtf-actions">
           <IndicatorsMenu value={ind} onChange={(next) => onIndicators({ ...next, volume: indicators.volume })} />
           <button type="button" className="chart-toolbar-btn" onClick={onBack}>Single chart</button>
@@ -109,7 +114,7 @@ export function MultiTimeframeView({ symbol, title, indicators, onIndicators, on
         </div>
       </div>
       <div className="mtf-grid">
-        {DEFAULT_TFS.map((t, i) => <Pane key={`${symbol}-${i}`} symbol={symbol} title={title} start={t} indicators={ind} />)}
+        {tfs.map((t, i) => <Pane key={`${symbol}-${i}-${t}`} symbol={symbol} title={title} start={t} indicators={ind} />)}
       </div>
     </div>,
     document.body,

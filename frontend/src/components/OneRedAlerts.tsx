@@ -158,7 +158,7 @@ export function OneRedAlerts() {
               onClick={() => {
                 openChart(a.symbol, {
                   strategy: a.strategy, daily_rsi: a.d, weekly_rsi: a.w, monthly_rsi: a.m, signal_date: null,
-                  timeframe: a.m15 !== undefined ? "15m" : "1D", divergence_timeframe: "Daily",
+                  timeframe: a.m15 !== undefined ? "15m" : "1D", divergence_timeframe: "Daily", multi: a.m15 !== undefined ? ["1D", "1H", "15m"] : undefined,
                   explanation: `${a.strategy} qualifies live at ${a.at}: RSI ${rsiLine(a)}.`,
                 });
                 sDismiss(a.key);
