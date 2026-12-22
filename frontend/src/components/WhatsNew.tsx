@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.10",
+    date: "22 Dec 2026",
+    title: "Draw on the chart",
+    subtitle: "Horizontal line, trend line and trend channel - like TradingView.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "+ on the price scale", text: "Move over the chart: a + appears on the price scale. Tap it for a horizontal line at that price, a trend line or a trend channel. ✎ Draw above the chart opens the same menu." },
+      { tag: "New", icon: "spark", title: "Round handles", text: "A horizontal line has a handle in the middle, a trend line on both ends, a channel on all four corners. Drag a handle, or the line itself, to move it." },
+      { tag: "New", icon: "bolt", title: "Colours and delete", text: "Tap a drawing to pick its colour or 🗑 Delete it. Drawings are saved for each stock on this device." },
+    ],
+  },
+  {
     id: "2026-12-22.9",
     date: "22 Dec 2026",
     title: "Every MP and Gujarat district, and a free card",

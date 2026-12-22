@@ -8,6 +8,7 @@ import { useTradingViewChart, type ChartSeriesType } from "./useTradingViewChart
 import { useLiveChart, type LiveCandle } from "./useLiveChart";
 import { MultiTimeframeView } from "./MultiTimeframeView";
 import { PositionTool } from "./PositionTool";
+import { DrawingTools } from "./DrawingTools";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
 
 // Live engine (backend/live/candle_builder.py) only builds these five
@@ -139,6 +140,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const drawOpen = useRef<(() => void) | null>(null);
   // two-finger pinch on the chart zooms the chart, not the whole website (iPad Safari sends gesture* events)
   useEffect(() => {
     const el = wrapRef.current;
@@ -362,7 +364,14 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
             </div>
           )}
           <div ref={containerRef} className="chart-canvas-el" />
-          {status === "ready" && !multi && <PositionTool symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef} />}
+          {status === "ready" && !multi && (
+            <>
+              <DrawingTools symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef}
+                menuSlot={(fn) => { drawOpen.current = fn; }} />
+              <PositionTool symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef}
+                extra={<button type="button" className="chart-toolbar-btn dr-open" title="Horizontal line, trend line, trend channel" onClick={() => drawOpen.current?.()}>✎ Draw</button>} />
+            </>
+          )}
           {multi && (
             <MultiTimeframeView symbol={symbol} title={signalContext?.title ?? symbol} indicators={indicators} onIndicators={setIndicators}
               timeframes={signalContext?.multi} note={signalContext?.multi?.length ? signalContext.explanation : undefined}

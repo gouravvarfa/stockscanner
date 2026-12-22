@@ -77,7 +77,7 @@ function useMargin(symbol: string, price: number | null, side: Side, lot: number
   return m;
 }
 
-export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: ChartGeom; wrapRef: React.RefObject<HTMLDivElement | null> }) {
+export function PositionTool({ symbol, geom, wrapRef, extra }: { symbol: string; geom: ChartGeom; wrapRef: React.RefObject<HTMLDivElement | null>; extra?: React.ReactNode }) {
   const [placing, setPlacing] = useState<Side | null>(null);
   const [pos, setPos] = useState<Pos | null>(null);
   const [settings, setSettingsState] = useState<Settings>(loadSettings);
@@ -238,6 +238,7 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
   return (
     <>
       <div className="pt-buttons">
+        {extra}
         <button type="button" className={`chart-toolbar-btn pt-btn long${placing === "long" ? " active" : ""}`} title="Long position: click the chart for the entry"
           onClick={() => setPlacing(placing === "long" ? null : "long")}>▲ Long</button>
         <button type="button" className={`chart-toolbar-btn pt-btn short${placing === "short" ? " active" : ""}`} title="Short position: click the chart for the entry"
