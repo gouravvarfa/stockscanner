@@ -133,7 +133,7 @@ export function LiveStrategiesBoard() {
     openChart(symbol, { strategy, daily_rsi: r.d, weekly_rsi: r.w, monthly_rsi: r.m, signal_date: null, timeframe: "1D", divergence_timeframe: "Daily", explanation });
 
   const stateText = live.status === "live" ? "Live — RSI moves with every price"
-    : live.status === "closed" ? `Market closed — showing the close of ${base ? day(base.data_as_of) : "the last day"}`
+    : live.status === "closed" ? (live.closeDay ? `Market closed — showing today's close (${day(live.closeDay)})` : `Market closed — showing the close of ${base ? day(base.data_as_of) : "the last day"}`)
     : live.status === "error" ? "Live prices unavailable — showing the evening result"
     : live.status === "off" ? "Showing the evening result"
     : null; // connecting: shown in the navbar only

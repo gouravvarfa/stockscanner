@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.5",
+    date: "22 Dec 2026",
+    title: "Long / Short tool works by touch",
+    subtitle: "Drag it on iPad and phone, and see today's close on Live Strategies.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "chart", title: "Drag by touch", text: "The round grips on Target, Entry and Stop move each line; drag inside the box to move it all; the blue dot on the right makes it wider." },
+      { tag: "Improved", icon: "spark", title: "Smaller, cleaner card", text: "The numbers in the position card are smaller, and – folds it to one line." },
+      { tag: "Fixed", icon: "bolt", title: "Today's close on Live Strategies", text: "After 3:30 the lists keep today's closing prices instead of going back to yesterday's.", to: "/" },
+    ],
+  },
+  {
     id: "2026-12-22.4",
     date: "22 Dec 2026",
     title: "Long and Short tool on every chart",

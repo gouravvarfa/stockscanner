@@ -23,6 +23,8 @@ type Value = {
   base: LiveBase | null | undefined;
   status: LiveStatus;
   quotes: Record<string, number>;
+  /** the day of the closing prices sent after 15:30 (null until then) */
+  closeDay: string | null;
   lists: Lists | null;
   /** Minor GFS: hourly / 15-minute states from the server (null until the first message, market hours only) */
   intraday: Intraday | null;
@@ -69,6 +71,7 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
   const [base, setBase] = useState<LiveBase | null | undefined>(undefined);
   const [status, setStatus] = useState<LiveStatus>("off");
   const [quotes, setQuotes] = useState<Record<string, number>>({});
+  const [closeDay, setCloseDay] = useState<string | null>(null);
   const [intraday, setIntraday] = useState<Intraday | null>(null);
   const [since, setSince] = useState<Record<string, string>>({});
   const [alerts, setAlerts] = useState<StrategyAlert[]>([]);
@@ -124,9 +127,10 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
       });
       source.addEventListener("quotes", (event) => {
         try {
-          const { q } = JSON.parse((event as MessageEvent).data) as { q: Record<string, number> };
+          const { q, final, day } = JSON.parse((event as MessageEvent).data) as { q: Record<string, number>; final?: boolean; day?: string };
           setQuotes((cur) => ({ ...cur, ...q }));
-          setStatus("live");
+          if (final) setCloseDay(day ?? null); // closing prices after 15:30; the "closed" status follows
+          else setStatus("live");
         } catch { /* skip a bad packet */ }
       });
       // an HTTP error (Render restarting into a deploy) closes EventSource for good: open it again
@@ -199,7 +203,7 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (!enabled) setAlerts([]); }, [enabled]);
 
   return (
-    <Ctx.Provider value={{ base, status, quotes, lists, intraday, minor, since, enabled, setEnabled, alerts, dismiss, watch }}>
+    <Ctx.Provider value={{ base, status, quotes, closeDay, lists, intraday, minor, since, enabled, setEnabled, alerts, dismiss, watch }}>
       {children}
     </Ctx.Provider>
   );

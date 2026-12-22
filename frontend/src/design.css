@@ -4606,3 +4606,24 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .pt-card .pt-f input { padding: 5px 6px; font-size: 12.5px; }
 .pt-mini { font-size: 12.5px; font-weight: 600; }
 .pt-card-head > span { display: flex; gap: 2px; }
+/* position tool: touch (iPad / phone) - bigger grab areas, no page scroll while dragging */
+.pt-box .pt-zone, .pt-edge, .pt-handle, .pt-lbl.mid { touch-action: none; }
+.pt-edge { height: 22px; margin-top: -11px; }
+.pt-edge::after { top: 10px; }
+.pt-handle { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+@media (pointer: coarse) { .pt-edge { height: 30px; margin-top: -15px; } .pt-edge::after { top: 14px; } .pt-handle { width: 24px; height: 24px; margin: -12px 0 0 -12px; } }
+/* position tool card: compact numbers (owner: "number hi itne bade") */
+.pt-card { width: 232px; padding: 10px; gap: 6px; font-size: 12px; }
+.pt-card .pt-f { font-size: 11px; gap: 2px; }
+.pt-card .pt-f input, .pt-card .pt-risk-in { padding: 3px 5px; font-size: 12px; border-radius: 6px; }
+.pt-card .pt-seg button { padding: 3px 4px; font-size: 11px; }
+.pt-big { flex-direction: row; justify-content: center; gap: 8px; align-items: baseline; padding: 4px 6px; }
+.pt-big b { font-size: 17px; }
+.pt-big small { font-size: 11px; }
+.pt-out li { padding: 2px 0; font-size: 11.5px; }
+.pt-card > small { font-size: 10.5px; }
+.pt-lbl { font-size: 11px; padding: 2px 7px; }
+/* visible grips so it is clear what can be dragged */
+.pt-edge::before { content: ""; position: absolute; left: 8px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid; z-index: 1; }
+.pt-edge.tgt::before { border-color: #16a34a; } .pt-edge.sl::before { border-color: #dc2626; } .pt-edge.entry::before { border-color: #64748b; }
+@media (pointer: coarse) { .pt-edge::before { width: 18px; height: 18px; margin-top: -9px; } }

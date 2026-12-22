@@ -155,6 +155,7 @@ ONE_RED_EVERY = 2.0
 ONE_RED_MAX = 150  # tokens next to the Heatmap's (Angel One allows 1000 on one connection)
 _ONE_RED_URL = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/one_red.json"
 _one_red_list: dict = {"at": 0.0, "as_of": None, "pending": [], "watch": []}
+_strat_close: dict = {"day": None, "q": {}}  # Live Strategies: today's closing prices, kept after 15:30
 _one_red_today: dict = {"day": None, "rows": []}  # One Red candles forming today, from Angel One (kept after the close)
 ONE_RED_WATCH_MAX = 150
 _one_red_hits: dict = {"day": None, "hits": {}}
@@ -265,6 +266,21 @@ async def one_red_list() -> tuple[str | None, list[dict]]:
         return _one_red_list["as_of"], _one_red_list["pending"]
     _one_red_list.update(at=time.time(), as_of=data.get("data_as_of"), pending=pending, watch=watch)
     return _one_red_list["as_of"], pending
+
+
+def _session_done_today() -> bool:
+    """Today was a trading day and its session is over (after 15:30 IST, not a weekend or NSE holiday)."""
+    import datetime as dt
+
+    from backend.live import market_hours
+    now = dt.datetime.now(market_hours.IST)
+    if now.weekday() >= 5 or now.time() < market_hours.MARKET_CLOSE_TIME:
+        return False
+    holiday = getattr(market_hours, "is_nse_holiday", None)
+    try:
+        return not (holiday and holiday(now.date()))
+    except Exception:  # noqa: BLE001
+        return True
 
 
 def _ist_today() -> str:
@@ -429,6 +445,27 @@ async def stream_strategies() -> StreamingResponse:
     async def event_generator():
         state = market_hours.market_state()
         if state != "MARKET_OPEN":
+            # 2026-12-22 (owner: "live stretegies bhi nhi aayi"): after the close send today's closing prices (Angel One
+            # snapshot, once per day), so the lists show today's close instead of the evening base of the day before
+            try:
+                if _strat_close["day"] != _ist_today() and _session_done_today():
+                    _, syms = await live_base_symbols()
+                    if syms:
+                        await service.acquire_many(syms)
+                        try:
+                            for _ in range(10):
+                                await asyncio.sleep(1.0)
+                                if len(service.quotes(syms)) >= len(syms) * 0.8:
+                                    break
+                            q = {k: v[0] for k, v in service.quotes(syms).items() if v and v[0]}
+                        finally:
+                            await service.release_many(syms)
+                        if q:
+                            _strat_close.update(day=_ist_today(), q=q)
+            except Exception:  # noqa: BLE001 - the closed status still goes out
+                logger.exception("live strategies closing snapshot failed")
+            if _strat_close["day"] == _ist_today():
+                yield msg("quotes", {"q": _strat_close["q"], "final": True, "day": _strat_close["day"]})
             yield msg("status", {"market": state})
             return
         as_of, symbols = await live_base_symbols()

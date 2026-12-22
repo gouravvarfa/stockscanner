@@ -91,14 +91,14 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
     setPos(placing === "long" ? { side: "long", ...box, sl: p - d, tgt: p + 2 * d } : { side: "short", ...box, sl: p + d, tgt: p - 2 * d });
     setPlacing(null);
   };
-  const startDrag = (k: DragKey) => (e: React.MouseEvent) => {
+  const startDrag = (k: DragKey) => (e: React.PointerEvent) => {
     if (!pos) return;
     e.preventDefault(); e.stopPropagation();
     drag.current = { k, y0: yRel(e), x0: xRel(e), start: pos };
     geom.setInteractive(false);
   };
   useEffect(() => {
-    const move = (e: MouseEvent) => {
+    const move = (e: PointerEvent) => {
       const d = drag.current;
       if (!d) return;
       const p = geom.priceAt(yRel(e)), l = geom.logicalAt(xRel(e));
@@ -114,9 +114,10 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
       } else setPos({ ...st, [d.k]: p });
     };
     const up = () => { if (drag.current) { drag.current = null; geom.setInteractive(true); } };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseup", up);
-    return () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
   });
 
   const lotSize = settings.lotMode === "manual" ? Math.max(1, Math.round(num(settings.lot)) || 1) : autoLot ?? 1;
@@ -143,15 +144,15 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
     const qtyTxt = isFut ? `${calc.lots} lot${calc.lots === 1 ? "" : "s"} · ${calc.qty.toLocaleString("en-IN")} qty` : `${calc.qty.toLocaleString("en-IN")} shares`;
     return (
       <div className="pt-box" style={{ left, width }}>
-        <div className="pt-zone gain" style={{ top: Math.min(ye, yt), height: Math.abs(ye - yt) }} onMouseDown={startDrag("move")} />
-        <div className="pt-zone loss" style={{ top: Math.min(ye, ys), height: Math.abs(ye - ys) }} onMouseDown={startDrag("move")} />
-        <div className="pt-edge tgt" style={{ top: yt }} onMouseDown={startDrag("tgt")} title="Drag the target" />
-        <div className="pt-edge sl" style={{ top: ys }} onMouseDown={startDrag("sl")} title="Drag the stop loss" />
-        <div className="pt-edge entry" style={{ top: ye }} onMouseDown={startDrag("entry")} title="Drag the entry" />
-        <div className="pt-handle" style={{ top: ye, left: width }} onMouseDown={startDrag("right")} title="Drag to widen" />
+        <div className="pt-zone gain" style={{ top: Math.min(ye, yt), height: Math.abs(ye - yt) }} onPointerDown={startDrag("move")} />
+        <div className="pt-zone loss" style={{ top: Math.min(ye, ys), height: Math.abs(ye - ys) }} onPointerDown={startDrag("move")} />
+        <div className="pt-edge tgt" style={{ top: yt }} onPointerDown={startDrag("tgt")} title="Drag the target" />
+        <div className="pt-edge sl" style={{ top: ys }} onPointerDown={startDrag("sl")} title="Drag the stop loss" />
+        <div className="pt-edge entry" style={{ top: ye }} onPointerDown={startDrag("entry")} title="Drag the entry" />
+        <div className="pt-handle" style={{ top: ye, left: width }} onPointerDown={startDrag("right")} title="Drag to widen" />
         <span className={`pt-lbl tgt ${yt < ye ? "above" : "below"}`} style={{ top: yt }}>Target {px(pos.tgt)} ({pct(pos.tgt)}) · +{inr(calc.gain)}</span>
         <span className={`pt-lbl sl ${ys < ye ? "above" : "below"}`} style={{ top: ys }}>Stop {px(pos.sl)} ({pct(pos.sl)}) · −{inr(calc.risk)}</span>
-        <span className={`pt-lbl mid ${pos.side}`} style={{ top: ye }} onMouseDown={startDrag("move")}>
+        <span className={`pt-lbl mid ${pos.side}`} style={{ top: ye }} onPointerDown={startDrag("move")}>
           {pos.side === "long" ? "Long" : "Short"} {px(pos.entry)} · {calc.wrong ? "check SL / target" : capital ? qtyTxt : "set capital ⚙"} · RR {calc.rr.toFixed(2)}
         </span>
       </div>
