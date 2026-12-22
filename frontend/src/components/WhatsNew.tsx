@@ -20,6 +20,21 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.2",
+    date: "22 Dec 2026",
+    title: "Your Kundali in the Panchang",
+    subtitle: "Lagna, dasha, Ashtakavarga, transits, big days and Nifty by nakshatra.",
+    theme: "forest",
+    art: "numerology",
+    features: [
+      { tag: "New", icon: "lotus", title: "Your Kundali", text: "Add birth place too: Lagna, Rashi (D1) and Navamsa (D9) charts, planet strength and the running Vimshottari dasha.", to: "/trading-panchang" },
+      { tag: "New", icon: "grid", title: "Transits and Ashtakavarga", text: "Today's planets through your houses (2, 5, 11 help; 8, 12 care) with their bindus and a transit strength.", to: "/trading-panchang" },
+      { tag: "New", icon: "bell", title: "Big days ahead", text: "Eclipses, Amavasya, Purnima, retrograde turns and sign changes for the next 90 days.", to: "/trading-panchang" },
+      { tag: "New", icon: "chart", title: "Nifty by nakshatra and tithi", text: "How often Nifty closed up and its average move in each nakshatra and tithi since 2020.", to: "/trading-panchang" },
+      { tag: "New", icon: "spark", title: "Cities, muhurats and sectors", text: "Pick your city for exact timings, Brahma muhurta to Dur muhurta, and which sectors today's strong planets favour.", to: "/trading-panchang" },
+    ],
+  },
+  {
     id: "2026-12-22.1",
     date: "22 Dec 2026",
     title: "Panchang: live Now line",

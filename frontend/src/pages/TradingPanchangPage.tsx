@@ -4,11 +4,13 @@ import {
   todayIst, type Birth, type Planet, tithiOf, yogaOf, horas, HORA_NOTE, backtest,
 } from "./panchang/astro";
 import niftyDaily from "../data/niftyDaily.json";
+import { BigDays, CITIES, Kundali, NiftyBy, PlanetSectors, cityOf, niftyStats } from "./panchang/Advanced";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 type Span = { name: string; until: number | null };
 type Swiss = { sunrise: number; sunset: number; ayanamsa: number; tithi: Span[]; nakshatra: Span[]; yoga: Span[]; karana: Span[];
-  planets: { name: Planet; rashi: string; deg: number; nakshatra: string; pada: number; retro: boolean }[] };
+  planets: { name: Planet; rashi: string; deg: number; nakshatra: string; pada: number; retro: boolean }[];
+  muhurats?: { name: string; start: number; end: number; tone: string }[] };
 const tm = (m: number | null) => {
   if (m == null) return "-";
   const d = Math.floor(m / 1440), r = Math.round(m) % 1440;
@@ -120,6 +122,10 @@ export function TradingPanchangPage() {
   useEffect(() => { localStorage.setItem("panchang.lang", lang); }, [lang]);
   const [dob, setDob] = useState(() => birth?.dob ?? "");
   const [tob, setTob] = useState(() => birth?.tob ?? "");
+  const [bplace, setBplace] = useState(() => birth?.place ?? "Mumbai");
+  const [city, setCityState] = useState(() => localStorage.getItem("panchang.city") ?? "Mumbai");
+  const setCity = (c: string) => { setCityState(c); localStorage.setItem("panchang.city", c); };
+  const place = cityOf(city);
   const setBirth = (b: Birth) => { setBirthState(b); localStorage.setItem(BIRTH_KEY, JSON.stringify(b)); };
 
   const data = useMemo(() => {
@@ -135,6 +141,7 @@ export function TradingPanchangPage() {
   const [showBt, setShowBt] = useState(false);
   const bt = useMemo(() => (showBt ? backtest((niftyDaily as unknown as { d: [string, number, number][] }).d, birth) : null), [showBt, birth]);
   const best = sess.best;
+  const nstats = useMemo(() => niftyStats((niftyDaily as unknown as { d: [string, number, number][] }).d), []);
   // live "now" line on the market-hours chart, moving every 30 s (owner, 22 Dec: "time aage kyu nhi ho raha")
   const nowMin = () => { const d = new Date(Date.now() + 330 * 60000); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; };
   const [now, setNow] = useState(nowMin);
@@ -151,7 +158,7 @@ export function TradingPanchangPage() {
       for (let i = 0; i < 5 && live; i++) {
         try {
           const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
-          const r = await fetch(`${API_BASE}/api/panchang/day?day=${day}`, { signal: ctl.signal });
+          const r = await fetch(`${API_BASE}/api/panchang/day?day=${day}&lat=${place.lat}&lon=${place.lon}`, { signal: ctl.signal });
           clearTimeout(to);
           if (r.ok) { const d = await r.json(); if (live) setSwiss(d); return; }
         } catch { /* retry */ }
@@ -160,7 +167,7 @@ export function TradingPanchangPage() {
       if (live) setSwissErr(true);
     })();
     return () => { live = false; };
-  }, [day, swissTry]);
+  }, [day, swissTry, place.lat, place.lon]);
   const swissWait = swissErr
     ? <p className="muted small">Could not reach the server. <button type="button" className="tp-link" onClick={() => setSwissTry((n) => n + 1)}>Retry</button></p>
     : <p className="muted small">Loading from the server... (first load can take a few seconds)</p>;
@@ -171,13 +178,16 @@ export function TradingPanchangPage() {
       <div className="tp-head">
         <div>
           <h1>Trading Panchang</h1>
-          <p className="muted small">The day's sky, a market-day score and the hours to trade or avoid · Mumbai timings · Lahiri</p>
+          <p className="muted small">The day's sky, a market-day score and the hours to trade or avoid · {place.name} timings · Lahiri</p>
         </div>
         <div className="tp-nav">
           <button type="button" className="tp-btn" aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>
           <input type="date" className="tp-date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
           <button type="button" className="tp-btn" aria-label="Next day" onClick={() => setDay(addDays(day, 1))}>›</button>
           <button type="button" className="tp-btn" onClick={() => setDay(todayIst())}>Today</button>
+          <select className="tp-date" aria-label="City" value={city} onChange={(e) => setCity(e.target.value)}>
+            {CITIES.map((c) => <option key={c.name}>{c.name}</option>)}
+          </select>
           <button type="button" className="tp-btn tp-btn-main" onClick={() => setEditing(!editing)}>{birth ? "Your Moon" : "Birth details"}</button>
         </div>
       </div>
@@ -191,10 +201,12 @@ export function TradingPanchangPage() {
               <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></label>
             <label className="tp-field"><span>Birth time (IST)</span>
               <input type="time" value={tob} onChange={(e) => setTob(e.target.value)} /></label>
+            <label className="tp-field"><span>Birth place</span>
+              <select value={bplace} onChange={(e) => setBplace(e.target.value)}>{CITIES.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
             <button type="button" className="tp-btn tp-btn-main" disabled={!dob || !tob} onClick={() => {
               const [h, m] = tob.split(":").map(Number);
               const lon = sidereal("Moon", istDate(dob, h * 60 + m));
-              setBirth({ rashi: rashiOf(lon), nakshatra: nakshatraOf(lon), dob, tob });
+              setBirth({ rashi: rashiOf(lon), nakshatra: nakshatraOf(lon), dob, tob, place: bplace });
             }}>Work out my Moon</button>
             {birth && <button type="button" className="tp-btn" onClick={() => { setBirthState(null); localStorage.removeItem(BIRTH_KEY); }}>Clear</button>}
           </div>
@@ -303,6 +315,11 @@ export function TradingPanchangPage() {
                   ))}</span></li>
               ))}
               <li><span className="tp-panch-k">Sunrise · Sunset</span><span className="tp-panch-v"><b>{tm(swiss.sunrise)} · {tm(swiss.sunset)}</b></span></li>
+              {swiss.muhurats && (
+                <li><span className="tp-panch-k">Muhurat</span><span className="tp-panch-v tp-muh">{swiss.muhurats.map((m) => (
+                  <span key={m.name + m.start}><i className={`tp-dot ${m.tone}`} /><b>{m.name}</b> <small className="muted">{tm(m.start)} – {tm(m.end)}</small></span>
+                ))}</span></li>
+              )}
               <li><span className="tp-panch-k">Ayanamsa</span><span className="tp-panch-v"><b>Lahiri {degFmt(swiss.ayanamsa)}</b></span></li>
             </ul>
           ) : swissWait}
@@ -322,6 +339,12 @@ export function TradingPanchangPage() {
           ) : swissWait}
         </section>
       </div>
+      {swiss && <PlanetSectors planets={swiss.planets} />}
+      {birth?.dob && birth.tob ? <Kundali dob={birth.dob} tob={birth.tob} place={birth.place ?? "Mumbai"} day={day} /> : (
+        <section className="card tp-kundali"><div className="tp-hours-head"><h2>Your Kundali</h2>
+          <span className="muted small">Add your birth date, time and place to see your Lagna, D1 / D9 charts, dasha, Ashtakavarga and today's transits.</span></div>
+          <button type="button" className="tp-btn tp-btn-main" onClick={() => setEditing(true)}>Add birth details</button></section>
+      )}
       <section className="card tp-chog">
         <div className="tp-hours-head"><h2>Choghadiya</h2><span className="muted small">Amrit, Shubh, Labh are good · Char neutral · Udveg, Rog, Kaal avoid. Market hours are marked.</span></div>
         {(["day", "night"] as const).map((half) => (
@@ -337,6 +360,8 @@ export function TradingPanchangPage() {
           </div>
         ))}
       </section>
+      <BigDays from={todayIst()} stats={nstats.big} />
+      <NiftyBy stats={nstats} today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
       <section className="card tp-bt">
         <div className="tp-hours-head"><h2>Does it work? Nifty backtest</h2>
           <span className="muted small">Every trading day since Oct 2020, grouped by its {birth ? "personal" : "market"} score: how often Nifty closed up and the average move.</span></div>
