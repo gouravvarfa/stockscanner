@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.3",
+    date: "22 Dec 2026",
+    title: "Heatmap and sectors stay up to date",
+    subtitle: "Every evening's update now always reaches your device.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "grid", title: "No more stuck sectors", text: "An old report saved on this device could hide the evening update (e.g. Laurus Labs missing from Pharma). The newest market day now always wins.", to: "/heatmap" },
+    ],
+  },
+  {
     id: "2026-12-22.2",
     date: "22 Dec 2026",
     title: "Your Kundali in the Panchang",

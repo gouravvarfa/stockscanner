@@ -170,7 +170,12 @@ export function WeeklyReportProvider({ children }: { children: ReactNode }) {
       .then((eod: WeeklyReport | null) => {
         if (!alive || !eod?.generated_at) return;
         setReport((cur) => {
-          if (cur && new Date(cur.generated_at).getTime() >= new Date(eod.generated_at).getTime()) return cur;
+          // 2026-12-22 (owner: "update stuck nhi hona chahiye"): the evening job's report wins unless this device holds
+          // one for a LATER market day. Comparing build times let an old manual run (built later, on older members)
+          // hide every EOD update, e.g. LAURUSLABS missing from Pharma.
+          const dayOf = (r: WeeklyReport) => String(r.as_of || r.end_date || "").slice(0, 10);
+          if (cur && dayOf(cur) > dayOf(eod)) return cur;
+          if (cur && dayOf(cur) === dayOf(eod) && cur.generated_at === eod.generated_at) return cur;
           saveLastReport(eod);
           return eod;
         });
