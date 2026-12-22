@@ -4487,3 +4487,8 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 [data-theme="dark"] .tp-chog-cell.good { color: #4ade80; }
 [data-theme="dark"] .tp-chog-cell.mid { color: #facc15; }
 [data-theme="dark"] .tp-chog-cell.bad { color: #f87171; }
+
+/* Trading Panchang · live now line */
+.tp-now { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #f97316; z-index: 3; pointer-events: none; }
+.tp-now span { position: absolute; bottom: 4px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 600; color: #fff; background: #f97316; padding: 2px 8px; border-radius: 6px; }
+.tp-barv.now { box-shadow: 0 0 0 2px #f97316 inset; }

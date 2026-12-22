@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.1",
+    date: "22 Dec 2026",
+    title: "Panchang: live Now line",
+    subtitle: "See where you are in the session, as the market moves.",
+    theme: "forest",
+    art: "numerology",
+    features: [
+      { tag: "New", icon: "bolt", title: "Now line", text: "An orange line on Market hours shows the time right now and moves every 30 seconds.", to: "/trading-panchang" },
+      { tag: "New", icon: "chart", title: "Current stretch", text: "The bar you are in right now is outlined, so its score is easy to see.", to: "/trading-panchang" },
+      { tag: "Fixed", icon: "spark", title: "Panchang loads reliably", text: "If the server is waking up the page retries, with a Retry button if needed.", to: "/trading-panchang" },
+    ],
+  },
+  {
     id: "2026-12-21.18",
     date: "21 Dec 2026",
     title: "Advanced Panchang",

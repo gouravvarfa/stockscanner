@@ -135,6 +135,11 @@ export function TradingPanchangPage() {
   const [showBt, setShowBt] = useState(false);
   const bt = useMemo(() => (showBt ? backtest((niftyDaily as unknown as { d: [string, number, number][] }).d, birth) : null), [showBt, birth]);
   const best = sess.best;
+  // live "now" line on the market-hours chart, moving every 30 s (owner, 22 Dec: "time aage kyu nhi ho raha")
+  const nowMin = () => { const d = new Date(Date.now() + 330 * 60000); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; };
+  const [now, setNow] = useState(nowMin);
+  useEffect(() => { const id = setInterval(() => setNow(nowMin()), 30000); return () => clearInterval(id); }, []);
+  const showNow = day === todayIst() && now >= 555 && now <= 930;
   const [swiss, setSwiss] = useState<Swiss | null>(null);
   const [swissErr, setSwissErr] = useState(false);
   const [swissTry, setSwissTry] = useState(0);
@@ -252,11 +257,16 @@ export function TradingPanchangPage() {
           {sess.slots.map((s) => (
             <div key={s.start} className="tp-col" style={{ flex: s.end - s.start }}
               title={`${hhmm(s.start)} – ${hhmm(s.end)} · ${s.score}${s.notes.length ? ` · ${s.notes.join(", ")}` : ""}`}>
-              <div className={`tp-barv ${s.score >= 62 ? "good" : s.score >= 45 ? "mid" : "bad"}${best && s.start === best.start ? " best" : ""}`} style={{ height: `${Math.max(s.score, 8)}%` }}>
+              <div className={`tp-barv ${s.score >= 62 ? "good" : s.score >= 45 ? "mid" : "bad"}${best && s.start === best.start ? " best" : ""}${showNow && now >= s.start && now < s.end ? " now" : ""}`} style={{ height: `${Math.max(s.score, 8)}%` }}>
                 <span>{s.score}</span>
               </div>
             </div>
           ))}
+          {showNow && (
+            <div className="tp-now" style={{ left: `${((now - 555) / 375) * 100}%` }}>
+              <span>Now {hhmm(now)}</span>
+            </div>
+          )}
           {sess.changes.map((c) => (
             <div key={c.at} className="tp-marker" style={{ left: `${((c.at - 555) / 375) * 100}%` }}>
               <span>Moon → {c.kind === "nakshatra" ? NAKSHATRAS[c.to] : RASHIS[c.to]} {hhmm(c.at)}</span>
