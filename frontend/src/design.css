@@ -4649,3 +4649,9 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .chart-canvas-wrap { touch-action: none; overscroll-behavior: contain; }
 .pt-mode-note { font-size: 10.5px; line-height: 1.35; padding: 4px 6px; border-radius: 6px; background: rgba(59,130,246,.08); color: var(--text, inherit); }
 .pt-mode-note b { font-weight: 600; }
+/* position card: draggable by its title bar, never larger than the chart (scrolls inside), clear of the price scale */
+.pt-card { top: 84px; bottom: auto; left: 10px; max-height: calc(100% - 96px); overflow-y: auto; overscroll-behavior: contain; }
+.pt-card-head { cursor: grab; touch-action: none; user-select: none; padding-bottom: 4px; border-bottom: 1px solid var(--border, rgba(127,127,127,.15)); }
+.pt-card-head::before { content: "⠿"; color: var(--text-muted, #94a3b8); margin-right: 6px; font-size: 12px; }
+.pt-card-head:active { cursor: grabbing; }
+.pt-card { background: color-mix(in srgb, var(--surface, #fff) 96%, transparent); backdrop-filter: blur(4px); }

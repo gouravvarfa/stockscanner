@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.7",
+    date: "22 Dec 2026",
+    title: "Position card you can move",
+    subtitle: "Drag the card anywhere on the chart, and more birth places in the Panchang.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "chart", title: "Drag the card", text: "Hold the ⠿ title bar of the position card and move it anywhere on the chart. It stays clear of the legend and price scale." },
+      { tag: "Improved", icon: "bolt", title: "What intraday changes", text: "The card shows the money intraday blocks against delivery, and the most shares your capital allows in each." },
+      { tag: "New", icon: "lotus", title: "Dahod, Jhabua and Petlawad", text: "Added as birth places and Panchang cities.", to: "/trading-panchang" },
+    ],
+  },
+  {
     id: "2026-12-22.6",
     date: "22 Dec 2026",
     title: "Position tool: futures, equity and real margin",

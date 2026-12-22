@@ -14,6 +14,8 @@ export const CITIES: { name: string; lat: number; lon: number }[] = [
   { name: "Surat", lat: 21.1702, lon: 72.8311 }, { name: "Nagpur", lat: 21.1458, lon: 79.0882 }, { name: "Chandigarh", lat: 30.7333, lon: 76.7794 },
   { name: "Patna", lat: 25.5941, lon: 85.1376 }, { name: "Ranchi", lat: 23.3441, lon: 85.3096 }, { name: "Bhubaneswar", lat: 20.2961, lon: 85.8245 },
   { name: "Guwahati", lat: 26.1445, lon: 91.7362 }, { name: "Kochi", lat: 9.9312, lon: 76.2673 }, { name: "Varanasi", lat: 25.3176, lon: 82.9739 },
+  { name: "Dahod (Gujarat)", lat: 22.8355, lon: 74.255 }, { name: "Petlawad (Jhabua)", lat: 23.0115, lon: 74.7977 },
+  { name: "Jhabua", lat: 22.7677, lon: 74.5909 },
   { name: "Udaipur", lat: 24.5854, lon: 73.7125 }, { name: "Raipur", lat: 21.2514, lon: 81.6296 }, { name: "Dehradun", lat: 30.3165, lon: 78.0322 },
 ];
 export const cityOf = (name?: string) => CITIES.find((c) => c.name === name) ?? CITIES[0];

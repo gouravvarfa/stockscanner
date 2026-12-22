@@ -82,6 +82,38 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
   const [settings, setSettingsState] = useState<Settings>(loadSettings);
   const [showSet, setShowSet] = useState(false);
   const [mini, setMini] = useState(false);
+  // the details card can be dragged anywhere inside the chart by its title bar; remembered on this device
+  const [cardAt, setCardAt] = useState<{ x: number; y: number } | null>(() => {
+    try { return JSON.parse(localStorage.getItem("scanner.positionTool.card") ?? "null"); } catch { return null; }
+  });
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const cardDrag = useRef<{ dx: number; dy: number } | null>(null);
+  const startCardDrag = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    const r = cardRef.current?.getBoundingClientRect(), w = wrapRef.current?.getBoundingClientRect();
+    if (!r || !w) return;
+    e.preventDefault();
+    cardDrag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    geom.setInteractive(false);
+  };
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      const d = cardDrag.current, w = wrapRef.current?.getBoundingClientRect(), c = cardRef.current;
+      if (!d || !w || !c) return;
+      const x = Math.min(Math.max(0, e.clientX - w.left - d.dx), w.width - c.offsetWidth - 64);
+      const y = Math.min(Math.max(0, e.clientY - w.top - d.dy), w.height - c.offsetHeight);
+      setCardAt({ x, y });
+    };
+    const up = () => {
+      if (!cardDrag.current) return;
+      cardDrag.current = null;
+      geom.setInteractive(true);
+      setCardAt((cur) => { if (cur) localStorage.setItem("scanner.positionTool.card", JSON.stringify(cur)); return cur; });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  });
   const [, setFrame] = useState(0);
   const drag = useRef<{ k: DragKey; y0: number; x0: number; start: Pos } | null>(null);
   const { lot: autoLot, loading } = useLotSize(symbol);
@@ -240,8 +272,9 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
         {pos && calc && (
           <>
             {box}
-            <div className={`pt-card ${pos.side}`}>
-              <div className="pt-card-head"><b>{pos.side === "long" ? "▲ Long" : "▼ Short"} · {symbol}</b>
+            <div ref={cardRef} className={`pt-card ${pos.side}`}
+              style={cardAt ? { left: cardAt.x, top: cardAt.y, bottom: "auto" } : undefined}>
+              <div className="pt-card-head" onPointerDown={startCardDrag} title="Drag to move this card"><b>{pos.side === "long" ? "▲ Long" : "▼ Short"} · {symbol}</b>
                 <span><button type="button" className="pt-x" aria-label={mini ? "Show details" : "Hide details"} title={mini ? "Show details" : "Hide details"} onClick={() => setMini(!mini)}>{mini ? "▢" : "–"}</button>
                 <button type="button" className="pt-x" aria-label="Remove position" title="Remove" onClick={() => setPos(null)}>✕</button></span></div>
               {mini ? <div className="pt-mini">{calc.wrong ? "Check SL / target" : capital ? (calc.lots === 0 ? `0 ${isFut ? "lots" : "shares"}: 1 ${isFut ? "lot" : "share"} risks ${inr(calc.perLot)}, budget ${inr(calc.budget)}` : `${isFut ? `${calc.lots} lots · ${calc.qty} qty` : `${calc.qty} shares`} · risk ${inr(calc.risk)} · RR ${calc.rr.toFixed(2)}`) : "Set capital in ⚙"}</div> : <>
