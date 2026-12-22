@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
+import { MarketTabs, inMarket, isFno, type Market as FnoMarket } from "../components/MarketTabs";
 import { useChart } from "../chart/ChartContext";
 import type { ChartSignalContext } from "../chart/chartTypes";
 import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
@@ -377,11 +378,13 @@ function LeadersSection({ L, onStock }: { L: Leaders; onStock: (r: Leader) => vo
   const [group, setGroup] = useState<LeadGroup>("strong");
   const [tab, setTab] = useState<"6" | "5">("6");
   const [all, setAll] = useState(false);
+  const [mkt, setMkt] = useState<FnoMarket>("all");
   const grouped = Array.isArray(L.sectors) || !L.sectors ? null : L.sectors;
   const inGroup = L.rows.filter((r) => !grouped || r.groups?.[group]);
   const full = inGroup.filter((r) => r.passed === 6);
   const near = inGroup.filter((r) => r.passed === 5);
-  const list = tab === "6" ? full : near;
+  const base = tab === "6" ? full : near;
+  const list = base.filter((r) => inMarket(r.symbol, mkt));
   const shown = all ? list : list.slice(0, 25);
   const secName = (r: Leader) => (grouped ? r.groups?.[group] : r.sector) ?? "—";
   const GROUP_TEXT: Record<LeadGroup, ReactNode> = {
@@ -413,20 +416,25 @@ function LeadersSection({ L, onStock }: { L: Leaders; onStock: (r: Leader) => vo
       <p className="muted small mw-foot"><b>RS rating</b> ranks all {L.universe} liquid stocks 1–99 by their % gain (last 3 months counted twice, plus 6, 9 and 12 months) — 99 beat everyone.
         A leader passes all six: {CHECK.map(([, l]) => l).join(" · ")}.
         Stages by RSI: {[1, 2, 3, 4].map((k) => `${STAGE_NAME[k].split(" · ")[1]} ${L.stages[String(k)] ?? 0}`).join(" · ")}.</p>
+      {/* owner, 22 Dec: "isme future ka alag se karo" + "cup me kaise box me ate hai waise karo" */}
+      <MarketTabs value={mkt} onChange={(m) => { setMkt(m); setAll(false); }} symbols={base.map((r) => r.symbol)} />
       {list.length === 0 ? <p className="act-empty">No stock in this list today.</p> : (
-        <div className="ld-table" role="table">
-          <div className="ld-row ld-th" role="row"><span>Stock</span><span>RS</span><span>RSI D · W · M</span><span>Off high</span><span className="ld-hide">3M · 12M</span><span className="ld-hide">Checks</span></div>
+        <div className="cup-strong-grid">
           {shown.map((r) => (
-            <button key={r.symbol} type="button" className="ld-row" role="row" onClick={() => onStock(r)} title="Open the chart">
-              <span className="ld-stock">
-                <span className="logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span><b>{r.symbol}</b></span>
-                <small>{secName(r)}{r.stage ? ` · ${STAGE_NAME[r.stage]}` : ""}</small>
+            <button key={r.symbol} type="button" className="cup-strong-card ld-card" onClick={() => onStock(r)} title="Open the chart">
+              <span className="vb-best-top">
+                <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
+                <span className="vb-best-name"><b>{r.symbol}{isFno(r.symbol) && <span className="or-tag-a" title="F&O stock">F&O</span>}</b>
+                  <small>{secName(r)}{r.stage ? ` · ${STAGE_NAME[r.stage]}` : ""}</small></span>
+                <span className="ld-card-rs" title="RS rating 1-99"><small>RS</small><b>{r.rs}</b></span>
               </span>
-              <span className="ld-rs"><b>{r.rs}</b><span className="ld-rsbar"><i style={{ width: `${r.rs}%` }} /></span></span>
-              <span className="mw-dd-rsis">{(["d", "w", "m"] as const).map((k) => <span key={k} className={`mw-dd-r mw-z-${zone(r.rsi[k])}`}>{num(r.rsi[k])}</span>)}</span>
-              <span className="ld-num">{r.from_high == null ? "—" : `${r.from_high.toFixed(1)}%`}</span>
-              <span className="ld-num ld-hide"><span className={r.r3m >= 0 ? "wk-up" : "wk-down"}>{pct(r.r3m)}</span> · <span className={r.r12m >= 0 ? "wk-up" : "wk-down"}>{pct(r.r12m)}</span></span>
-              <span className="ld-checks ld-hide">{CHECK.map(([k, l]) => <i key={k} className={r.checks[k] ? "on" : ""} title={`${l}: ${r.checks[k] ? "yes" : "no"}`} />)}</span>
+              <span className="ld-rsbar ld-card-bar"><i style={{ width: `${r.rs}%` }} /></span>
+              <span className="ld-card-line"><small>RSI D · W · M</small>
+                <span className="mw-dd-rsis">{(["d", "w", "m"] as const).map((k) => <span key={k} className={`mw-dd-r mw-z-${zone(r.rsi[k])}`}>{num(r.rsi[k])}</span>)}</span></span>
+              <span className="vb-best-meta">
+                <span>Off high <b>{r.from_high == null ? "—" : `${r.from_high.toFixed(1)}%`}</b> · 3M <b className={r.r3m >= 0 ? "wk-up" : "wk-down"}>{pct(r.r3m)}</b> · 12M <b className={r.r12m >= 0 ? "wk-up" : "wk-down"}>{pct(r.r12m)}</b></span>
+              </span>
+              <span className="ld-checks">{CHECK.map(([k, l]) => <i key={k} className={r.checks[k] ? "on" : ""} title={`${l}: ${r.checks[k] ? "yes" : "no"}`} />)}</span>
             </button>
           ))}
         </div>

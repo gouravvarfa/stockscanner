@@ -4702,3 +4702,14 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .dr-catch span { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(15,23,42,.88); color: #fff; font-size: 12px; padding: 5px 10px; border-radius: 7px; white-space: nowrap; }
 .dr-catch span button { border: 0; background: rgba(255,255,255,.15); color: #fff; border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 11.5px; }
 .dr-open { font-weight: 600; }
+
+/* Top Down leaders as cards, like Cup's strong-sector cards (22 Dec) */
+.ld-card .vb-best-top { width: 100%; }
+.ld-card .vb-best-name { flex: 1; min-width: 0; }
+.ld-card-rs { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; margin-left: auto; }
+.ld-card-rs small { font-size: 9.5px; color: var(--text-muted); letter-spacing: .04em; }
+.ld-card-rs b { font-size: 18px; font-weight: 600; color: var(--success); }
+.ld-card-bar { width: 100%; }
+.ld-card-line { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+.ld-card-line small { font-size: 10.5px; color: var(--text-muted); }
+.ld-card .vb-best-meta b.wk-up { color: var(--success); } .ld-card .vb-best-meta b.wk-down { color: var(--danger); }

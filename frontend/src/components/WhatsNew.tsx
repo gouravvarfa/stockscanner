@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.12",
+    date: "22 Dec 2026",
+    title: "Leaders as cards",
+    subtitle: "Top Down leaders now show in boxes, like Cup, with F&O apart.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Improved", icon: "grid", title: "Cards like Cup", text: "Each leader is a box: RS rating, daily / weekly / monthly RSI, how far off its high, 3 and 12 month gain, and the six checks. Tap a box for its chart." },
+      { tag: "New", icon: "scan", title: "F&O apart", text: "All / F&O / Equity tabs above the leaders show futures stocks separately. F&O stocks carry an F&O tag." },
+    ],
+  },
+  {
     id: "2026-12-22.11",
     date: "22 Dec 2026",
     title: "A steadier, cleaner chart",
