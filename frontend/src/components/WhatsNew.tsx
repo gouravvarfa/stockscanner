@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.6",
+    date: "22 Dec 2026",
+    title: "Position tool: futures, equity and real margin",
+    subtitle: "Lots and shares side by side, with what you need to buy and Angel One's real margin.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Futures and equity together", text: "For F&O stocks the card shows futures lots and equity shares side by side - profit at target, loss at stop and P&L now." },
+      { tag: "New", icon: "bolt", title: "Delivery or intraday, real margin", text: "Pick Delivery or Intraday for equity. Margin per share and per lot comes from Angel One's margin calculator, so more shares fit intraday." },
+      { tag: "New", icon: "spark", title: "Clear to-do and delete", text: "The card says exactly what to buy or sell (e.g. Buy 425 qty at 1,833 = ₹7.79 L). Grips sit on the box corners and 🗑 Delete is next to ⚙." },
+      { tag: "Fixed", icon: "grid", title: "Pinch zooms the chart only", text: "Two fingers on the chart now zoom the chart, not the whole website." },
+    ],
+  },
+  {
     id: "2026-12-22.5",
     date: "22 Dec 2026",
     title: "Long / Short tool works by touch",

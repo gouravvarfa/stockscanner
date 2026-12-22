@@ -4627,3 +4627,23 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .pt-edge::before { content: ""; position: absolute; left: 8px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid; z-index: 1; }
 .pt-edge.tgt::before { border-color: #16a34a; } .pt-edge.sl::before { border-color: #dc2626; } .pt-edge.entry::before { border-color: #64748b; }
 @media (pointer: coarse) { .pt-edge::before { width: 18px; height: 18px; margin-top: -9px; } }
+.pt-segtype button:disabled { opacity: .45; cursor: not-allowed; }
+/* position card: futures and equity side by side with money at target / stop */
+.pt-card { width: 270px; }
+.pt-legs { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.pt-legs.two { grid-template-columns: 1fr 1fr; }
+.pt-leg { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px; border-radius: 8px; background: rgba(234,88,12,.07); border: 1px solid rgba(234,88,12,.18); }
+.pt-leg > small:first-child { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted, #64748b); }
+.pt-leg > b { font-size: 17px; font-weight: 600; } .pt-leg > b span { font-size: 11px; font-weight: 500; color: var(--text-muted, #64748b); }
+.pt-pl { display: flex; justify-content: space-between; font-size: 11px; }
+.pt-pl b { font-weight: 600; } .pt-pl.up b { color: #16a34a; } .pt-pl.down b { color: #dc2626; }
+.pt-pl span { color: var(--text-muted, #64748b); }
+/* grips on the box corners (owner: "gol points sabse corner par") */
+.pt-edge::before { left: -8px; }
+@media (pointer: coarse) { .pt-edge::before { left: -11px; } }
+.pt-del { color: #dc2626; font-weight: 600; }
+.pt-do { font-size: 11px; line-height: 1.35; padding: 4px 6px; margin: 2px 0; border-radius: 6px; background: var(--surface, #fff); border: 1px dashed rgba(234,88,12,.35); }
+.pt-do b { font-weight: 600; }
+.pt-eqmode { margin: 2px 0; } .pt-eqmode button { padding: 2px 4px !important; font-size: 10.5px !important; }
+/* pinch on the chart zooms the chart only */
+.chart-canvas-wrap { touch-action: none; overscroll-behavior: contain; }

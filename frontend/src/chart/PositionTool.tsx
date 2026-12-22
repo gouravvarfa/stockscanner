@@ -15,7 +15,7 @@ const CALC_STORE = "scanner.positionCalc"; // capital / risk shared with the hea
 type Side = "long" | "short";
 type Pos = { side: Side; entry: number; sl: number; tgt: number; l0: number; l1: number };
 type DragKey = "entry" | "sl" | "tgt" | "right" | "move";
-type Settings = { capital: string; risk: string; lotMode: "auto" | "manual"; lot: string };
+type Settings = { capital: string; risk: string; lotMode: "auto" | "manual"; lot: string; seg: "fut" | "eq"; eqMode: "cnc" | "mis"; lev: string };
 export type ChartGeom = { priceAt: (y: number) => number | null; yOf: (p: number) => number | null; lastClose: () => number | null; setInteractive: (on: boolean) => void;
   logicalAt: (x: number) => number | null; xOfLogical: (l: number) => number | null };
 
@@ -24,9 +24,9 @@ function loadSettings(): Settings {
   try { calc = JSON.parse(localStorage.getItem(CALC_STORE) ?? "{}"); } catch { /* none */ }
   try {
     const j = JSON.parse(localStorage.getItem(STORE) ?? "{}");
-    return { capital: j.capital ?? calc.capital ?? "", risk: j.risk ?? calc.risk ?? "1", lotMode: j.lotMode === "manual" ? "manual" : "auto", lot: j.lot ?? "" };
+    return { capital: j.capital ?? calc.capital ?? "", risk: j.risk ?? calc.risk ?? "1", lotMode: j.lotMode === "manual" ? "manual" : "auto", lot: j.lot ?? "", seg: j.seg === "eq" ? "eq" : "fut", eqMode: j.eqMode === "mis" ? "mis" : "cnc", lev: j.lev ?? "5" };
   } catch {
-    return { capital: calc.capital ?? "", risk: calc.risk ?? "1", lotMode: "auto", lot: "" };
+    return { capital: calc.capital ?? "", risk: calc.risk ?? "1", lotMode: "auto", lot: "", seg: "fut", eqMode: "cnc", lev: "5" };
   }
 }
 const num = (s: string) => Number(String(s).replace(/[^\d.]/g, ""));
@@ -55,6 +55,25 @@ function useLotSize(symbol: string): { lot: number | null; loading: boolean } {
     return () => { live = false; };
   }, [key]);
   return { lot, loading };
+}
+
+type Margin = { intraday_per_share?: number | null; delivery_per_share?: number | null; intraday_leverage?: number | null;
+  lot_size?: number; future_per_lot?: number | null; future_intraday_per_lot?: number | null };
+/** Angel One's real margin for this stock at this price (refetched when the entry moves by about 1%). */
+function useMargin(symbol: string, price: number | null, side: Side, lot: number | null): Margin | null {
+  const key = price ? Math.round(Math.log(price) * 100) : 0; // about a 1% bucket
+  const [m, setM] = useState<Margin | null>(null);
+  useEffect(() => {
+    if (!price) { setM(null); return; }
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`${API_BASE}/api/margin/${encodeURIComponent(symbol.replace(/-EQ$/i, ""))}?price=${price.toFixed(2)}&side=${side}&lot=${lot ?? 0}`)
+        .then((r) => (r.ok ? r.json() : null)).then((d) => { if (live) setM(d); }).catch(() => { if (live) setM(null); });
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbol, key, side, lot]);
+  return m;
 }
 
 export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: ChartGeom; wrapRef: React.RefObject<HTMLDivElement | null> }) {
@@ -120,17 +139,35 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
   });
 
+  // 2026-12-22 (owner: "futures wale stocks me dono dikhe ek sath"): an F&O stock shows futures lots AND equity
+  // shares side by side; a stock with no future shows shares only
+  const hasFut = settings.lotMode === "manual" || autoLot != null;
   const lotSize = settings.lotMode === "manual" ? Math.max(1, Math.round(num(settings.lot)) || 1) : autoLot ?? 1;
-  const isFut = settings.lotMode === "manual" || autoLot != null;
+  const isFut = hasFut; // the box label and the folded card use futures when there are any
   const capital = num(settings.capital), riskPct = num(settings.risk);
+  const ltp = geom.lastClose();
+  const mg = useMargin(symbol, pos?.entry ?? null, pos?.side ?? "long", hasFut ? lotSize : null);
+  // equity: Delivery pays the full value in cash; Intraday uses Angel One's real margin for this stock (its leverage),
+  // or the leverage from the settings when Angel One does not answer
+  const misLev = mg?.intraday_leverage && mg.intraday_leverage > 0 ? mg.intraday_leverage : Math.max(1, num(settings.lev) || 5);
+  const lev = settings.eqMode === "mis" ? misLev : 1;
   const calc = pos && (() => {
     const perShare = Math.abs(pos.entry - pos.sl), reward = Math.abs(pos.tgt - pos.entry);
     const wrong = pos.side === "long" ? !(pos.sl < pos.entry && pos.tgt > pos.entry) : !(pos.sl > pos.entry && pos.tgt < pos.entry);
     const budget = capital * riskPct / 100;
-    const lots = perShare > 0 && budget > 0 ? Math.floor(budget / (perShare * lotSize)) : 0;
-    const qty = lots * lotSize;
-    return { perShare, reward, rr: perShare ? reward / perShare : 0, wrong, budget, lots, qty, risk: qty * perShare, gain: qty * reward,
-      value: qty * pos.entry, perLot: perShare * lotSize };
+    const dir = pos.side === "long" ? 1 : -1;
+    const leg = (lot: number, cashCap: boolean) => {
+      const byRisk = perShare > 0 && budget > 0 ? Math.floor(budget / (perShare * lot)) : 0;
+      const units = cashCap ? Math.min(byRisk, pos.entry > 0 ? Math.floor((capital * lev) / pos.entry) : 0) : byRisk;
+      const qty = units * lot;
+      return { units, qty, lot, capped: cashCap && units < byRisk, loss: qty * perShare, gain: qty * reward, value: qty * pos.entry,
+        perUnit: perShare * lot, margin: cashCap ? (qty * pos.entry) / lev : null, now: ltp != null ? qty * (ltp - pos.entry) * dir : null };
+    };
+    const fut = hasFut ? leg(lotSize, false) : null;
+    const eq = leg(1, true);
+    const main = fut ?? eq;
+    return { perShare, reward, rr: perShare ? reward / perShare : 0, wrong, budget, fut, eq,
+      lots: main.units, qty: main.qty, risk: main.loss, gain: main.gain, perLot: main.perUnit };
   })();
 
   const box = (() => {
@@ -172,6 +209,7 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
         <button type="button" className={`chart-toolbar-btn pt-btn short${placing === "short" ? " active" : ""}`} title="Short position: click the chart for the entry"
           onClick={() => setPlacing(placing === "short" ? null : "short")}>▼ Short</button>
         <button type="button" className="chart-toolbar-btn chart-icon-btn" title="Position settings: capital, risk, lot size" aria-label="Position settings" onClick={() => setShowSet(!showSet)}>⚙</button>
+        {pos && <button type="button" className="chart-toolbar-btn pt-del" title="Delete the position" aria-label="Delete the position" onClick={() => { setPos(null); setShowSet(false); }}>🗑 Delete</button>}
         {showSet && (
           <div className="pt-settings" role="dialog" aria-label="Position settings">
             <b>Position settings</b>
@@ -189,6 +227,8 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
               <label className="pt-f"><span>Manual lot size</span>
                 <input type="number" min="1" value={settings.lot} placeholder="e.g. 75" onChange={(e) => setSettings({ ...settings, lot: e.target.value })} /></label>
             )}
+            <label className="pt-f"><span>Intraday leverage (equity)</span>
+              <input type="number" min="1" max="20" step="1" value={settings.lev} onChange={(e) => setSettings({ ...settings, lev: e.target.value })} /></label>
             <small className="muted">{settings.lotMode === "auto" ? (loading ? "Finding the futures lot..." : autoLot ? `${symbol} futures lot: ${autoLot}` : `${symbol} has no future - sized in shares`) : "Your lot size is used for every chart."}</small>
             <button type="button" className="chart-toolbar-btn" onClick={() => setShowSet(false)}>Done</button>
           </div>
@@ -215,18 +255,36 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
               {calc.wrong ? <p className="pt-warn">{pos.side === "long" ? "For a long, SL must be below the entry and the target above it." : "For a short, SL must be above the entry and the target below it."}</p>
                 : !capital ? <p className="pt-warn">Set your capital in ⚙ settings to see the lots.</p> : (
                 <div className="pt-out">
-                  <div className="pt-big"><small>{isFut ? "Lots" : "Shares"}</small><b>{isFut ? calc.lots : calc.qty}</b>
-                    <small>{isFut ? `${calc.qty.toLocaleString("en-IN")} qty · lot ${lotSize}` : "no future"}</small></div>
+                  <div className={`pt-legs${calc.fut ? " two" : ""}`}>
+                    {([calc.fut && ["Futures", calc.fut], ["Equity", calc.eq]].filter(Boolean) as [string, NonNullable<typeof calc.fut>][]).map(([name, g]) => (
+                      <div key={name} className="pt-leg">
+                        <small>{name}</small>
+                        <b>{g.units.toLocaleString("en-IN")} <span>{name === "Futures" ? (g.units === 1 ? "lot" : "lots") : "shares"}</span></b>
+                        <small className="muted">{name === "Futures" ? `${g.qty.toLocaleString("en-IN")} qty · lot ${g.lot}` : g.capped ? "limited by capital" : settings.eqMode === "mis" ? `intraday · ${lev}x` : "delivery"}</small>
+                        {name === "Equity" && (
+                          <div className="pt-seg pt-eqmode">
+                            <button type="button" className={settings.eqMode === "cnc" ? "on" : ""} onClick={() => setSettings({ ...settings, eqMode: "cnc" })}>Delivery</button>
+                            <button type="button" className={settings.eqMode === "mis" ? "on" : ""} onClick={() => setSettings({ ...settings, eqMode: "mis" })}>Intraday</button>
+                          </div>
+                        )}
+                        {g.qty > 0 && <div className="pt-do">{pos.side === "long" ? "Buy" : "Sell"} <b>{g.qty.toLocaleString("en-IN")}</b> {name === "Futures" ? `qty (${g.units} lot${g.units === 1 ? "" : "s"})` : "shares"} at <b>{px(pos.entry)}</b> = <b>{inr(g.value)}</b></div>}
+                        <div className="pt-pl up"><span>At target</span><b>+{inr(g.gain)}</b></div>
+                        <div className="pt-pl down"><span>At stop</span><b>−{inr(g.loss)}</b></div>
+                        {g.now != null && g.qty > 0 && <div className={`pt-pl ${g.now >= 0 ? "up" : "down"}`}><span>At {px(ltp!)} now</span><b>{g.now >= 0 ? "+" : "−"}{inr(Math.abs(g.now))}</b></div>}
+                        <div className="pt-pl"><span>Value</span><b>{inr(g.value)}</b></div>
+                        {name === "Futures" && mg?.future_per_lot && <div className="pt-pl"><span>Margin (Angel One)</span><b>{inr(mg.future_per_lot * g.units)} · {inr(mg.future_per_lot)}/lot</b></div>}
+                        {name === "Equity" && <div className="pt-pl"><span>1 share</span><b>{inr(pos.entry)} delivery · {inr(mg?.intraday_per_share ?? pos.entry / misLev)} intraday{mg?.intraday_per_share ? "" : " (est.)"}</b></div>}
+                        {g.margin != null && <div className="pt-pl"><span>{settings.eqMode === "mis" ? `Margin (${lev.toFixed(1).replace(/\.0$/, "")}x${mg?.intraday_leverage ? ", Angel One" : ", est."})` : "Cash needed"}</span><b>{inr(g.margin)}</b></div>}
+                        {g.units === 0 && <small className="pt-warn">1 {name === "Futures" ? "lot" : "share"} risks {inr(g.perUnit)} &gt; budget</small>}
+                      </div>
+                    ))}
+                  </div>
                   <ul>
                     <li><span>Risk / share</span><b>{px(calc.perShare)} ({((calc.perShare / pos.entry) * 100).toFixed(2)}%)</b></li>
-                    {isFut && <li><span>Risk / lot</span><b>{inr(calc.perLot)}</b></li>}
-                    <li><span>Risk budget</span><b>{inr(calc.budget)} ({riskPct}%)</b></li>
-                    <li><span>Max loss</span><b className="down">{inr(calc.risk)}</b></li>
-                    <li><span>Target gain</span><b className="up">{inr(calc.gain)}</b></li>
+                    <li><span>Risk budget</span><b>{inr(calc.budget)} ({riskPct}% of {inr(capital)})</b></li>
+                    <li><span>Return at target</span><b className="up">+{((calc.gain / capital) * 100).toFixed(2)}% of capital</b></li>
                     <li><span>Reward : risk</span><b>1 : {calc.rr.toFixed(2)}</b></li>
-                    <li><span>Position value</span><b>{inr(calc.value)}</b></li>
                   </ul>
-                  {calc.lots === 0 && <p className="pt-warn">One {isFut ? "lot" : "share"} risks {inr(calc.perLot)}, more than your {inr(calc.budget)} budget - widen the budget or tighten the stop.</p>}
                 </div>
               )}
               </>}

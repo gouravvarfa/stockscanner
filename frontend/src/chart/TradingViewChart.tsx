@@ -139,6 +139,17 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  // two-finger pinch on the chart zooms the chart, not the whole website (iPad Safari sends gesture* events)
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const stop = (e: Event) => e.preventDefault();
+    const pinch = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+    el.addEventListener("gesturestart", stop);
+    el.addEventListener("gesturechange", stop);
+    el.addEventListener("touchmove", pinch, { passive: false });
+    return () => { el.removeEventListener("gesturestart", stop); el.removeEventListener("gesturechange", stop); el.removeEventListener("touchmove", pinch); };
+  }, []);
   const requestIdRef = useRef(0);
   const barsRef = useRef<OHLCBar[]>([]);
   // Which symbol+timeframe barsRef currently holds — guards the live-merge

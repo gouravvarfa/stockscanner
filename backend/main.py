@@ -26,6 +26,7 @@ from backend.providers import angelone_client
 from backend.api import breakout15 as breakout15_api
 from backend.api import one_red as one_red_api
 from backend.api import panchang as panchang_api
+from backend.api import margin as margin_api
 from backend.api import options as options_api
 from backend.api import chart as chart_api
 from backend.api import config as config_api
@@ -103,6 +104,7 @@ app.include_router(gfs50_backtest_api.router)
 app.include_router(gann_time_api.router)
 app.include_router(live_api.router)
 app.include_router(panchang_api.router)
+app.include_router(margin_api.router)
 
 app.include_router(breakout15_api.router)
 app.include_router(one_red_api.router)

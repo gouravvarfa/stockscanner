@@ -34,6 +34,7 @@ ROUTES = {
     "login": "/rest/auth/angelbroking/user/v1/loginByPassword",
     "candle_data": "/rest/secure/angelbroking/historical/v1/getCandleData",
     "logout": "/rest/secure/angelbroking/user/v1/logout",
+    "margin": "/rest/secure/angelbroking/margin/v1/batch",
 }
 
 AngelOneInterval = Literal[
@@ -270,3 +271,24 @@ async def get_candle_data(
         return body.get("data") or []
 
     return await _retry_async(_attempt)
+
+
+async def get_margin(session: AngelOneSession, positions: list[dict[str, Any]]) -> dict[str, Any]:
+    """Angel One margin calculator (2026-12-22, owner: "intraday ki price proper aani chahiye"): the margin the broker
+    blocks for these positions. Each position: exchange, qty, price, productType (INTRADAY / DELIVERY / CARRYFORWARD),
+    token, tradeType (BUY / SELL), orderType. Returns Angel's data block (totalMarginRequired, marginComponents)."""
+    await _pace()
+    call_metrics.record_angelone_call()
+    try:
+        response = await _http().post(
+            BASE_URL + ROUTES["margin"],
+            headers={**_base_headers(session.api_key), "Authorization": f"Bearer {session.jwt_token}"},
+            json={"positions": positions},
+            timeout=15.0,
+        )
+    except httpx.HTTPError as exc:
+        raise AngelOneApiError(f"Could not reach Angel One: {exc}", "network", retryable=True) from exc
+    body = _parse_json_or_raise(response, "data")
+    if response.status_code != 200 or body.get("status") is not True:
+        raise AngelOneApiError(body.get("message", "Unable to get the margin"), "data", retryable=False)
+    return body.get("data") or {}
