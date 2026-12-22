@@ -4647,3 +4647,5 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .pt-eqmode { margin: 2px 0; } .pt-eqmode button { padding: 2px 4px !important; font-size: 10.5px !important; }
 /* pinch on the chart zooms the chart only */
 .chart-canvas-wrap { touch-action: none; overscroll-behavior: contain; }
+.pt-mode-note { font-size: 10.5px; line-height: 1.35; padding: 4px 6px; border-radius: 6px; background: rgba(59,130,246,.08); color: var(--text, inherit); }
+.pt-mode-note b { font-weight: 600; }

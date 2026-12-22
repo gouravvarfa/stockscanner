@@ -275,6 +275,17 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
                         {name === "Futures" && mg?.future_per_lot && <div className="pt-pl"><span>Margin (Angel One)</span><b>{inr(mg.future_per_lot * g.units)} · {inr(mg.future_per_lot)}/lot</b></div>}
                         {name === "Equity" && <div className="pt-pl"><span>1 share</span><b>{inr(pos.entry)} delivery · {inr(mg?.intraday_per_share ?? pos.entry / misLev)} intraday{mg?.intraday_per_share ? "" : " (est.)"}</b></div>}
                         {g.margin != null && <div className="pt-pl"><span>{settings.eqMode === "mis" ? `Margin (${lev.toFixed(1).replace(/\.0$/, "")}x${mg?.intraday_leverage ? ", Angel One" : ", est."})` : "Cash needed"}</span><b>{inr(g.margin)}</b></div>}
+                        {name === "Equity" && capital > 0 && (
+                          <div className="pt-pl"><span>Max with capital</span>
+                            <b>{Math.floor(capital / pos.entry).toLocaleString("en-IN")} delivery · {Math.floor(capital / (mg?.intraday_per_share ?? pos.entry / misLev)).toLocaleString("en-IN")} intraday</b></div>
+                        )}
+                        {name === "Equity" && g.qty > 0 && (
+                          <div className="pt-mode-note">
+                            {settings.eqMode === "mis"
+                              ? <>Intraday blocks <b>{inr(g.qty * (mg?.intraday_per_share ?? pos.entry / misLev))}</b> instead of <b>{inr(g.value)}</b> in delivery{g.capped ? "" : ` · shares stay ${g.qty} because your ${riskPct}% risk sets them`}</>
+                              : <>Delivery needs <b>{inr(g.value)}</b> cash · intraday would block only <b>{inr(g.qty * (mg?.intraday_per_share ?? pos.entry / misLev))}</b></>}
+                          </div>
+                        )}
                         {g.units === 0 && <small className="pt-warn">1 {name === "Futures" ? "lot" : "share"} risks {inr(g.perUnit)} &gt; budget</small>}
                       </div>
                     ))}
