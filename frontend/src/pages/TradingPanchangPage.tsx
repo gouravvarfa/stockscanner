@@ -136,12 +136,29 @@ export function TradingPanchangPage() {
   const bt = useMemo(() => (showBt ? backtest((niftyDaily as unknown as { d: [string, number, number][] }).d, birth) : null), [showBt, birth]);
   const best = sess.best;
   const [swiss, setSwiss] = useState<Swiss | null>(null);
+  const [swissErr, setSwissErr] = useState(false);
+  const [swissTry, setSwissTry] = useState(0);
   useEffect(() => {
+    // the server can be waking up: try up to 5 times with a growing wait, then show Retry
     let live = true;
-    setSwiss(null);
-    fetch(`${API_BASE}/api/panchang/day?day=${day}`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (live) setSwiss(d); }).catch(() => {});
+    setSwiss(null); setSwissErr(false);
+    (async () => {
+      for (let i = 0; i < 5 && live; i++) {
+        try {
+          const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
+          const r = await fetch(`${API_BASE}/api/panchang/day?day=${day}`, { signal: ctl.signal });
+          clearTimeout(to);
+          if (r.ok) { const d = await r.json(); if (live) setSwiss(d); return; }
+        } catch { /* retry */ }
+        await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
+      }
+      if (live) setSwissErr(true);
+    })();
     return () => { live = false; };
-  }, [day]);
+  }, [day, swissTry]);
+  const swissWait = swissErr
+    ? <p className="muted small">Could not reach the server. <button type="button" className="tp-link" onClick={() => setSwissTry((n) => n + 1)}>Retry</button></p>
+    : <p className="muted small">Loading from the server... (first load can take a few seconds)</p>;
   const chog = useMemo(() => choghadiya(day, swiss?.sunrise ?? kt.rise, swiss?.sunset ?? kt.set), [day, swiss, kt]);
 
   return (
@@ -266,7 +283,7 @@ export function TradingPanchangPage() {
 
       <div className="tp-adv">
         <section className="card tp-panch">
-          <div className="tp-hours-head"><h2>Panchang</h2><span className="muted small">Each element with the time it ends · {swiss ? "Swiss Ephemeris" : "loading Swiss Ephemeris..."}</span></div>
+          <div className="tp-hours-head"><h2>Panchang</h2><span className="muted small">Each element with the time it ends · Swiss Ephemeris</span></div>
           {swiss ? (
             <ul className="tp-panch-list">
               {(["tithi", "nakshatra", "yoga", "karana"] as const).map((k) => (
@@ -278,7 +295,7 @@ export function TradingPanchangPage() {
               <li><span className="tp-panch-k">Sunrise · Sunset</span><span className="tp-panch-v"><b>{tm(swiss.sunrise)} · {tm(swiss.sunset)}</b></span></li>
               <li><span className="tp-panch-k">Ayanamsa</span><span className="tp-panch-v"><b>Lahiri {degFmt(swiss.ayanamsa)}</b></span></li>
             </ul>
-          ) : <p className="muted small">Times are fetched from the server.</p>}
+          ) : swissWait}
         </section>
         <section className="card tp-planets">
           <div className="tp-hours-head"><h2>Planets at sunrise</h2><span className="muted small">Sidereal (Lahiri) · R = retrograde</span></div>
@@ -292,7 +309,7 @@ export function TradingPanchangPage() {
                 </tr>
               ))}</tbody>
             </table>
-          ) : <p className="muted small">Loading...</p>}
+          ) : swissWait}
         </section>
       </div>
       <section className="card tp-chog">
