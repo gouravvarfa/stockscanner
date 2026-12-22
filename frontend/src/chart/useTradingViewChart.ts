@@ -729,7 +729,32 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     zoomAnim.current = requestAnimationFrame(step);
   };
 
-  return { crosshair, setData, updateLast, fitContent, showLast, zoom, bollingerLatest, rsiLatest, paneTops };
+  /** Price <-> pixel on the main price pane, for overlays such as the Long / Short tool (null until the chart is ready). */
+  const priceAt = (y: number): number | null => {
+    const s = optionsRef.current.chartType === "line" ? closeLineSeriesRef.current : candleSeriesRef.current;
+    const v = s?.coordinateToPrice(y);
+    return v == null ? null : Number(v);
+  };
+  const yOf = (price: number): number | null => {
+    const s = optionsRef.current.chartType === "line" ? closeLineSeriesRef.current : candleSeriesRef.current;
+    const v = s?.priceToCoordinate(price);
+    return v == null ? null : Number(v);
+  };
+  const lastClose = (): number | null => barsRef.current.at(-1)?.close ?? null;
+  /** Bar index (logical, can be past the last bar) <-> pixel, so a box drawn on the chart moves with pan / zoom. */
+  const logicalAt = (x: number): number | null => {
+    const v = chartRef.current?.timeScale().coordinateToLogical(x);
+    return v == null ? null : Number(v);
+  };
+  const xOfLogical = (l: number): number | null => {
+    const v = chartRef.current?.timeScale().logicalToCoordinate(l as never);
+    return v == null ? null : Number(v);
+  };
+  const setInteractive = (on: boolean): void => {
+    chartRef.current?.applyOptions({ handleScroll: on, handleScale: on });
+  };
+
+  return { crosshair, setData, updateLast, fitContent, showLast, zoom, bollingerLatest, rsiLatest, paneTops, priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical };
 }
 
 /**

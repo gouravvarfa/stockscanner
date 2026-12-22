@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.4",
+    date: "22 Dec 2026",
+    title: "Long and Short tool on every chart",
+    subtitle: "Mark a trade on the chart and see your lots at once.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Long / Short box", text: "Tap ▲ Long or ▼ Short above the chart, then click the entry. Green target and red stop zones like TradingView - drag the edges to move entry, SL and target." },
+      { tag: "New", icon: "bolt", title: "Lots worked out for you", text: "Lots = capital x risk % ÷ (risk per share x futures lot). The futures lot size comes from Angel One; stocks without a future are sized in shares." },
+      { tag: "New", icon: "spark", title: "Your capital, risk and lot", text: "Set capital in ⚙, pick 0.5 / 1 / 1.5 / 2% or type any risk, and use a manual lot size if you want. Saved on this device." },
+    ],
+  },
+  {
     id: "2026-12-22.3",
     date: "22 Dec 2026",
     title: "Heatmap and sectors stay up to date",

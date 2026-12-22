@@ -4551,3 +4551,58 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .tp-sec > span { text-align: right; color: var(--text-muted, #475569); }
 .tp-sec.good { border-left: 4px solid #16a34a; } .tp-sec.bad { border-left: 4px solid #dc2626; } .tp-sec.mid { border-left: 4px solid #94a3b8; }
 .tp-kundali, .tp-transit, .tp-ashtak, .tp-bigdays, .tp-nifty, .tp-sectors { margin-top: 14px; }
+
+/* Chart · Long / Short position tool */
+.pt-buttons { position: absolute; top: 8px; right: 72px; z-index: 6; display: flex; gap: 6px; align-items: flex-start; }
+.pt-btn { font-weight: 600; }
+.pt-btn.long { color: #16a34a; } .pt-btn.short { color: #dc2626; }
+.pt-btn.long.active { background: #16a34a; color: #fff; } .pt-btn.short.active { background: #dc2626; color: #fff; }
+.pt-settings { position: absolute; top: 36px; right: 0; width: 270px; display: flex; flex-direction: column; gap: 10px; padding: 14px;
+  background: var(--surface, #fff); border: 1px solid var(--border, rgba(127,127,127,.3)); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.18); }
+.pt-settings b { font-weight: 600; }
+.pt-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted, #64748b); }
+.pt-f input { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border, rgba(127,127,127,.35)); background: var(--surface, #fff); color: var(--text, inherit); font-size: 13px; width: 100%; box-sizing: border-box; }
+.pt-seg { display: flex; gap: 4px; }
+.pt-seg button { flex: 1; padding: 5px 6px; border-radius: 7px; border: 1px solid var(--border, rgba(127,127,127,.35)); background: transparent; color: inherit; cursor: pointer; font-size: 12px; }
+.pt-seg button.on { background: var(--accent, #ea580c); border-color: var(--accent, #ea580c); color: #fff; }
+.pt-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.pt-catch { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
+.pt-catch span { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,.85); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 6px; }
+.pt-line { position: absolute; left: 0; right: 62px; height: 0; border-top: 2px solid; }
+.pt-line.entry { border-color: #3b82f6; } .pt-line.sl { border-color: #dc2626; border-top-style: dashed; } .pt-line.tgt { border-color: #16a34a; border-top-style: dashed; }
+.pt-tag { position: absolute; right: 0; top: -11px; pointer-events: auto; cursor: ns-resize; user-select: none; color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+.pt-line.entry .pt-tag { background: #3b82f6; } .pt-line.sl .pt-tag { background: #dc2626; } .pt-line.tgt .pt-tag { background: #16a34a; }
+.pt-zone { position: absolute; left: 0; right: 62px; }
+.pt-zone.gain { background: rgba(22,163,74,.13); } .pt-zone.loss { background: rgba(220,38,38,.12); }
+.pt-card { position: absolute; left: 10px; bottom: 34px; width: 270px; pointer-events: auto; padding: 12px; border-radius: 12px; font-size: 12.5px;
+  background: var(--surface, #fff); border: 1px solid var(--border, rgba(127,127,127,.3)); box-shadow: 0 10px 26px rgba(0,0,0,.16); display: flex; flex-direction: column; gap: 8px; }
+.pt-card.long { border-top: 3px solid #16a34a; } .pt-card.short { border-top: 3px solid #dc2626; }
+.pt-card-head { display: flex; justify-content: space-between; align-items: center; } .pt-card-head b { font-weight: 600; font-size: 13px; }
+.pt-x { border: 0; background: transparent; cursor: pointer; color: var(--text-muted, #64748b); font-size: 14px; }
+.pt-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pt-out { display: flex; flex-direction: column; gap: 6px; }
+.pt-big { display: flex; flex-direction: column; align-items: center; padding: 6px; border-radius: 8px; background: rgba(234,88,12,.08); }
+.pt-big b { font-size: 26px; font-weight: 600; line-height: 1.1; } .pt-big small { color: var(--text-muted, #64748b); }
+.pt-out ul { list-style: none; margin: 0; padding: 0; }
+.pt-out li { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--border, rgba(127,127,127,.12)); }
+.pt-out li b { font-weight: 600; } .pt-out .up { color: #16a34a; } .pt-out .down { color: #dc2626; }
+.pt-warn { margin: 0; color: #b45309; font-size: 12px; }
+@media (max-width: 700px) { .pt-card { width: auto; right: 10px; } .pt-buttons { right: 64px; } }
+/* position tool · TradingView-style box */
+.pt-box { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.pt-box .pt-zone { left: 0; right: 0; pointer-events: auto; cursor: move; }
+.pt-zone.gain { background: rgba(22,163,74,.2); } .pt-zone.loss { background: rgba(220,38,38,.18); }
+.pt-edge { position: absolute; left: 0; right: 0; height: 9px; margin-top: -4px; pointer-events: auto; cursor: ns-resize; }
+.pt-edge::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 1.5px solid; }
+.pt-edge.tgt::after { border-color: #16a34a; } .pt-edge.sl::after { border-color: #dc2626; } .pt-edge.entry::after { border-color: #64748b; border-top-width: 2px; }
+.pt-handle { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 2px solid #3b82f6; pointer-events: auto; cursor: ew-resize; }
+.pt-lbl { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 600; color: #fff; padding: 3px 8px; border-radius: 5px; pointer-events: none; }
+.pt-lbl.above { margin-top: -26px; } .pt-lbl.below { margin-top: 5px; }
+.pt-lbl.tgt { background: #16a34a; } .pt-lbl.sl { background: #dc2626; }
+.pt-lbl.mid { margin-top: -12px; background: #1e293b; pointer-events: auto; cursor: move; }
+.pt-lbl.mid.long { box-shadow: inset 3px 0 0 #16a34a; } .pt-lbl.mid.short { box-shadow: inset 3px 0 0 #dc2626; }
+.pt-risk-in { width: 64px !important; flex: none; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--border, rgba(127,127,127,.35)); background: var(--surface, #fff); color: inherit; }
+.pt-capline { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted, #64748b); }
+.pt-card .pt-f input { padding: 5px 6px; font-size: 12.5px; }
+.pt-mini { font-size: 12.5px; font-weight: 600; }
+.pt-card-head > span { display: flex; gap: 2px; }

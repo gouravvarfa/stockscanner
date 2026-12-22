@@ -7,6 +7,7 @@ import { DEFAULT_INDICATOR_SETTINGS, EOD_TIMEFRAMES, isEodOnly, type ChartDataSt
 import { useTradingViewChart, type ChartSeriesType } from "./useTradingViewChart";
 import { useLiveChart, type LiveCandle } from "./useLiveChart";
 import { MultiTimeframeView } from "./MultiTimeframeView";
+import { PositionTool } from "./PositionTool";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
 
 // Live engine (backend/live/candle_builder.py) only builds these five
@@ -137,6 +138,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   const [status, setStatus] = useState<ChartDataStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
   const barsRef = useRef<OHLCBar[]>([]);
   // Which symbol+timeframe barsRef currently holds — guards the live-merge
@@ -166,7 +168,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
     }
   }, [indicators]);
 
-  const { crosshair, setData, updateLast, fitContent, zoom, bollingerLatest, rsiLatest, paneTops } = useTradingViewChart(containerRef, {
+  const { crosshair, setData, updateLast, fitContent, zoom, bollingerLatest, rsiLatest, paneTops, priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical } = useTradingViewChart(containerRef, {
     indicators, chartType, timeframe, cupStructure: signalContext?.cupStructure ?? null, fibonacci: signalContext?.fibonacci ?? null,
   });
 
@@ -314,7 +316,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
           </div>
         </div>
 
-        <div className="chart-canvas-wrap">
+        <div className="chart-canvas-wrap" ref={wrapRef}>
           {/* Price pane legend */}
           <div className="chart-legend-overlay">
             <span className="chart-legend-title">
@@ -349,6 +351,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
             </div>
           )}
           <div ref={containerRef} className="chart-canvas-el" />
+          {status === "ready" && !multi && <PositionTool symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef} />}
           {multi && (
             <MultiTimeframeView symbol={symbol} title={signalContext?.title ?? symbol} indicators={indicators} onIndicators={setIndicators}
               timeframes={signalContext?.multi} note={signalContext?.multi?.length ? signalContext.explanation : undefined}
