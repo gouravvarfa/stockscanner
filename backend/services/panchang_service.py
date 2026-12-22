@@ -139,6 +139,7 @@ def day_panchang(day: str, lat: float = MUMBAI[0], lon: float = MUMBAI[1]) -> di
         "karana": _spans(_karana, karana_name, day, rise, rise + 1440),
         "moon_rashi": _spans(_rashi, lambda i: RASHIS[i], day, 0, 1440),
         "moon_nakshatra_today": _spans(_nak, lambda i: NAKSHATRAS[i], day, 0, 1440),
+        "muhurats": muhurats(day, rise, sset, _sun_event((dt.date.fromisoformat(day) + dt.timedelta(days=1)).isoformat(), lat, lon, True) + 1440),
         "source": "Swiss Ephemeris (Moshier), Lahiri",
     }
 
@@ -147,3 +148,196 @@ def _planet_row(name: str, lon: float, retro: bool) -> dict:
     nak = int(lon // NAK)
     return {"name": name, "lon": round(lon, 4), "rashi": RASHIS[int(lon // 30)], "deg": round(lon % 30, 2),
             "nakshatra": NAKSHATRAS[nak], "pada": int((lon % NAK) // (NAK / 4)) + 1, "retro": bool(retro)}
+
+
+# ---- Natal chart: lagna, houses, navamsa, Vimshottari dasha, Ashtakavarga, transits (owner, 22 Dec: "sab karo or advanced") ----
+SEVEN = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
+EXALT = {"Sun": 0, "Moon": 1, "Mars": 9, "Mercury": 5, "Jupiter": 3, "Venus": 11, "Saturn": 6}
+OWN = {"Sun": [4], "Moon": [3], "Mars": [0, 7], "Mercury": [2, 5], "Jupiter": [8, 11], "Venus": [1, 6], "Saturn": [9, 10]}
+# Parashari Ashtakavarga: for each planet, the houses (counted from each contributor) that give it a bindu
+_BAV = {
+    "Sun": {"Sun": [1, 2, 4, 7, 8, 9, 10, 11], "Moon": [3, 6, 10, 11], "Mars": [1, 2, 4, 7, 8, 9, 10, 11], "Mercury": [3, 5, 6, 9, 10, 11, 12],
+            "Jupiter": [5, 6, 9, 11], "Venus": [6, 7, 12], "Saturn": [1, 2, 4, 7, 8, 9, 10, 11], "Lagna": [3, 4, 6, 10, 11, 12]},
+    "Moon": {"Sun": [3, 6, 7, 8, 10, 11], "Moon": [1, 3, 6, 7, 10, 11], "Mars": [2, 3, 5, 6, 9, 10, 11], "Mercury": [1, 3, 4, 5, 7, 8, 10, 11],
+             "Jupiter": [1, 4, 7, 8, 10, 11, 12], "Venus": [3, 4, 5, 7, 9, 10, 11], "Saturn": [3, 5, 6, 11], "Lagna": [3, 6, 10, 11]},
+    "Mars": {"Sun": [3, 5, 6, 10, 11], "Moon": [3, 6, 11], "Mars": [1, 2, 4, 7, 8, 10, 11], "Mercury": [3, 5, 6, 11],
+             "Jupiter": [6, 10, 11, 12], "Venus": [6, 8, 11, 12], "Saturn": [1, 4, 7, 8, 9, 10, 11], "Lagna": [1, 3, 6, 10, 11]},
+    "Mercury": {"Sun": [5, 6, 9, 11, 12], "Moon": [2, 4, 6, 8, 10, 11], "Mars": [1, 2, 4, 7, 8, 9, 10, 11], "Mercury": [1, 3, 5, 6, 9, 10, 11, 12],
+                "Jupiter": [6, 8, 11, 12], "Venus": [1, 2, 3, 4, 5, 8, 9, 11], "Saturn": [1, 2, 4, 7, 8, 9, 10, 11], "Lagna": [1, 2, 4, 6, 8, 10, 11]},
+    "Jupiter": {"Sun": [1, 2, 3, 4, 7, 8, 9, 10, 11], "Moon": [2, 5, 7, 9, 11], "Mars": [1, 2, 4, 7, 8, 10, 11], "Mercury": [1, 2, 4, 5, 6, 9, 10, 11],
+                "Jupiter": [1, 2, 3, 4, 7, 8, 10, 11], "Venus": [2, 5, 6, 9, 10, 11], "Saturn": [3, 5, 6, 12], "Lagna": [1, 2, 4, 5, 6, 7, 9, 10, 11]},
+    "Venus": {"Sun": [8, 11, 12], "Moon": [1, 2, 3, 4, 5, 8, 9, 11, 12], "Mars": [3, 5, 6, 9, 11, 12], "Mercury": [3, 5, 6, 9, 11],
+              "Jupiter": [5, 8, 9, 10, 11], "Venus": [1, 2, 3, 4, 5, 8, 9, 10, 11], "Saturn": [3, 4, 5, 8, 9, 10, 11], "Lagna": [1, 2, 3, 4, 5, 8, 9, 11]},
+    "Saturn": {"Sun": [1, 2, 4, 7, 8, 10, 11], "Moon": [3, 6, 11], "Mars": [3, 5, 6, 10, 11, 12], "Mercury": [6, 8, 9, 10, 11, 12],
+               "Jupiter": [5, 6, 11, 12], "Venus": [6, 11, 12], "Saturn": [3, 5, 6, 11], "Lagna": [1, 3, 4, 6, 10, 11]},
+}
+DASHA = [("Ketu", 7), ("Venus", 20), ("Sun", 6), ("Moon", 10), ("Mars", 7), ("Rahu", 18), ("Jupiter", 16), ("Saturn", 19), ("Mercury", 17)]
+HOUSE_NOTE = {1: "Self", 2: "Wealth", 3: "Effort", 4: "Comfort", 5: "Speculation", 6: "Competition", 7: "Partners",
+              8: "Sudden loss", 9: "Luck", 10: "Career", 11: "Gains", 12: "Expenses"}
+
+
+def dignity(name: str, sign: int) -> str:
+    if name not in EXALT:
+        return ""
+    if sign == EXALT[name]:
+        return "Exalted"
+    if sign == (EXALT[name] + 6) % 12:
+        return "Debilitated"
+    if sign in OWN[name]:
+        return "Own sign"
+    return ""
+
+
+def _positions(jd: float) -> dict[str, tuple[float, float]]:
+    out = {n: _lon(b, jd) for n, b in PLANETS.items()}
+    out["Ketu"] = ((out["Rahu"][0] + 180) % 360, out["Rahu"][1])
+    return out
+
+
+def _bav(signs: dict[str, int]) -> dict[str, list[int]]:
+    """Bindus of each of the 7 planets in each of the 12 signs, from the natal signs (incl. Lagna)."""
+    out = {}
+    for p, table in _BAV.items():
+        row = [0] * 12
+        for contrib, houses in table.items():
+            for h in houses:
+                row[(signs[contrib] + h - 1) % 12] += 1
+        out[p] = row
+    return out
+
+
+def _add_years(t: dt.datetime, years: float) -> dt.datetime:
+    return t + dt.timedelta(days=years * 365.25)
+
+
+def _dasha(moon_lon: float, birth: dt.datetime, now: dt.datetime) -> dict:
+    nak = int(moon_lon // NAK)
+    frac = (moon_lon % NAK) / NAK
+    i0 = nak % 9
+    start = _add_years(birth, -frac * DASHA[i0][1])  # when the running maha dasha began (before birth)
+    mahas = []
+    t = start
+    for k in range(10):
+        lord, yrs = DASHA[(i0 + k) % 9]
+        end = _add_years(t, yrs)
+        antars, a = [], t
+        for j in range(9):
+            al, ay = DASHA[(i0 + k + j) % 9]
+            ae = _add_years(a, yrs * ay / 120)
+            antars.append({"lord": al, "start": a.date().isoformat(), "end": ae.date().isoformat()})
+            a = ae
+        mahas.append({"lord": lord, "start": t.date().isoformat(), "end": end.date().isoformat(), "antar": antars})
+        t = end
+    cur = next((m for m in mahas if m["start"] <= now.date().isoformat() < m["end"]), None)
+    cur_a = next((a for a in cur["antar"] if a["start"] <= now.date().isoformat() < a["end"]), None) if cur else None
+    return {"maha": mahas, "current": {"maha": cur and cur["lord"], "maha_end": cur and cur["end"],
+                                       "antar": cur_a and cur_a["lord"], "antar_end": cur_a and cur_a["end"]}}
+
+
+@lru_cache(maxsize=64)
+def natal(dob: str, tob: str, lat: float, lon: float, day: str) -> dict:
+    swe.set_sid_mode(swe.SIDM_LAHIRI)
+    h, m = (int(x) for x in tob.split(":"))
+    jd = _jd(dob, h * 60 + m)
+    _, ascmc = swe.houses_ex(jd, lat, lon, b"W", swe.FLG_SIDEREAL)
+    asc = ascmc[0] % 360
+    lag = int(asc // 30)
+    pos = _positions(jd)
+    signs = {n: int(v[0] // 30) for n, v in pos.items()}
+    signs["Lagna"] = lag
+    planets = [{"name": "Lagna", "lon": round(asc, 4), "rashi": RASHIS[lag], "deg": round(asc % 30, 2), "house": 1,
+                "nakshatra": NAKSHATRAS[int(asc // NAK)], "pada": int((asc % NAK) // (NAK / 4)) + 1,
+                "navamsa": RASHIS[int(asc / (30 / 9)) % 12], "retro": False, "dignity": ""}]
+    for n, (lo, sp) in pos.items():
+        s = signs[n]
+        planets.append({"name": n, "lon": round(lo, 4), "rashi": RASHIS[s], "deg": round(lo % 30, 2), "house": (s - lag) % 12 + 1,
+                        "nakshatra": NAKSHATRAS[int(lo // NAK)], "pada": int((lo % NAK) // (NAK / 4)) + 1,
+                        "navamsa": RASHIS[int(lo / (30 / 9)) % 12], "retro": n in ("Rahu", "Ketu") or sp < 0, "dignity": dignity(n, s)})
+    bav = _bav(signs)
+    sav = [sum(bav[p][i] for p in SEVEN) for i in range(12)]
+    # transit: today's planets at 9:15 IST through the natal houses, with their Ashtakavarga bindus
+    tjd = _jd(day, 555)
+    tpos = _positions(tjd)
+    transit = []
+    for n, (lo, sp) in tpos.items():
+        s = int(lo // 30)
+        house = (s - lag) % 12 + 1
+        transit.append({"name": n, "rashi": RASHIS[s], "deg": round(lo % 30, 2), "house": house, "house_note": HOUSE_NOTE[house],
+                        "from_moon": (s - signs["Moon"]) % 12 + 1, "bindus": bav[n][s] if n in bav else None, "sav": sav[s],
+                        "retro": n in ("Rahu", "Ketu") or sp < 0, "dignity": dignity(n, s)})
+    birth_dt = dt.datetime.fromisoformat(f"{dob}T{tob}")
+    return {"lagna": RASHIS[lag], "lagna_n": lag, "moon_rashi": signs["Moon"], "moon_nakshatra": int(pos["Moon"][0] // NAK),
+            "planets": planets, "ashtakavarga": {"bav": bav, "sav": sav, "signs": RASHIS},
+            "dasha": _dasha(pos["Moon"][0], birth_dt, dt.datetime.fromisoformat(f"{day}T12:00")), "transit": transit}
+
+
+# ---- Big days: eclipses, Amavasya / Purnima, retrograde and direct stations, sign changes ----
+@lru_cache(maxsize=16)
+def events(start: str, days: int = 90) -> list[dict]:
+    swe.set_sid_mode(swe.SIDM_LAHIRI)
+    out: list[dict] = []
+    d0 = dt.date.fromisoformat(start)
+    jd0, jd1 = _jd(start, 0), _jd(start, 0) + days
+
+    def ist(jd: float) -> tuple[str, int]:
+        y, mo, d, hr = swe.revjul(jd + IST / 24)
+        return dt.date(y, mo, d).isoformat(), int(round(hr * 60))
+
+    for kind, fn in (("Solar eclipse", lambda j: swe.sol_eclipse_when_glob(j, swe.FLG_MOSEPH)),
+                     ("Lunar eclipse", lambda j: swe.lun_eclipse_when(j, swe.FLG_MOSEPH))):
+        j = jd0
+        while True:
+            t = fn(j)[1][0]
+            if t > jd1:
+                break
+            day, mi = ist(t)
+            out.append({"day": day, "at": mi, "kind": "eclipse", "title": kind, "planet": "Sun" if kind[0] == "S" else "Moon"})
+            j = t + 20
+    prev = None
+    for k in range(days + 2):
+        day = (d0 + dt.timedelta(days=k)).isoformat()
+        jd = _jd(day, 0)
+        pos = _positions(jd)
+        elong = (pos["Moon"][0] - pos["Sun"][0]) % 360
+        if prev:
+            pe = prev["_el"]
+            on = prev["_day"]  # the change happened between yesterday's and today's midnight: it falls on yesterday
+            for target, name in ((0, "Amavasya"), (180, "Purnima")):
+                if (pe - target) % 360 > 300 and (elong - target) % 360 < 60:
+                    out.append({"day": on, "kind": "moon", "title": name, "planet": "Moon"})
+            for n in ("Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu"):
+                s0, s1 = int(prev[n][0] // 30), int(pos[n][0] // 30)
+                if s0 != s1:
+                    out.append({"day": on, "kind": "ingress", "title": f"{n} enters {RASHIS[s1]}", "planet": n})
+                if n not in ("Sun", "Rahu") and (prev[n][1] < 0) != (pos[n][1] < 0):
+                    out.append({"day": on, "kind": "station", "title": f"{n} {'turns retrograde' if pos[n][1] < 0 else 'turns direct'}", "planet": n})
+        prev = dict(pos)
+        prev["_el"] = elong
+        prev["_day"] = day
+    out = [e for e in out if start <= e["day"] < (d0 + dt.timedelta(days=days)).isoformat()]
+    out.sort(key=lambda e: (e["day"], e.get("at", 0)))
+    return out
+
+
+# ---- Muhurat windows for any place ----
+RAHU_PART = [8, 2, 7, 5, 6, 4, 3]   # Sun..Sat, 1-based eighth of the day
+YAMA_PART = [5, 4, 3, 2, 1, 7, 6]
+GULIKA_PART = [7, 6, 5, 4, 3, 2, 1]
+# Dur muhurta: which of the 15 day muhurtas (1-based) are inauspicious, Sun..Sat
+DUR = [[14], [9, 12], [4], [8], [6, 12], [4, 9], [1, 2]]
+
+
+def muhurats(day: str, rise: float, sset: float, next_rise: float) -> list[dict]:
+    wd = (dt.date.fromisoformat(day).weekday() + 1) % 7  # 0 = Sunday
+    eighth = (sset - rise) / 8
+    mu = (sset - rise) / 15
+    night_mu = (next_rise - sset) / 15
+    w = lambda name, s, e, tone: {"name": name, "start": round(s, 1), "end": round(e, 1), "tone": tone}
+    out = [w("Brahma Muhurta", rise - 2 * night_mu, rise - night_mu, "good"),
+           w("Abhijit", rise + 7 * mu, rise + 8 * mu, "good"),
+           w("Rahu Kaal", rise + (RAHU_PART[wd] - 1) * eighth, rise + RAHU_PART[wd] * eighth, "bad"),
+           w("Yamaganda", rise + (YAMA_PART[wd] - 1) * eighth, rise + YAMA_PART[wd] * eighth, "bad"),
+           w("Gulika", rise + (GULIKA_PART[wd] - 1) * eighth, rise + GULIKA_PART[wd] * eighth, "bad")]
+    out += [w("Dur Muhurta", rise + (k - 1) * mu, rise + k * mu, "bad") for k in DUR[wd]]
+    out.append(w("Godhuli", sset - mu / 2, sset + mu / 2, "good"))
+    return sorted(out, key=lambda x: x["start"])
