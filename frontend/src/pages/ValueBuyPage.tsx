@@ -75,6 +75,9 @@ export function ValueBuyPage() {
     () => (strongOnly && hasStrongInfo ? allSignals.filter((s) => strongMap[s.symbol]) : allSignals).filter((s) => inMarket(s.symbol, market)),
     [allSignals, strongOnly, hasStrongInfo, strongMap, market],
   );
+  // owner, 22 Dec ("value buy me kuch nhi aaraha"): when no sector is Strong or at its own 40 support the sector list is
+  // empty - then show the plain Value Buy stocks instead of an empty page
+  const hasZone = (vb?.support_zone?.length ?? 0) > 0;
   const zoneRows = useMemo(() => vb?.support_zone?.filter((r) => inMarket(r.symbol, market)), [vb, market]);
   const rows = useMemo(() => {
     const q = query.trim().toUpperCase();
@@ -198,7 +201,7 @@ export function ValueBuyPage() {
               Stocks scanned: {vb.stocks_scanned} · failed: {vb.stocks_failed}
             </div>
             <div>
-              Value Buy: <strong>{vb.support_zone ? vb.support_zone.length : allSignals.length}</strong>
+              Value Buy: <strong>{hasZone ? vb.support_zone!.length : allSignals.length}</strong>
               {hasStrongInfo && <span className="muted small"> · {strongCount} in strong sectors</span>}
             </div>
             {vb.strong_sectors && vb.strong_sectors.length > 0 && (
@@ -279,9 +282,9 @@ export function ValueBuyPage() {
           )}
 
           <div className="card">
-            <MarketTabs value={market} onChange={setMarket} symbols={(vb.support_zone ?? allSignals).map((r) => r.symbol)} />
+            <MarketTabs value={market} onChange={setMarket} symbols={(hasZone ? vb.support_zone! : allSignals).map((r) => r.symbol)} />
             <div className="vb-toolbar">
-              {vb.support_zone ? (
+              {hasZone ? (
                 <div className="vb-seg vb-view" role="tablist" aria-label="List">
                   {([["all", "All"], ["drives", "3–5 Drive"], ["strong", "Strong sector"], ["value", "Sector at 40"]] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "active" : ""} onClick={() => setView(k)}>
@@ -290,7 +293,10 @@ export function ValueBuyPage() {
                   ))}
                 </div>
               ) : (
-                <h2 style={{ margin: 0 }}>Value Buy stocks</h2>
+                <div>
+                  <h2 style={{ margin: 0 }}>Value Buy stocks</h2>
+                  {vb.support_zone && <p className="muted small" style={{ margin: "2px 0 0" }}>No sector is Strong or at its 40 support today, so these are all stocks that pass Value Buy, from any sector.</p>}
+                </div>
               )}
               {hasStrongInfo && (
                 <div className="vb-seg" role="tablist" aria-label="Which stocks">
@@ -310,7 +316,7 @@ export function ValueBuyPage() {
                 aria-label="Search a stock"
               />
             </div>
-            {view !== "vb" && vb.support_zone ? (
+            {view !== "vb" && hasZone ? (
               <SupportZoneCard key={view} mode={view} rows={zoneRows!} strongMap={strongMap} strongOnly={strongOnly && hasStrongInfo} query={query} />
             ) : rows.length === 0 ? (
               <p className="muted" style={{ marginBottom: 0 }}>
