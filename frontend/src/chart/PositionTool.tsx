@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Long / Short position tool on the chart (owner, 22 Dec 2026: "long or short wala tool chahiye, apne app lot bhi bata
@@ -84,31 +85,32 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
   const [mini, setMini] = useState(false);
   // the details card can be dragged anywhere inside the chart by its title bar; remembered on this device
   const [cardAt, setCardAt] = useState<{ x: number; y: number } | null>(() => {
-    try { return JSON.parse(localStorage.getItem("scanner.positionTool.card") ?? "null"); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem("scanner.positionTool.screen") ?? "null"); } catch { return null; }
   });
   const cardRef = useRef<HTMLDivElement | null>(null);
   const cardDrag = useRef<{ dx: number; dy: number } | null>(null);
   const startCardDrag = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("button")) return;
-    const r = cardRef.current?.getBoundingClientRect(), w = wrapRef.current?.getBoundingClientRect();
-    if (!r || !w) return;
+    const r = cardRef.current?.getBoundingClientRect();
+    if (!r) return;
     e.preventDefault();
     cardDrag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
     geom.setInteractive(false);
   };
   useEffect(() => {
     const move = (e: PointerEvent) => {
-      const d = cardDrag.current, w = wrapRef.current?.getBoundingClientRect(), c = cardRef.current;
-      if (!d || !w || !c) return;
-      const x = Math.min(Math.max(0, e.clientX - w.left - d.dx), w.width - c.offsetWidth - 64);
-      const y = Math.min(Math.max(0, e.clientY - w.top - d.dy), w.height - c.offsetHeight);
+      // anywhere on the screen (owner: "poori screen me drag ho"), kept fully visible
+      const d = cardDrag.current, c = cardRef.current;
+      if (!d || !c) return;
+      const x = Math.min(Math.max(0, e.clientX - d.dx), window.innerWidth - c.offsetWidth);
+      const y = Math.min(Math.max(0, e.clientY - d.dy), window.innerHeight - 40);
       setCardAt({ x, y });
     };
     const up = () => {
       if (!cardDrag.current) return;
       cardDrag.current = null;
       geom.setInteractive(true);
-      setCardAt((cur) => { if (cur) localStorage.setItem("scanner.positionTool.card", JSON.stringify(cur)); return cur; });
+      setCardAt((cur) => { if (cur) localStorage.setItem("scanner.positionTool.screen", JSON.stringify(cur)); return cur; });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -272,8 +274,12 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
         {pos && calc && (
           <>
             {box}
-            <div ref={cardRef} className={`pt-card ${pos.side}`}
-              style={cardAt ? { left: cardAt.x, top: cardAt.y, bottom: "auto" } : undefined}>
+            {createPortal(<div ref={cardRef} className={`pt-card pt-card-float ${pos.side}`}
+              style={(() => {
+                const w = wrapRef.current?.getBoundingClientRect();
+                const at = cardAt ?? (w ? { x: w.left + 10, y: w.top + 84 } : { x: 20, y: 120 });
+                return { left: Math.min(at.x, window.innerWidth - 240), top: Math.min(at.y, window.innerHeight - 40), maxHeight: `calc(100vh - ${Math.max(8, Math.min(at.y, window.innerHeight - 40))}px - 8px)` };
+              })()}>
               <div className="pt-card-head" onPointerDown={startCardDrag} title="Drag to move this card"><b>{pos.side === "long" ? "▲ Long" : "▼ Short"} · {symbol}</b>
                 <span><button type="button" className="pt-x" aria-label={mini ? "Show details" : "Hide details"} title={mini ? "Show details" : "Hide details"} onClick={() => setMini(!mini)}>{mini ? "▢" : "–"}</button>
                 <button type="button" className="pt-x" aria-label="Remove position" title="Remove" onClick={() => setPos(null)}>✕</button></span></div>
@@ -333,7 +339,7 @@ export function PositionTool({ symbol, geom, wrapRef }: { symbol: string; geom: 
               )}
               </>}
               {!mini && <small className="muted">Drag the box edges for entry, SL and target, the middle to move it, the right dot to widen · planning only, no order is placed</small>}
-            </div>
+            </div>, document.body)}
           </>
         )}
       </div>

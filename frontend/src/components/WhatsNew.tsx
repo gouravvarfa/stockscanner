@@ -20,14 +20,15 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-22.8",
+    id: "2026-12-22.9",
     date: "22 Dec 2026",
-    title: "Every MP and Gujarat district",
+    title: "Every MP and Gujarat district, and a free card",
     subtitle: "Search your city or birth place in the Panchang.",
     theme: "forest",
     art: "numerology",
     features: [
       { tag: "New", icon: "lotus", title: "All districts of MP and Gujarat", text: "52 Madhya Pradesh and 30 Gujarat district towns, with Dahod, Jhabua and Petlawad, for exact timings and your kundali.", to: "/trading-panchang" },
+      { tag: "Improved", icon: "chart", title: "Move the position card anywhere", text: "Hold ⠿ on the card's title and drag it anywhere on the screen, even outside the chart." },
       { tag: "New", icon: "spark", title: "Search a place", text: "Type a few letters in City or Birth place (e.g. \"dah\" for Dahod) and pick it from the list.", to: "/trading-panchang" },
     ],
   },

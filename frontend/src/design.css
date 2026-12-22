@@ -4662,3 +4662,14 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
   list-style: none; background: var(--surface, #fff); border: 1px solid var(--border, rgba(127,127,127,.3)); border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,.16); }
 .tp-city-list li { padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
 .tp-city-list li:hover, .tp-city-list li.on { background: rgba(234,88,12,.1); }
+/* the position card floats over the whole screen and can be dragged anywhere */
+.pt-card.pt-card-float { position: fixed; z-index: 1200; bottom: auto; right: auto; pointer-events: auto; }
+/* two legs need room: wider card, one line per figure */
+.pt-card.pt-card-float { width: 360px; }
+.pt-pl { gap: 8px; } .pt-pl span { white-space: nowrap; } .pt-pl b { text-align: right; }
+.pt-legs.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 700px) { .pt-card.pt-card-float { width: min(360px, calc(100vw - 16px)); } .pt-legs.two { grid-template-columns: 1fr; } }
+.pt-legs.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pt-leg { min-width: 0; overflow: hidden; }
+.pt-pl b { white-space: nowrap; }
+.pt-pl { flex-wrap: wrap; }
