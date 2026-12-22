@@ -33,7 +33,7 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    id: "2026-12-22.11",
+    id: "2026-12-22.14",
     date: "22 Dec 2026",
     title: "A steadier, cleaner chart",
     subtitle: "No more drift after a swipe, and a more professional look.",
@@ -42,6 +42,8 @@ export const RELEASES: Release[] = [
     features: [
       { tag: "Fixed", icon: "bolt", title: "No shake after a swipe", text: "Moving the chart up, down or sideways stops the moment you lift your finger - no more drifting or shaking. Drawings and the Long/Short box stay locked to the candles." },
       { tag: "Improved", icon: "chart", title: "Professional look", text: "Teal and red candles, a dashed crosshair with dark price and time labels, and a thin border on the price and time scales." },
+      { tag: "Improved", icon: "chart", title: "True RSI and Bollinger lines", text: "RSI and the Bollinger bands are drawn point to point, so they no longer swing past the real values." },
+      { tag: "Improved", icon: "grid", title: "No empty volume", text: "Charts with no volume at all, such as USD/INR and sector indices, no longer show an empty Vol 0 pane." },
       { tag: "Improved", icon: "spark", title: "Less clutter", text: "The ✎ Draw button is gone - use the + on the price scale to draw lines and channels." },
     ],
   },

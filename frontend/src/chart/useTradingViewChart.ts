@@ -548,9 +548,9 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       return;
     }
     const colors = getChartThemeColors();
-    const upper = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, priceLineVisible: false });
-    const middle = chart.addSeries(LineSeries, { color: colors.warning, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, priceLineVisible: false });
-    const lower = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Curved, crosshairMarkerVisible: false, priceLineVisible: false });
+    const upper = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Simple, crosshairMarkerVisible: false, priceLineVisible: false });
+    const middle = chart.addSeries(LineSeries, { color: colors.warning, lineWidth: 1, lineType: LineType.Simple, crosshairMarkerVisible: false, priceLineVisible: false });
+    const lower = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 1, lineType: LineType.Simple, crosshairMarkerVisible: false, priceLineVisible: false });
     bbUpperRef.current = upper;
     bbMiddleRef.current = middle;
     bbLowerRef.current = lower;
@@ -582,7 +582,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       return;
     }
     const colors = getChartThemeColors();
-    const rsiSeries = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 2, lineType: LineType.Curved }, chart.panes().length);
+    const rsiSeries = chart.addSeries(LineSeries, { color: colors.purple, lineWidth: 2, lineType: LineType.Simple }, chart.panes().length);
     rsiSeries.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } });
     rsiSeriesRef.current = rsiSeries;
     // 2026-12-20 (owner: same RSI as the SAHI app): 60 strong / 40 weak dashed lines, a faint 50, the 40-60 band shaded

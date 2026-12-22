@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles, fetchTodayFill, periodStart, samePeriod } from "./chartDatafeed";
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { OHLCReadout, fmtVolume } from "./OHLCReadout";
@@ -181,8 +181,11 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
     }
   }, [indicators]);
 
+  // no volume pane for a chart that has no volume at all (USD/INR, sector indices) - owner, 22 Dec ("Vol 0")
+  const [noVolume, setNoVolume] = useState(false);
+  const shownIndicators = useMemo(() => (noVolume && indicators.volume ? { ...indicators, volume: false } : indicators), [indicators, noVolume]);
   const { crosshair, setData, updateLast, fitContent, zoom, bollingerLatest, rsiLatest, paneTops, priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical } = useTradingViewChart(containerRef, {
-    indicators, chartType, timeframe, cupStructure: signalContext?.cupStructure ?? null, fibonacci: signalContext?.fibonacci ?? null,
+    indicators: shownIndicators, chartType, timeframe, cupStructure: signalContext?.cupStructure ?? null, fibonacci: signalContext?.fibonacci ?? null,
   });
 
   useEffect(() => {
@@ -201,6 +204,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
         }
         barsRef.current = bars;
         barsOwnerRef.current = `${symbol}:${timeframe}`;
+        setNoVolume(bars.length > 0 && bars.every((b) => !b.volume));
         setData(bars);
         setStatus("ready");
         // the end-of-day file stops at the previous session: add today's real candle (2026-12-08)
