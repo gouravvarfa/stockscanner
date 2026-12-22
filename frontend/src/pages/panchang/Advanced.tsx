@@ -16,6 +16,7 @@ export const CITIES: { name: string; lat: number; lon: number }[] = [
   { name: "Guwahati", lat: 26.1445, lon: 91.7362 }, { name: "Kochi", lat: 9.9312, lon: 76.2673 }, { name: "Varanasi", lat: 25.3176, lon: 82.9739 },
   { name: "Dahod (Gujarat)", lat: 22.8355, lon: 74.255 }, { name: "Petlawad (Jhabua)", lat: 23.0115, lon: 74.7977 },
   { name: "Jhabua", lat: 22.7677, lon: 74.5909 },
+  { name: "Rajgarh (Dhar)", lat: 22.678, lon: 74.945 }, { name: "Biaora (Rajgarh)", lat: 23.9204, lon: 76.9104 },
   // every district headquarters of Madhya Pradesh and Gujarat (owner, 22 Dec 2026)
   { name: "Agar Malwa (MP)", lat: 23.71, lon: 76.01 },
   { name: "Alirajpur (MP)", lat: 22.31, lon: 74.36 },
@@ -101,6 +102,32 @@ export const CITIES: { name: string; lat: number; lon: number }[] = [
   { name: "Valsad (Gujarat)", lat: 20.59, lon: 72.93 },
   { name: "Udaipur", lat: 24.5854, lon: 73.7125 }, { name: "Raipur", lat: 21.2514, lon: 81.6296 }, { name: "Dehradun", lat: 30.3165, lon: 78.0322 },
 ];
+/** A place box you can type into: matches any part of the name, ignoring case ("dah" finds Dahod). */
+export function CityPicker({ value, onChange, label }: { value: string; onChange: (name: string) => void; label?: string }) {
+  const [q, setQ] = useState(value);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setQ(value); }, [value]);
+  const t = q.trim().toLowerCase();
+  const hits = (t && t !== value.toLowerCase() ? CITIES.filter((c) => c.name.toLowerCase().includes(t)) : CITIES).slice(0, 60);
+  const pick = (name: string) => { onChange(name); setQ(name); setOpen(false); };
+  return (
+    <div className="tp-city">
+      <input type="search" className="tp-date" aria-label={label ?? "Place"} placeholder="Search a city or district" value={q}
+        onFocus={(e) => { setOpen(true); e.currentTarget.select(); }} onBlur={() => setTimeout(() => { setOpen(false); setQ(value); }, 150)}
+        onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+        onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) pick(hits[0].name); if (e.key === "Escape") setOpen(false); }} />
+      {open && (
+        <ul className="tp-city-list" role="listbox">
+          {hits.length ? hits.map((c) => (
+            <li key={c.name} role="option" aria-selected={c.name === value} className={c.name === value ? "on" : ""}
+              onMouseDown={(e) => { e.preventDefault(); pick(c.name); }}>{c.name}</li>
+          )) : <li className="muted">No place found</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export const cityOf = (name?: string) => CITIES.find((c) => c.name === name) ?? CITIES[0];
 
 const RASHI_ORDER = ["Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya", "Tula", "Vrishchika", "Dhanu", "Makara", "Kumbha", "Meena"];

@@ -4,7 +4,7 @@ import {
   todayIst, type Birth, type Planet, tithiOf, yogaOf, horas, HORA_NOTE, backtest,
 } from "./panchang/astro";
 import niftyDaily from "../data/niftyDaily.json";
-import { BigDays, CITIES, Kundali, NiftyBy, PlanetSectors, cityOf, niftyStats } from "./panchang/Advanced";
+import { BigDays, CityPicker, Kundali, NiftyBy, PlanetSectors, cityOf, niftyStats } from "./panchang/Advanced";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 type Span = { name: string; until: number | null };
@@ -185,9 +185,7 @@ export function TradingPanchangPage() {
           <input type="date" className="tp-date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
           <button type="button" className="tp-btn" aria-label="Next day" onClick={() => setDay(addDays(day, 1))}>›</button>
           <button type="button" className="tp-btn" onClick={() => setDay(todayIst())}>Today</button>
-          <select className="tp-date" aria-label="City" value={city} onChange={(e) => setCity(e.target.value)}>
-            {CITIES.map((c) => <option key={c.name}>{c.name}</option>)}
-          </select>
+          <CityPicker label="City" value={city} onChange={setCity} />
           <button type="button" className="tp-btn tp-btn-main" onClick={() => setEditing(!editing)}>{birth ? "Your Moon" : "Birth details"}</button>
         </div>
       </div>
@@ -202,7 +200,7 @@ export function TradingPanchangPage() {
             <label className="tp-field"><span>Birth time (IST)</span>
               <input type="time" value={tob} onChange={(e) => setTob(e.target.value)} /></label>
             <label className="tp-field"><span>Birth place</span>
-              <select value={bplace} onChange={(e) => setBplace(e.target.value)}>{CITIES.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
+              <CityPicker label="Birth place" value={bplace} onChange={setBplace} /></label>
             <button type="button" className="tp-btn tp-btn-main" disabled={!dob || !tob} onClick={() => {
               const [h, m] = tob.split(":").map(Number);
               const lon = sidereal("Moon", istDate(dob, h * 60 + m));

@@ -4655,3 +4655,10 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .pt-card-head::before { content: "⠿"; color: var(--text-muted, #94a3b8); margin-right: 6px; font-size: 12px; }
 .pt-card-head:active { cursor: grabbing; }
 .pt-card { background: color-mix(in srgb, var(--surface, #fff) 96%, transparent); backdrop-filter: blur(4px); }
+/* searchable place picker */
+.tp-city { position: relative; min-width: 210px; }
+.tp-city input { width: 100%; box-sizing: border-box; }
+.tp-city-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 280px; overflow-y: auto; margin: 0; padding: 4px;
+  list-style: none; background: var(--surface, #fff); border: 1px solid var(--border, rgba(127,127,127,.3)); border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,.16); }
+.tp-city-list li { padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
+.tp-city-list li:hover, .tp-city-list li.on { background: rgba(234,88,12,.1); }
