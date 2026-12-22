@@ -29,6 +29,10 @@ import { calculateBollingerBands, calculateRSI } from "./chartStudies";
 import { getChartThemeColors } from "./chartTheme";
 import type { CupStructure, FibonacciLevels, IndicatorSettings, OHLCBar } from "./chartTypes";
 
+// professional candle colours (TradingView-like teal / red), same in light and dark
+const CANDLE_UP = "#089981";
+const CANDLE_DOWN = "#f23645";
+
 export interface CrosshairReadout {
   time: number;
   open: number;
@@ -348,13 +352,14 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const colors = getChartThemeColors();
     const chart = createChart(container, {
       layout: {
-        background: { color: colors.background }, textColor: colors.text, fontFamily: "inherit", attributionLogo: false,
+        background: { color: colors.background }, textColor: colors.text, fontFamily: "inherit", fontSize: 11, attributionLogo: false,
         panes: { separatorColor: colors.border, separatorHoverColor: colors.grid, enableResize: true },
       },
       // calmer, more professional look (2026-11-23): no vertical grid, faint horizontal lines, room above/below
       grid: { vertLines: { visible: false }, horzLines: { color: colors.grid, style: 1 } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.06 } },
-      kineticScroll: { mouse: true, touch: true },
+      rightPriceScale: { borderVisible: true, borderColor: colors.border, scaleMargins: { top: 0.08, bottom: 0.06 }, entireTextOnly: true },
+      // no momentum after a drag (owner 22 Dec: the chart kept drifting / shaking after a swipe)
+      kineticScroll: { mouse: false, touch: false },
       // 2026-09-28: fixRightEdge/rightOffset:0 (added the same day to chase
       // a "latest candle missing" report) turned out to be the WRONG fix —
       // that report's real cause was a stale HTTP cache + a live-merge bug
@@ -365,11 +370,11 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       // a small fixed gap after the last bar — same as TradingView's own
       // default — is the correct, permanent setting; never re-add
       // fixRightEdge/rightOffset:0 to "fix" a missing-candle symptom again.
-      timeScale: { borderVisible: false, timeVisible: true, rightOffset: 12, barSpacing: 8, minBarSpacing: 2 },
+      timeScale: { borderVisible: true, borderColor: colors.border, timeVisible: true, rightOffset: 12, barSpacing: 8, minBarSpacing: 2 },
       crosshair: {
         mode: 0, // free crosshair: glides with the mouse instead of jumping candle to candle (smooth like SAHI)
-        vertLine: { color: colors.muted, width: 1, style: 3, labelBackgroundColor: colors.text },
-        horzLine: { color: colors.muted, width: 1, style: 3, labelBackgroundColor: colors.text },
+        vertLine: { color: colors.muted, width: 1, style: 2, labelBackgroundColor: "#363a45" },
+        horzLine: { color: colors.muted, width: 1, style: 2, labelBackgroundColor: "#363a45" },
       },
       // 2026-12-20 (smooth like the SAHI app's chart): the library sizes itself to the container - no manual
       // resize() and no fitContent() on a width change, so the user's zoom / scroll survives a resize
@@ -377,12 +382,9 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: colors.success,
-      downColor: colors.danger,
-      borderUpColor: colors.success,
-      borderDownColor: colors.danger,
-      wickUpColor: colors.success,
-      wickDownColor: colors.danger,
+      upColor: CANDLE_UP, downColor: CANDLE_DOWN,
+      borderUpColor: CANDLE_UP, borderDownColor: CANDLE_DOWN,
+      wickUpColor: CANDLE_UP, wickDownColor: CANDLE_DOWN,
     });
     candleSeriesRef.current = candleSeries;
 
@@ -491,14 +493,14 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       const colors = getChartThemeColors();
       chart.applyOptions({
         layout: { background: { color: colors.background }, textColor: colors.text, panes: { separatorColor: colors.border, separatorHoverColor: colors.grid } },
-        grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+        grid: { vertLines: { visible: false }, horzLines: { color: colors.grid } },
         rightPriceScale: { borderColor: colors.border },
         timeScale: { borderColor: colors.border },
       });
       candleSeriesRef.current?.applyOptions({
-        upColor: colors.success, downColor: colors.danger,
-        borderUpColor: colors.success, borderDownColor: colors.danger,
-        wickUpColor: colors.success, wickDownColor: colors.danger,
+        upColor: CANDLE_UP, downColor: CANDLE_DOWN,
+        borderUpColor: CANDLE_UP, borderDownColor: CANDLE_DOWN,
+        wickUpColor: CANDLE_UP, wickDownColor: CANDLE_DOWN,
       });
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

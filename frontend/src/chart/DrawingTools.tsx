@@ -47,7 +47,8 @@ export function DrawingTools({ symbol, geom, wrapRef, menuSlot }: {
   useEffect(() => {
     if (!items.length && !placing) return;
     let id = 0;
-    const loop = () => { setFrame((f) => (f + 1) % 1e6); id = requestAnimationFrame(loop); };
+    let sig = "";
+    const loop = () => { const k = `${geom.yOf(1000)}|${geom.yOf(1)}|${geom.xOfLogical(0)}|${geom.xOfLogical(100)}|${geom.lastClose?.() ?? ""}`; if (k !== sig) { sig = k; setFrame((f) => (f + 1) % 1e6); } id = requestAnimationFrame(loop); };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
   }, [items.length, placing]);

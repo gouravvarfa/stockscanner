@@ -368,8 +368,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
             <>
               <DrawingTools symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef}
                 menuSlot={(fn) => { drawOpen.current = fn; }} />
-              <PositionTool symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef}
-                extra={<button type="button" className="chart-toolbar-btn dr-open" title="Horizontal line, trend line, trend channel" onClick={() => drawOpen.current?.()}>✎ Draw</button>} />
+              <PositionTool symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef} />
             </>
           )}
           {multi && (

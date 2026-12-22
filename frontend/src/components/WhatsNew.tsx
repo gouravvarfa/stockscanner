@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22.11",
+    date: "22 Dec 2026",
+    title: "A steadier, cleaner chart",
+    subtitle: "No more drift after a swipe, and a more professional look.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "bolt", title: "No shake after a swipe", text: "Moving the chart up, down or sideways stops the moment you lift your finger - no more drifting or shaking. Drawings and the Long/Short box stay locked to the candles." },
+      { tag: "Improved", icon: "chart", title: "Professional look", text: "Teal and red candles, a dashed crosshair with dark price and time labels, and a thin border on the price and time scales." },
+      { tag: "Improved", icon: "spark", title: "Less clutter", text: "The ✎ Draw button is gone - use the + on the price scale to draw lines and channels." },
+    ],
+  },
+  {
     id: "2026-12-22.10",
     date: "22 Dec 2026",
     title: "Draw on the chart",
@@ -27,7 +40,7 @@ export const RELEASES: Release[] = [
     theme: "forest",
     art: "chart",
     features: [
-      { tag: "New", icon: "chart", title: "+ on the price scale", text: "Move over the chart: a + appears on the price scale. Tap it for a horizontal line at that price, a trend line or a trend channel. ✎ Draw above the chart opens the same menu." },
+      { tag: "New", icon: "chart", title: "+ on the price scale", text: "Move over the chart: a + appears on the price scale. Tap it for a horizontal line at that price, a trend line or a trend channel." },
       { tag: "New", icon: "spark", title: "Round handles", text: "A horizontal line has a handle in the middle, a trend line on both ends, a channel on all four corners. Drag a handle, or the line itself, to move it." },
       { tag: "New", icon: "bolt", title: "Colours and delete", text: "Tap a drawing to pick its colour or 🗑 Delete it. Drawings are saved for each stock on this device." },
     ],
