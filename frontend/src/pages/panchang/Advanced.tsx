@@ -454,7 +454,7 @@ export function StockBy({ today, nifty }: { today: { nak: string; tithi: string 
     const series = c.map((x) => [new Date((x.time + 5.5 * 3600) * 1000).toISOString().slice(0, 10), x.open, x.close] as [string, number, number]);
     return { s: niftyStats(series), from: series[0][0] };
   }, [data, isNifty, nifty]);
-  const ctx = useMemo(() => ({ strategy: "Astro events", timeframe: "1D", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null,
+  const ctx = useMemo(() => ({ strategy: "Astro events", timeframe: "15m", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null,
     indicators: { astro: true } }) as ChartSignalContext, []);
   const since = stats ? ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}` : "";
   return (

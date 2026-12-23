@@ -49,7 +49,12 @@ export function AstroOverlay({ timeframe, barTimes, xOfLogical, wrapRef }: {
       if (t <= last + (intraday ? 6 * 3600 : timeframe === "1D" ? 6 * 3600 : timeframe === "1W" ? 7 * DAY : 31 * DAY)) {
         if (t < times[0]) return null;
         let i = 0;
-        for (let lo = 0, hi = times.length - 1; lo <= hi;) { const m = (lo + hi) >> 1; if (times[m] <= t + 6 * 3600) { i = m; lo = m + 1; } else hi = m - 1; }
+        if (intraday) { // first bar of that day (09:15)
+          i = times.length - 1;
+          for (let lo = 0, hi = times.length - 1; lo <= hi;) { const m = (lo + hi) >> 1; if (times[m] >= t - 60) { i = m; hi = m - 1; } else lo = m + 1; }
+        } else {
+          for (let lo = 0, hi = times.length - 1; lo <= hi;) { const m = (lo + hi) >> 1; if (times[m] <= t + 6 * 3600) { i = m; lo = m + 1; } else hi = m - 1; }
+        }
         l = i;
       } else {
         future = true;

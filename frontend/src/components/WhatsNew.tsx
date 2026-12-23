@@ -20,7 +20,7 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-23.7",
+    id: "2026-12-23.8",
     date: "23 Dec 2026",
     title: "Nakshatra test with its chart",
     subtitle: "Search any stock, F&O stock or index - its astro chart opens right in the tab.",
@@ -28,7 +28,7 @@ export const RELEASES: Release[] = [
     art: "numerology",
     features: [
       { tag: "New", icon: "scan", title: "Search list", text: "Type in Nakshatra test: indices, F&O stocks and every NSE stock come up by symbol or name, with All / Indices / F&O / Cash stocks tabs." },
-      { tag: "New", icon: "chart", title: "Chart in the tab", text: "The stock's full chart with astro lines opens in the tab itself, like Gann Square and Angle Projection, with a colour key below. ⤢ opens it full screen." },
+      { tag: "New", icon: "chart", title: "Chart in the tab", text: "The stock's full chart (15 minutes to start) with astro lines opens in the tab itself, like Gann Square and Angle Projection, with a colour key below. ⤢ opens it full screen." },
       { tag: "Improved", icon: "spark", title: "Cleaner lines", text: "Zoomed out, only the big events show (eclipses, retrograde / direct, Jupiter, Saturn and Rahu sign changes); zoom in for all. Labels sit at the bottom, clear of the prices." },
     ],
   },
