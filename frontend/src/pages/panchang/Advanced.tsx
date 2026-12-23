@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { useChart } from "../../chart/ChartContext";
+import type { ChartSignalContext } from "../../chart/chartTypes";
 import { NAKSHATRAS, RASHIS, istDate, nakshatraOf, rashiOf, sidereal, tithiOf, hhmm } from "./astro";
 
 /** Advanced panchang pieces (owner, 22 Dec 2026: "hnn sab karo or advanced"): the birth chart from the Swiss Ephemeris
@@ -433,6 +435,7 @@ export function TradeToday({ day, birthRashi }: { day: string; birthRashi: numbe
 export function StockBy({ today }: { today: { nak: string; tithi: string } }) {
   const [input, setInput] = useState("RELIANCE");
   const [sym, setSym] = useState("RELIANCE");
+  const { openChart } = useChart();
   const { data, err, retry } = useJson<{ candles: { time: number; open: number; close: number }[] }>(sym ? `${API_BASE}/api/chart/candles?symbol=${encodeURIComponent(sym)}&timeframe=1D` : null);
   const stats = useMemo(() => {
     const c = data?.candles ?? [];
@@ -444,6 +447,9 @@ export function StockBy({ today }: { today: { nak: string; tithi: string } }) {
     <form className="tp-stock-pick" onSubmit={(e) => { e.preventDefault(); const v = input.trim().toUpperCase(); if (v) setSym(v); }}>
       <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Stock symbol" aria-label="Stock symbol" />
       <button type="submit" className="tp-btn tp-btn-main">Test</button>
+      <button type="button" className="tp-btn" title="Open the chart with astro events marked" onClick={() => openChart(sym, {
+        strategy: "Astro events", timeframe: "1D", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null, indicators: { astro: true },
+      } as ChartSignalContext)}>📈 Chart with astro events</button>
       {err && <><span className="muted small">Could not load {sym}.</span><button type="button" className="tp-btn" onClick={retry}>Retry</button></>}
       {!err && !stats && <span className="muted small">Loading {sym}…</span>}
     </form>
