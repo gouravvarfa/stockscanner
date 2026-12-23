@@ -4,7 +4,7 @@ import {
   todayIst, type Birth, type Planet, tithiOf, yogaOf, horas, HORA_NOTE, backtest,
 } from "./panchang/astro";
 import niftyDaily from "../data/niftyDaily.json";
-import { BigDays, CityPicker, Kundali, NiftyBy, PlanetSectors, StockBy, TradeToday, cityOf, niftyStats } from "./panchang/Advanced";
+import { BigDays, CityPicker, Kundali, NiftyBy, PanchangTabs, PlanetSectors, StockBy, TradeToday, cityOf, niftyStats, type PTab } from "./panchang/Advanced";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 type Span = { name: string; until: number | null };
@@ -118,6 +118,8 @@ export function TradingPanchangPage() {
   const [day, setDay] = useState(todayIst);
   const [birth, setBirthState] = useState<Birth>(readBirth);
   const [editing, setEditing] = useState(false);
+  const [tab, setTabState] = useState<PTab>(() => (localStorage.getItem("panchang.tab") as PTab | null) ?? "today");
+  const setTab = (t: PTab) => { setTabState(t); try { localStorage.setItem("panchang.tab", t); } catch { /* not saved */ } };
   const [lang, setLang] = useState<"en" | "hi">(() => (localStorage.getItem("panchang.lang") === "hi" ? "hi" : "en"));
   useEffect(() => { localStorage.setItem("panchang.lang", lang); }, [lang]);
   const [dob, setDob] = useState(() => birth?.dob ?? "");
@@ -213,6 +215,8 @@ export function TradingPanchangPage() {
         </div>
       )}
 
+      <PanchangTabs tab={tab} onTab={setTab} lang={lang} onLang={(l) => { setLang(l); try { localStorage.setItem("panchang.lang", l); } catch { /* not saved */ } }} />
+      {tab === "today" && (<>
       {birth ? <TradeToday day={day} birthRashi={birth.rashi} /> : (
         <section className="card tp-today tp-today-mid"><div className="tp-today-main"><span className="tp-today-q">Trade today?</span>
           <span className="muted small">Add your birth details (button above) to see, each day, whether the Moon is in a good or a weak house from your Moon.</span></div></section>
@@ -264,6 +268,44 @@ export function TradingPanchangPage() {
         </section>
       </div>
 
+      <div className="tp-adv">
+        <section className="card tp-panch">
+          <div className="tp-hours-head"><h2>Panchang</h2><span className="muted small">Each element with the time it ends · Swiss Ephemeris</span></div>
+          {swiss ? (
+            <ul className="tp-panch-list">
+              {(["tithi", "nakshatra", "yoga", "karana"] as const).map((k) => (
+                <li key={k}><span className="tp-panch-k">{k[0].toUpperCase() + k.slice(1)}</span>
+                  <span className="tp-panch-v">{swiss[k].map((x, i) => (
+                    <span key={i}><b>{x.name}</b> <small className="muted">till {tm(x.until)}</small></span>
+                  ))}</span></li>
+              ))}
+              <li><span className="tp-panch-k">Sunrise · Sunset</span><span className="tp-panch-v"><b>{tm(swiss.sunrise)} · {tm(swiss.sunset)}</b></span></li>
+              {swiss.muhurats && (
+                <li><span className="tp-panch-k">Muhurat</span><span className="tp-panch-v tp-muh">{swiss.muhurats.map((m) => (
+                  <span key={m.name + m.start}><i className={`tp-dot ${m.tone}`} /><b>{m.name}</b> <small className="muted">{tm(m.start)} – {tm(m.end)}</small></span>
+                ))}</span></li>
+              )}
+              <li><span className="tp-panch-k">Ayanamsa</span><span className="tp-panch-v"><b>Lahiri {degFmt(swiss.ayanamsa)}</b></span></li>
+            </ul>
+          ) : swissWait}
+        </section>
+        <section className="card tp-planets">
+          <div className="tp-hours-head"><h2>Planets at sunrise</h2><span className="muted small">Sidereal (Lahiri) · R = retrograde</span></div>
+          {swiss ? (
+            <table className="tp-ptable">
+              <thead><tr><th>Planet</th><th>Rashi</th><th>Degree</th><th>Nakshatra</th><th>Pada</th></tr></thead>
+              <tbody>{swiss.planets.map((p) => (
+                <tr key={p.name}>
+                  <td><i className="tp-pglyph" style={{ background: P_STYLE[p.name]?.color }}>{P_STYLE[p.name]?.glyph}</i>{p.name}{p.retro && p.name !== "Rahu" && p.name !== "Ketu" ? <span className="tp-retro">R</span> : null}</td>
+                  <td>{p.rashi}</td><td>{degFmt(p.deg)}</td><td>{p.nakshatra}</td><td>{p.pada}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          ) : swissWait}
+        </section>
+      </div>
+      </>)}
+      {tab === "hours" && (<>
       <section className="card tp-hours">
         <div className="tp-hours-head"><h2>Market hours</h2><span className="muted small">Bar height is the score of each stretch of the session. Tap a bar for detail.</span></div>
         <div className="tp-chart">
@@ -306,48 +348,6 @@ export function TradingPanchangPage() {
         </div>
       </section>
 
-      <div className="tp-adv">
-        <section className="card tp-panch">
-          <div className="tp-hours-head"><h2>Panchang</h2><span className="muted small">Each element with the time it ends · Swiss Ephemeris</span></div>
-          {swiss ? (
-            <ul className="tp-panch-list">
-              {(["tithi", "nakshatra", "yoga", "karana"] as const).map((k) => (
-                <li key={k}><span className="tp-panch-k">{k[0].toUpperCase() + k.slice(1)}</span>
-                  <span className="tp-panch-v">{swiss[k].map((x, i) => (
-                    <span key={i}><b>{x.name}</b> <small className="muted">till {tm(x.until)}</small></span>
-                  ))}</span></li>
-              ))}
-              <li><span className="tp-panch-k">Sunrise · Sunset</span><span className="tp-panch-v"><b>{tm(swiss.sunrise)} · {tm(swiss.sunset)}</b></span></li>
-              {swiss.muhurats && (
-                <li><span className="tp-panch-k">Muhurat</span><span className="tp-panch-v tp-muh">{swiss.muhurats.map((m) => (
-                  <span key={m.name + m.start}><i className={`tp-dot ${m.tone}`} /><b>{m.name}</b> <small className="muted">{tm(m.start)} – {tm(m.end)}</small></span>
-                ))}</span></li>
-              )}
-              <li><span className="tp-panch-k">Ayanamsa</span><span className="tp-panch-v"><b>Lahiri {degFmt(swiss.ayanamsa)}</b></span></li>
-            </ul>
-          ) : swissWait}
-        </section>
-        <section className="card tp-planets">
-          <div className="tp-hours-head"><h2>Planets at sunrise</h2><span className="muted small">Sidereal (Lahiri) · R = retrograde</span></div>
-          {swiss ? (
-            <table className="tp-ptable">
-              <thead><tr><th>Planet</th><th>Rashi</th><th>Degree</th><th>Nakshatra</th><th>Pada</th></tr></thead>
-              <tbody>{swiss.planets.map((p) => (
-                <tr key={p.name}>
-                  <td><i className="tp-pglyph" style={{ background: P_STYLE[p.name]?.color }}>{P_STYLE[p.name]?.glyph}</i>{p.name}{p.retro && p.name !== "Rahu" && p.name !== "Ketu" ? <span className="tp-retro">R</span> : null}</td>
-                  <td>{p.rashi}</td><td>{degFmt(p.deg)}</td><td>{p.nakshatra}</td><td>{p.pada}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          ) : swissWait}
-        </section>
-      </div>
-      {swiss && <PlanetSectors planets={swiss.planets} />}
-      {birth?.dob && birth.tob ? <Kundali dob={birth.dob} tob={birth.tob} place={birth.place ?? "Mumbai"} day={day} /> : (
-        <section className="card tp-kundali"><div className="tp-hours-head"><h2>Your Kundali</h2>
-          <span className="muted small">Add your birth date, time and place to see your Lagna, D1 / D9 charts, dasha, Ashtakavarga and today's transits.</span></div>
-          <button type="button" className="tp-btn tp-btn-main" onClick={() => setEditing(true)}>Add birth details</button></section>
-      )}
       <section className="card tp-chog">
         <div className="tp-hours-head"><h2>Choghadiya</h2><span className="muted small">Amrit, Shubh, Labh are good · Char neutral · Udveg, Rog, Kaal avoid. Market hours are marked.</span></div>
         {(["day", "night"] as const).map((half) => (
@@ -363,7 +363,19 @@ export function TradingPanchangPage() {
           </div>
         ))}
       </section>
+      </>)}
+      {tab === "kundali" && (<>
+      {swiss && <PlanetSectors planets={swiss.planets} />}
+      {birth?.dob && birth.tob ? <Kundali dob={birth.dob} tob={birth.tob} place={birth.place ?? "Mumbai"} day={day} /> : (
+        <section className="card tp-kundali"><div className="tp-hours-head"><h2>Your Kundali</h2>
+          <span className="muted small">Add your birth date, time and place to see your Lagna, D1 / D9 charts, dasha, Ashtakavarga and today's transits.</span></div>
+          <button type="button" className="tp-btn tp-btn-main" onClick={() => setEditing(true)}>Add birth details</button></section>
+      )}
+      </>)}
+      {tab === "days" && (<>
       <BigDays from={todayIst()} stats={nstats.big} />
+      </>)}
+      {tab === "test" && (<>
       <NiftyBy stats={nstats} today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
       <StockBy today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
       <section className="card tp-bt">
@@ -389,6 +401,8 @@ export function TradingPanchangPage() {
         )}
       </section>
 
+      </>)}
+      {tab === "guide" && (<>
       {/* owner, 2026-12-21: "niche iska likha hua bhi aana chahiye ki yah kaise kam aayega apki trading me" + "hindi me bhi or score kya hai" */}
       <section className="card tp-guide">
         <div className="tp-guide-head">
@@ -405,6 +419,7 @@ export function TradingPanchangPage() {
           {(lang === "hi" ? GUIDE_HI : GUIDE_EN).tips.map(([t, d]) => <div key={t}><b>{t}</b><p>{d}</p></div>)}
         </div>
       </section>
+      </>)}
       <p className="muted small">For interest and timing awareness only, not investment advice. Positions are computed in the browser and can differ from a printed panchang by a few minutes.</p>
     </div>
   );

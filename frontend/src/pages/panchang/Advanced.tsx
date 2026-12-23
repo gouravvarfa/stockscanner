@@ -336,6 +336,7 @@ export function niftyStats(series: [string, number, number][]) {
 export function NiftyBy({ stats, today, name = "Nifty", since = " since Oct 2020", children }: { stats: ReturnType<typeof niftyStats>; today: { nak: string; tithi: string }; name?: string; since?: string; children?: React.ReactNode }) {
   const [by, setBy] = useState<"nak" | "tithi">("nak");
   const [sort, setSort] = useState<"up" | "abs">("up");
+  const [open, setOpen] = useState<string | null>(null);
   const rows = [...stats[by]].filter((r) => r.n >= 8).sort((a, b) => b[sort] - a[sort]);
   const cur = by === "nak" ? today.nak : today.tithi;
   return (
@@ -352,12 +353,15 @@ export function NiftyBy({ stats, today, name = "Nifty", since = " since Oct 2020
       </div>
       <div className="tp-nifty-grid">
         {rows.map((r) => (
-          <div key={r.key} className={`tp-nrow${r.key === cur ? " here" : ""}`}>
+          <div key={r.key} className="tp-nwrap">
+          <button type="button" className={`tp-nrow${r.key === cur ? " here" : ""}${by === "nak" ? " tap" : ""}${open === r.key ? " open" : ""}`} disabled={by !== "nak"} onClick={() => setOpen(open === r.key ? null : r.key)} aria-expanded={open === r.key}>
             <span className="tp-nname">{r.key}</span>
             <span className="tp-nbar"><i style={{ width: `${r.up}%` }} className={r.up >= 58 ? "good" : r.up <= 46 ? "bad" : "mid"} /></span>
             <span className={r.up >= 58 ? "up" : r.up <= 46 ? "down" : ""}>{r.up.toFixed(0)}% up</span>
             <span className="muted">{r.abs.toFixed(2)}% move</span>
             <span className="muted small">{r.n} days</span>
+          </button>
+          {by === "nak" && open === r.key && <NakshatraInfo name={r.key} up={r.up} allUp={stats.allUp} n={r.n} />}
           </div>
         ))}
       </div>
@@ -457,4 +461,107 @@ export function StockBy({ today }: { today: { nak: string; tithi: string } }) {
   if (!stats) return <section className="card tp-nifty"><div className="tp-hours-head"><h2>Any stock by nakshatra</h2></div>{pick}</section>;
   const since = ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}`;
   return <NiftyBy stats={stats.s} today={today} name={sym} since={since}>{pick}</NiftyBy>;
+}
+
+// ---- Tabs with their rules on top (owner, 23 Dec 2026: "alag alag tab banado" + "uppar uske rules ki isse kya hoga") ----
+export type PTab = "today" | "hours" | "kundali" | "days" | "test" | "guide";
+const TABS: { k: PTab; en: string; hi: string }[] = [
+  { k: "today", en: "Today", hi: "आज" }, { k: "hours", en: "Market hours", hi: "बाज़ार के घंटे" }, { k: "kundali", en: "Kundali", hi: "कुंडली" },
+  { k: "days", en: "Big days", hi: "बड़े दिन" }, { k: "test", en: "Nakshatra test", hi: "नक्षत्र टेस्ट" }, { k: "guide", en: "Guide", hi: "गाइड" },
+];
+const RULES: Record<PTab, { en: string[]; hi: string[] }> = {
+  today: {
+    en: ["Trade today? reads the Moon from your birth Moon: green = normal size, amber (2nd / 12th) = trade small, red (8th, Chandrashtama) = no new trades.",
+      "The score (0-100) mixes the Moon's nakshatra, waxing / waning Moon, Saturn and Jupiter. 60+ is a good day, below 40 keep size low.",
+      "Panchang and Planets show what is in force today and until when - a change during market hours often brings a change of mood."],
+    hi: ["आज ट्रेड करें? - आपकी जन्म राशि से आज का चंद्रमा: हरा = सामान्य, पीला (2/12 भाव) = छोटी पोज़िशन, लाल (8वां, चंद्राष्टम) = नई ट्रेड नहीं।",
+      "स्कोर (0-100) नक्षत्र, शुक्ल / कृष्ण पक्ष, शनि और गुरु से बनता है। 60+ अच्छा दिन, 40 से कम पर साइज़ कम रखें।",
+      "पंचांग और ग्रह बताते हैं आज क्या चल रहा है और कब तक - बाज़ार के समय बदलाव हो तो मूड भी बदल सकता है।"],
+  },
+  hours: {
+    en: ["Market hours: each bar is a stretch of the session - tall green bars are the better times to enter, short red ones (Rahu Kaal and the like) to wait.",
+      "Hora: the planet ruling each hour. Jupiter and Venus horas are taken as good for buying, Saturn and Mars for caution.",
+      "Choghadiya: Amrit, Shubh, Labh good · Char neutral · Udveg, Rog, Kaal avoid for new entries."],
+    hi: ["बाज़ार के घंटे: हर बार सेशन का एक हिस्सा है - ऊंचे हरे बार एंट्री के लिए बेहतर, छोटे लाल (राहु काल आदि) में रुकें।",
+      "होरा: हर घंटे का स्वामी ग्रह। गुरु और शुक्र की होरा खरीद के लिए अच्छी, शनि और मंगल में सावधानी।",
+      "चौघड़िया: अमृत, शुभ, लाभ अच्छे · चर सामान्य · उद्वेग, रोग, काल में नई एंट्री से बचें।"],
+  },
+  kundali: {
+    en: ["Your Lagna, D1 / D9 charts, the dasha running now and Ashtakavarga. Transits with more bindus (4+) are your stronger periods.",
+      "Planets and sectors: the sector a planet rules can stay in focus while that planet is strong or changing sign."],
+    hi: ["आपका लग्न, D1 / D9 चार्ट, अभी चल रही दशा और अष्टकवर्ग। ज़्यादा बिंदु (4+) वाले गोचर आपके मज़बूत समय हैं।",
+      "ग्रह और सेक्टर: जो ग्रह मज़बूत हो या राशि बदले, उसका सेक्टर चर्चा में रह सकता है।"],
+  },
+  days: {
+    en: ["Eclipses, Amavasya / Purnima, planets changing sign and turning retrograde in the next 90 days.",
+      "On these days moves are often bigger than usual - keep stops tight and size lower. They are not buy or sell signals."],
+    hi: ["अगले 90 दिनों के ग्रहण, अमावस्या / पूर्णिमा, ग्रहों का राशि बदलना और वक्री होना।",
+      "इन दिनों चाल अक्सर बड़ी होती है - स्टॉप टाइट और साइज़ कम रखें। ये खरीद / बिक्री के संकेत नहीं हैं।"],
+  },
+  test: {
+    en: ["How often Nifty (or the stock you type) closed up under each nakshatra and tithi, and how big its moves were. Tap a nakshatra to read what it means.",
+      "Only trust a group far from the all-days figure and with many days; a few percent away is normal chance.",
+      "📈 Chart with astro events opens the stock's chart with eclipses, Amavasya / Purnima, sign changes and retrogrades marked."],
+    hi: ["निफ़्टी (या जो स्टॉक लिखें) हर नक्षत्र और तिथि पर कितनी बार ऊपर बंद हुआ और कितना हिला। नक्षत्र पर टैप करें - उसका मतलब खुलेगा।",
+      "सिर्फ़ उस समूह पर भरोसा करें जो सभी दिनों के आंकड़े से काफ़ी दूर हो और जिसमें ज़्यादा दिन हों; कुछ प्रतिशत का फ़र्क सामान्य है।",
+      "📈 Chart with astro events - स्टॉक का चार्ट ग्रहण, अमावस्या / पूर्णिमा, राशि परिवर्तन और वक्री के निशान के साथ खोलता है।"],
+  },
+  guide: { en: ["How the score works and how to use this page in your trading."], hi: ["स्कोर कैसे बनता है और इस पेज को ट्रेडिंग में कैसे इस्तेमाल करें।"] },
+};
+export function PanchangTabs({ tab, onTab, lang, onLang }: { tab: PTab; onTab: (t: PTab) => void; lang: "en" | "hi"; onLang: (l: "en" | "hi") => void }) {
+  return (
+    <>
+      <div className="tp-tabs" role="tablist" aria-label="Panchang sections">
+        {TABS.map((t) => <button key={t.k} type="button" role="tab" aria-selected={tab === t.k} className={tab === t.k ? "on" : ""} onClick={() => onTab(t.k)}>{lang === "hi" ? t.hi : t.en}</button>)}
+        <span className="tp-seg-gap" />
+        <div className="aw-seg" role="tablist" aria-label="Language">
+          <button type="button" className={lang === "en" ? "active" : ""} onClick={() => onLang("en")}>English</button>
+          <button type="button" className={lang === "hi" ? "active" : ""} onClick={() => onLang("hi")}>हिंदी</button>
+        </div>
+      </div>
+      <div className="card tp-rules">
+        <b>{lang === "hi" ? "इससे क्या पता चलता है" : "What this tells you"}</b>
+        <ul>{RULES[tab][lang].map((r) => <li key={r}>{r}</li>)}</ul>
+      </div>
+    </>
+  );
+}
+
+// ---- What each nakshatra means (owner, 23 Dec 2026: "nakshtra ko esa karna ki isse kya hota hai ... numerology me open karte hai") ----
+const NAK_LORD = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"];
+const NAK_NATURE: Record<string, [string, string]> = {
+  fixed: ["Fixed (Dhruva)", "steady days - suits buying to hold and long-term positions"],
+  movable: ["Movable (Chara)", "movement and travel - suits swing trades and switching positions"],
+  fierce: ["Fierce (Ugra)", "sharp, emotional moves - keep stops tight, avoid big fresh bets"],
+  mixed: ["Mixed (Mishra)", "ordinary days - routine trading, follow your system"],
+  quick: ["Quick (Kshipra)", "fast results - suits intraday and quick trades"],
+  soft: ["Soft (Mridu)", "calm, gentle days - good for starting new positions"],
+  sharp: ["Sharp (Tikshna)", "sudden breaks and falls - book profits, protect positions"],
+};
+const NAK_INFO: Record<string, [string, string, string]> = { // nature, deity, symbol
+  Ashwini: ["quick", "Ashwini Kumaras", "horse's head"], Bharani: ["fierce", "Yama", "yoni"], Krittika: ["mixed", "Agni", "razor"],
+  Rohini: ["fixed", "Brahma", "chariot"], Mrigashira: ["soft", "Soma", "deer's head"], Ardra: ["sharp", "Rudra", "teardrop"],
+  Punarvasu: ["movable", "Aditi", "quiver of arrows"], Pushya: ["quick", "Brihaspati", "cow's udder"], Ashlesha: ["sharp", "Nagas", "coiled serpent"],
+  Magha: ["fierce", "Pitrs (ancestors)", "throne"], "Purva Phalguni": ["fierce", "Bhaga", "front legs of a bed"], "Uttara Phalguni": ["fixed", "Aryaman", "back legs of a bed"],
+  Hasta: ["quick", "Savitr", "hand"], Chitra: ["soft", "Vishvakarma", "pearl"], Swati: ["movable", "Vayu", "young shoot"],
+  Vishakha: ["mixed", "Indra-Agni", "archway"], Anuradha: ["soft", "Mitra", "lotus"], Jyeshtha: ["sharp", "Indra", "earring"],
+  Mula: ["sharp", "Nirriti", "bunch of roots"], "Purva Ashadha": ["fierce", "Apas (waters)", "fan"], "Uttara Ashadha": ["fixed", "Vishvedevas", "elephant tusk"],
+  Shravana: ["movable", "Vishnu", "ear"], Dhanishta: ["movable", "Eight Vasus", "drum"], Shatabhisha: ["movable", "Varuna", "empty circle"],
+  "Purva Bhadrapada": ["fierce", "Aja Ekapada", "sword"], "Uttara Bhadrapada": ["fixed", "Ahir Budhnya", "twin"], Revati: ["soft", "Pushan", "fish"],
+};
+export function NakshatraInfo({ name, up, allUp, n }: { name: string; up: number; allUp: number; n: number }) {
+  const i = NAKSHATRAS.indexOf(name);
+  const info = NAK_INFO[name];
+  if (i < 0 || !info) return null;
+  const [natLabel, natText] = NAK_NATURE[info[0]];
+  const gap = up - allUp;
+  return (
+    <div className="tp-nak-info">
+      <div><small>Lord</small><b>{NAK_LORD[i % 9]}</b></div>
+      <div><small>Nature</small><b>{natLabel}</b></div>
+      <div><small>Deity · symbol</small><b>{info[1]} · {info[2]}</b></div>
+      <p><b>In the market:</b> {natText}. Ruled by {NAK_LORD[i % 9]}, so the sectors of {NAK_LORD[i % 9]} can be in focus.</p>
+      <p><b>What the data says:</b> up on {up.toFixed(0)}% of {n} days, {Math.abs(gap) < 6 ? "close to normal - no real edge" : gap > 0 ? `${gap.toFixed(0)} points above normal - a mild tilt up` : `${(-gap).toFixed(0)} points below normal - a mild tilt down`}.</p>
+    </div>
+  );
 }

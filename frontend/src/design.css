@@ -4731,3 +4731,28 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .tp-today-foot { flex-basis: 100%; margin: 0; }
 .tp-stock-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
 .tp-stock-pick input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; width: 160px; text-transform: uppercase; }
+
+/* Panchang tabs, rules, nakshatra details (23 Dec) */
+.tp-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
+.tp-tabs > button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+.tp-tabs > button.on { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: #fff; font-weight: 600; }
+.tp-rules { padding: 12px 16px; border-left: 4px solid var(--accent, #2563eb); }
+.tp-rules b { font-weight: 600; font-size: 13px; }
+.tp-rules ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.tp-nwrap { display: contents; }
+button.tp-nrow { font: inherit; color: inherit; background: none; border: 1px solid transparent; text-align: left; width: 100%; }
+button.tp-nrow.tap { cursor: pointer; } button.tp-nrow.tap:hover { background: var(--bg-hover); }
+button.tp-nrow:disabled { cursor: default; opacity: 1; }
+button.tp-nrow.open { background: var(--bg-hover); }
+.tp-nak-info { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; padding: 10px 14px; margin: 2px 0 8px; border-radius: 10px; background: var(--bg-soft); font-size: 13px; }
+.tp-nak-info small { display: block; font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.tp-nak-info b { font-weight: 600; }
+.tp-nak-info p { grid-column: 1 / -1; margin: 0; color: var(--text-secondary); }
+@media (max-width: 640px) { .tp-nak-info { grid-template-columns: 1fr 1fr; } }
+
+/* Astro events as vertical lines (23 Dec) */
+.astro-ov { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.astro-ov svg { position: absolute; inset: 0; }
+.astro-tag { position: absolute; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 2px 5px; border-radius: 4px; white-space: nowrap;
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid; }
+.astro-tag.future { border-style: dashed; }

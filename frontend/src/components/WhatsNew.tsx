@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-23.6",
+    date: "23 Dec 2026",
+    title: "Panchang in tabs, astro lines on the chart",
+    subtitle: "Each Panchang section in its own tab with what it tells you, and TradingView-style transit lines.",
+    theme: "forest",
+    art: "numerology",
+    features: [
+      { tag: "Improved", icon: "grid", title: "Tabs", text: "Today, Market hours, Kundali, Big days, Nakshatra test and Guide - each with a short box on top saying what it tells you, in English or हिंदी." },
+      { tag: "New", icon: "lotus", title: "Tap a nakshatra", text: "In Nakshatra test, tap any nakshatra: its lord, nature (fixed, quick, sharp ...), deity and what it means in the market, plus what the data says." },
+      { tag: "New", icon: "chart", title: "Astro lines on the chart", text: "Astro events are now full-height lines with a label, like TradingView. Events still ahead show to the right of the last candle, dashed and dated." },
+    ],
+  },
+  {
     id: "2026-12-23.5",
     date: "23 Dec 2026",
     title: "Vedic tools for traders",

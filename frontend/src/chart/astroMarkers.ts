@@ -8,13 +8,13 @@ const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 export type AstroEvent = { day: string; kind: "eclipse" | "moon" | "ingress" | "station"; title: string; planet: string };
 
 const GLYPH: Record<string, string> = { Sun: "☉", Moon: "☽", Mars: "♂", Mercury: "☿", Jupiter: "♃", Venus: "♀", Saturn: "♄", Rahu: "☊" };
-const COLOR: Record<AstroEvent["kind"], string> = { eclipse: "#9333ea", moon: "#64748b", ingress: "#2563eb", station: "#d97706" };
+export const ASTRO_COLOR: Record<AstroEvent["kind"], string> = { eclipse: "#9333ea", moon: "#64748b", ingress: "#2563eb", station: "#d97706" };
 const chunks = new Map<string, Promise<AstroEvent[]>>();
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 /** Events from `from` to 30 days ahead of today, fetched in 360-day pieces and kept for the visit. */
 export async function astroEvents(from: string): Promise<AstroEvent[]> {
-  const end = new Date(Date.now() + 30 * 864e5);
+  const end = new Date(Date.now() + 120 * 864e5);
   const parts: Promise<AstroEvent[]>[] = [];
   for (let y = new Date(`${from.slice(0, 4)}-01-01T00:00:00Z`); y < end; y = new Date(y.getTime() + 360 * 864e5)) {
     const k = iso(y);
@@ -27,7 +27,7 @@ export async function astroEvents(from: string): Promise<AstroEvent[]> {
   return (await Promise.all(parts)).flat().filter((e) => { const k = e.day + e.title; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-const short = (e: AstroEvent) => {
+export const astroShort = (e: AstroEvent) => {
   const g = GLYPH[e.planet] ?? "";
   if (e.kind === "eclipse") return `${g} Grahan`;
   if (e.kind === "moon") return e.title === "Amavasya" ? "● Amavasya" : "○ Purnima";
@@ -46,7 +46,7 @@ export function astroMarkers(events: AstroEvent[], bars: OHLCBar[], kinds: Set<A
     if (t < times[0] || t > times[times.length - 1] + 40 * 86400) continue;
     let i = times.length - 1;
     for (let lo = 0, hi = times.length - 1; lo <= hi;) { const m = (lo + hi) >> 1; if (times[m] <= t + 6 * 3600) { i = m; lo = m + 1; } else hi = m - 1; }
-    out.push({ time: times[i] as Time, position: "aboveBar", shape: "circle", size: 0.6, color: COLOR[e.kind], text: short(e) });
+    out.push({ time: times[i] as Time, position: "aboveBar", shape: "circle", size: 0.6, color: ASTRO_COLOR[e.kind], text: astroShort(e) });
   }
   return out.sort((a, b) => (a.time as number) - (b.time as number));
 }
