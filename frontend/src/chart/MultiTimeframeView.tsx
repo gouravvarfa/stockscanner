@@ -59,12 +59,22 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
   const rsi = crosshair?.rsi ?? rsiLatest;
   return (
     <div className="mtf-pane">
-      <div className="chart-legend-overlay">
-        <span className="chart-legend-title">{title}
+      {/* owner, 23 Dec: the tools covered the RSI - title, timeframe and tools now sit in a strip above the chart */}
+      <div className="mtf-pane-head">
+        <span className="mtf-pane-title">{title}
           <select className="mtf-tf-select" value={tf} onChange={(e) => setTf(e.target.value as Timeframe)} aria-label="Timeframe of this chart">
             {options.map((o) => <option key={o} value={o}>{TF_NAME[o]}</option>)}
           </select>
         </span>
+        <div className="mtf-pane-tools">
+          <button type="button" className="chart-toolbar-btn" title="Zoom in" aria-label="Zoom in" onClick={() => zoom(0.7)}>+</button>
+          <button type="button" className="chart-toolbar-btn" title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1.45)}>−</button>
+          <button type="button" className="chart-toolbar-btn" title="Last few months / years again" aria-label="Recent" onClick={() => showLast(VISIBLE[tf] ?? 100000)}>⟲</button>
+          <button type="button" className="chart-toolbar-btn" title="Show every bar" aria-label="Fit" onClick={fitContent}>⤢</button>
+        </div>
+      </div>
+      <div className="mtf-pane-body">
+      <div className="chart-legend-overlay">
         <OHLCReadout readout={crosshair} showVolume={!indicators.volume} />
       </div>
       {indicators.volume && paneTops.volume !== null && (
@@ -79,18 +89,13 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
           {rsi != null && rsi <= indicators.rsiLower && <span className="rsi-tag rsi-tag-weak">weak</span>}
         </div>
       )}
-      <div className="mtf-pane-tools">
-        <button type="button" className="chart-toolbar-btn" title="Zoom in" aria-label="Zoom in" onClick={() => zoom(0.7)}>+</button>
-        <button type="button" className="chart-toolbar-btn" title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1.45)}>−</button>
-        <button type="button" className="chart-toolbar-btn" title="Last few months / years again" aria-label="Recent" onClick={() => showLast(VISIBLE[tf] ?? 100000)}>⟲</button>
-        <button type="button" className="chart-toolbar-btn" title="Show every bar" aria-label="Fit" onClick={fitContent}>⤢</button>
-      </div>
       <div ref={containerRef} className="chart-canvas-el" />
       {status !== "ready" && (
         <div className="chart-status-overlay">
           <p>{status === "loading" ? `Loading ${label.toLowerCase()}…` : status === "empty" ? `No ${label.toLowerCase()} data yet - trying again…` : "Could not load - trying again…"}</p>
         </div>
       )}
+      </div>
     </div>
   );
 }
