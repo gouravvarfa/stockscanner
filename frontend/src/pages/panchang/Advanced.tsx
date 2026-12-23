@@ -455,7 +455,7 @@ export function StockBy({ today, nifty }: { today: { nak: string; tithi: string 
     return { s: niftyStats(series), from: series[0][0] };
   }, [data, isNifty, nifty]);
   const ctx = useMemo(() => ({ strategy: "Astro events", timeframe: "15m", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null,
-    indicators: { astro: true } }) as ChartSignalContext, []);
+    indicators: { astro: true, rsi: false, volume: false, bollinger: false } }) as ChartSignalContext, []);
   const since = stats ? ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}` : "";
   return (
     <>
@@ -474,7 +474,7 @@ export function StockBy({ today, nifty }: { today: { nak: string; tithi: string 
         {showChart && (
           <div className="tp-inline-chart">
             <TradingViewChart key={sym} symbol={sym} signalContext={ctx} isMaximized={false}
-              onToggleMaximize={() => openChart(sym, ctx)} onClose={() => setShowChart(false)} />
+              onToggleMaximize={() => openChart(sym, ctx)} onClose={() => setShowChart(false)} persistIndicators={false} />
           </div>
         )}
         <div className="tp-astro-key">

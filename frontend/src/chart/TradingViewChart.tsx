@@ -26,6 +26,8 @@ export interface TradingViewChartProps {
   isMaximized: boolean;
   onToggleMaximize: () => void;
   onClose: () => void;
+  /** false: indicator changes stay on this chart only (an embedded chart that asks for its own set) */
+  persistIndicators?: boolean;
 }
 
 function loadIndicatorPrefs(): IndicatorSettings {
@@ -121,7 +123,7 @@ function FitIcon() {
   );
 }
 
-export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleMaximize, onClose }: TradingViewChartProps) {
+export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleMaximize, onClose, persistIndicators = true }: TradingViewChartProps) {
   // Cup Breakout is a MONTHLY detector — open its charts on 1M so the
   // structure markers land on the exact bars the detector used.
   const [timeframe, setTimeframe] = useState<Timeframe>(signalContext?.timeframe ?? (signalContext?.strategy === "CUP" ? "1M" : "1D"));
@@ -175,6 +177,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   }, [symbol, signalContext]);
 
   useEffect(() => {
+    if (!persistIndicators || signalContext?.strategy === "Astro events") return; // the astro chart keeps its own simple set
     try {
       localStorage.setItem(INDICATOR_PREFS_STORAGE_KEY, JSON.stringify(indicators));
     } catch {
