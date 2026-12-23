@@ -112,20 +112,20 @@ def grade(o: list[float], h: list[float], l: list[float], c: list[float], k: int
       "7"     early trend: a 60-session base no wider than 30 %, its high also the 120-session high, the rally closed
               above it, and price is still within 15 % of that base high
       "support" (set by scan_stock) a support One Red: RSI 40 support on the 20-day average
-      "trend" in an uptrend: close above a rising 50-day average and above the 200-day average
-      "side"  none of these - a rally inside a sideways or falling stock (hidden on the page by default)"""
+      "side"  choppy (owner, 2026-12-23: "bus choppy wale hatane ko bola tha"): the rally made no new 120-session high
+              and price is below the 200-day average - a bounce inside a sideways / falling stock like VBL; the page and
+              the live alerts leave it out unless the rally is 10 % or more
+      "trend" everything else (the One Red list as before)"""
     if start < 130 or k < 200:
-        return "side"
+        return "trend"  # too little history to judge
     cmax = max(c[start:k + 1])
     if start >= 250 and cmax > max(h[:start]):
         return "10"
     bh, bl = max(h[start - 60:start]), min(l[start - 60:start])
     if bl > 0 and (bh / bl - 1) * 100 <= 30 and bh >= max(h[start - 120:start]) * 0.99 and cmax > bh and c[k] <= bh * 1.15:
         return "7"
-    s50 = sum(c[k - 49:k + 1]) / 50
-    s50_before = sum(c[k - 69:k - 19]) / 50
     s200 = sum(c[k - 199:k + 1]) / 200
-    return "trend" if c[k] > s50 > s50_before and c[k] > s200 else "side"
+    return "side" if max(h[start:k + 1]) < max(h[start - 120:start]) and c[k] < s200 else "trend"
 
 
 def near(l: list[float], c: list[float], k: int, rsi: float | None, g: str) -> list[str]:

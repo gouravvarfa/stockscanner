@@ -52,9 +52,11 @@ const GRADE: Record<Grade, { label: string; hint: string; rank: number }> = {
   "10": { label: "10★ All-time high", hint: "The rally closed above the stock's all-time high", rank: 0 },
   "7": { label: "7★ Early trend", hint: "Broke out of a tight 3-month base (also a 6-month high) and is still near the breakout", rank: 1 },
   support: { label: "★ RSI 40 + 20 MA support", hint: "A red candle at RSI 40 support on the 20-day average after a fresh bounce (like Polycab, Nov 2024)", rank: 1 },
-  trend: { label: "Uptrend", hint: "Above a rising 50-day and the 200-day average", rank: 2 },
-  side: { label: "Sideways", hint: "A rally inside a sideways or falling stock", rank: 3 },
+  trend: { label: "", hint: "", rank: 2 },
+  side: { label: "Choppy", hint: "No new 6-month high and below the 200-day average: a bounce in a choppy stock", rank: 3 },
 };
+/** A rally this big (%) is never hidden as sideways. Same value as BIG_RALLY in backend/api/live.py. */
+export const BIG_RALLY = 10;
 const gradeRank = (r: Base) => (r.grade ? GRADE[r.grade].rank : 2);
 const byGrade = <T extends Base>(rows: T[]) => [...rows].sort((a, b) => gradeRank(a) - gradeRank(b));
 function GradeTag({ g }: { g?: Grade }) {
@@ -141,7 +143,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   const inMarket = (r: Base) => market === "all" || (market === "fno") === !!r.fno;
   const inSector = (r: Base) => sectors === "any" || (sectors === "strong" ? r.strong_sector
     : sectors === "leading" ? !!r.leading_sector : r.strong_sector || !!r.leading_sector);
-  const inTrend = (r: Base) => !r.grade || trend === "all" || (trend === "trend" ? r.grade !== "side"
+  // a big rally always stays (owner, 2026-12-23: "badi rallies wale toh mat hatao"): only small sideways ones go
+  const inTrend = (r: Base) => !r.grade || trend === "all" || (trend === "trend" ? r.grade !== "side" || r.rally_pct >= BIG_RALLY
     : trend === "7" ? r.grade === "7" || r.grade === "10" || r.grade === "support" : r.grade === "10");
   const pass = (r: Base) => inSector(r) && inTrend(r) && (!aGroup || r.a_group) && (r.grade === "support" || (r.rally_pct >= minRally && r.greens >= minGreens));
   const keep = (r: Base) => inMarket(r) && pass(r);
@@ -341,7 +344,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             </div>
             <div className="or-fbox"><span className="ors-row-label">Trend (daily)</span>
             <span className="aw-seg" role="radiogroup" aria-label="Trend">
-              {([["trend", "Uptrend + stars"], ["7", "Stars only"], ["10", "10★ only"], ["all", "Also sideways"]] as const).map(([v, t]) => (
+              {([["trend", "All but choppy"], ["7", "Stars only"], ["10", "10★ only"], ["all", "Also choppy"]] as const).map(([v, t]) => (
                 <button key={v} type="button" role="radio" aria-checked={trend === v} className={trend === v ? "active" : ""} onClick={() => setTrend(v)}>{t}</button>
               ))}
             </span>

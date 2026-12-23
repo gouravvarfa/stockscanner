@@ -161,12 +161,20 @@ ONE_RED_WATCH_MAX = 150
 _one_red_hits: dict = {"day": None, "hits": {}}
 
 
+BIG_RALLY = 10.0  # % - never hidden as sideways (owner, 2026-12-23: "badi rallies wale toh mat hatao"); see Scanner.tsx
+
+
+def keep_grade(r: dict) -> bool:
+    """Sideways stocks are left out of the live lists unless their rally is a big one."""
+    return r.get("grade") != "side" or (r.get("rally_pct") or 0) >= BIG_RALLY
+
+
 def one_red_pending(payload: dict) -> list[dict]:
     """Setups of the evening list still waiting for their entry (new or waiting), the strongest rallies first - only
     stocks of a strong or a leading sector (owner, 2026-12-21: "notification bhot aarahi hai ... hame bus strong sector
     or leading sector ke hi toh chahiye")."""
     rows = [r for r in payload.get("signals", []) if r.get("status") in ("new", "waiting") and r.get("entry")
-            and (r.get("strong_sector") or r.get("leading_sector")) and r.get("grade") != "side"]
+            and (r.get("strong_sector") or r.get("leading_sector")) and keep_grade(r)]
     # sideways stocks are left out (owner, 2026-12-23: "ese one red nhi chahiye" on VBL); weekly / monthly have no grade
     rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
     return [{"symbol": r["symbol"], "tf": r.get("tf", "1d"), "entry": float(r["entry"]), "stop": float(r["stop"]),
@@ -177,7 +185,7 @@ def one_red_pending(payload: dict) -> list[dict]:
 def one_red_watch(payload: dict) -> list[dict]:
     """Rallies still running at the last close (strong / leading sectors): a red candle today makes a new One Red."""
     rows = [r for r in payload.get("watch", []) if (r.get("strong_sector") or r.get("leading_sector"))
-            and r.get("grade") != "side"]
+            and keep_grade(r)]
     rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
     return [{"symbol": r["symbol"], "greens": r.get("greens"), "rally_pct": r.get("rally_pct"), "fno": bool(r.get("fno")),
              "leading_sector": bool(r.get("leading_sector")), "strong_sector": bool(r.get("strong_sector")),

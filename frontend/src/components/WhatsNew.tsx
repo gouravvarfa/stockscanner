@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-23.17",
+    date: "23 Dec 2026",
+    title: "Only choppy stocks hidden",
+    subtitle: "Every One Red as before, without the choppy ones.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "Fixed", icon: "scan", title: "6% rallies are back", text: "All One Red setups show again, 6% rallies included. Only choppy ones are left out: no new 6-month high and price below the 200-day average (like VBL). A 10%+ rally always shows." },
+    ],
+  },
+  {
     id: "2026-12-23.16",
     date: "23 Dec 2026",
     title: "One Red with stars",
