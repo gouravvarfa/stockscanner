@@ -4756,3 +4756,33 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .astro-tag { position: absolute; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 2px 5px; border-radius: 4px; white-space: nowrap;
   background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid; }
 .astro-tag.future { border-style: dashed; }
+
+/* symbol search (23 Dec) */
+.sym-pick { position: relative; }
+.sym-pick input { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; width: 240px; text-transform: uppercase; }
+.sym-drop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: 360px; max-height: 340px; overflow-y: auto; background: var(--bg-surface);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); padding: 4px; }
+.sym-tabs { position: sticky; top: -4px; display: flex; gap: 4px; padding: 4px; background: var(--bg-surface); border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.sym-tabs button { flex: 1; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.sym-tabs button.on { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: #fff; font-weight: 600; }
+.sym-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px;
+  background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.sym-row.hi { background: var(--bg-hover); }
+.sym-row b { font-weight: 600; } .sym-row span { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sym-g { font-style: normal; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--bg-soft); color: var(--text-muted); }
+.sym-g-fno { background: color-mix(in srgb, #2563eb 14%, transparent); color: #2563eb; }
+.sym-g-index { background: color-mix(in srgb, #9333ea 14%, transparent); color: #9333ea; }
+.sym-empty { padding: 10px; color: var(--text-muted); font-size: 12.5px; }
+@media (max-width: 640px) { .sym-drop { width: min(92vw, 360px); } }
+
+/* Nakshatra test: header + inline chart (23 Dec) */
+.tp-test { display: flex; flex-direction: column; gap: 12px; }
+.tp-test-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 20px; }
+.tp-test-head h2 { margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.tp-test-sub { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--bg-soft); color: var(--text-muted); }
+.tp-test .tp-stock-pick { margin: 0; }
+.tp-inline-chart { position: relative; height: min(68vh, 620px); min-height: 420px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.tp-inline-chart > * { flex: 1; min-height: 0; }
+.tp-astro-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); }
+.tp-astro-key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.tp-astro-key i.dash { background: repeating-linear-gradient(90deg, var(--text-muted) 0 4px, transparent 4px 7px); }

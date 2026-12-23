@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useChart } from "../../chart/ChartContext";
+import { TradingViewChart } from "../../chart/TradingViewChart";
+import { isFno } from "../../components/MarketTabs";
+import { FNO_SYMBOLS } from "../../data_fno";
 import type { ChartSignalContext } from "../../chart/chartTypes";
 import { NAKSHATRAS, RASHIS, istDate, nakshatraOf, rashiOf, sidereal, tithiOf, hhmm } from "./astro";
 
@@ -436,31 +439,57 @@ export function TradeToday({ day, birthRashi }: { day: string; birthRashi: numbe
 }
 
 // ---- Any stock by nakshatra / tithi (owner, 23 Dec 2026): the same test as Nifty, on a stock's ~4 years of daily candles ----
-export function StockBy({ today }: { today: { nak: string; tithi: string } }) {
-  const [input, setInput] = useState("RELIANCE");
-  const [sym, setSym] = useState("RELIANCE");
+export function StockBy({ today, nifty }: { today: { nak: string; tithi: string }; nifty: ReturnType<typeof niftyStats> }) {
+  const [input, setInput] = useState(() => localStorage.getItem("panchang.testSym") ?? "NIFTY");
+  const [sym, setSymState] = useState(input);
+  const setSym = (v: string) => { setSymState(v); try { localStorage.setItem("panchang.testSym", v); } catch { /* not saved */ } };
+  const [showChart, setShowChart] = useState(true);
   const { openChart } = useChart();
-  const { data, err, retry } = useJson<{ candles: { time: number; open: number; close: number }[] }>(sym ? `${API_BASE}/api/chart/candles?symbol=${encodeURIComponent(sym)}&timeframe=1D` : null);
+  const isNifty = sym === "NIFTY";
+  const { data, err, retry } = useJson<{ candles: { time: number; open: number; close: number }[] }>(!isNifty && sym ? `${API_BASE}/api/chart/candles?symbol=${encodeURIComponent(sym)}&timeframe=1D` : null);
   const stats = useMemo(() => {
+    if (isNifty) return { s: nifty, from: "2020-10-01" };
     const c = data?.candles ?? [];
     if (c.length < 100) return null;
     const series = c.map((x) => [new Date((x.time + 5.5 * 3600) * 1000).toISOString().slice(0, 10), x.open, x.close] as [string, number, number]);
     return { s: niftyStats(series), from: series[0][0] };
-  }, [data]);
-  const pick = (
-    <form className="tp-stock-pick" onSubmit={(e) => { e.preventDefault(); const v = input.trim().toUpperCase(); if (v) setSym(v); }}>
-      <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Stock symbol" aria-label="Stock symbol" />
-      <button type="submit" className="tp-btn tp-btn-main">Test</button>
-      <button type="button" className="tp-btn" title="Open the chart with astro events marked" onClick={() => openChart(sym, {
-        strategy: "Astro events", timeframe: "1D", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null, indicators: { astro: true },
-      } as ChartSignalContext)}>📈 Chart with astro events</button>
-      {err && <><span className="muted small">Could not load {sym}.</span><button type="button" className="tp-btn" onClick={retry}>Retry</button></>}
-      {!err && !stats && <span className="muted small">Loading {sym}…</span>}
-    </form>
+  }, [data, isNifty, nifty]);
+  const ctx = useMemo(() => ({ strategy: "Astro events", timeframe: "1D", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null,
+    indicators: { astro: true } }) as ChartSignalContext, []);
+  const since = stats ? ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}` : "";
+  return (
+    <>
+      <section className="card tp-test">
+        <div className="tp-test-head">
+          <div>
+            <h2>{sym} <span className="tp-test-sub">{isFno(sym) ? "F&O" : INDICES.some(([x]) => x === sym) ? "Index" : "Stock"}</span></h2>
+            <span className="muted small">Its chart with eclipses, Amavasya / Purnima, sign changes and retrogrades - past and ahead - and how it moved under each nakshatra.</span>
+          </div>
+          <form className="tp-stock-pick" onSubmit={(e) => { e.preventDefault(); const v = input.trim().toUpperCase(); if (v) setSym(v); }}>
+            <SymbolPicker value={input} onChange={setInput} onPick={(v) => { setInput(v); setSym(v); }} />
+            <button type="submit" className="tp-btn tp-btn-main">Test</button>
+            {!showChart && <button type="button" className="tp-btn" onClick={() => setShowChart(true)}>Show chart</button>}
+          </form>
+        </div>
+        {showChart && (
+          <div className="tp-inline-chart">
+            <TradingViewChart key={sym} symbol={sym} signalContext={ctx} isMaximized={false}
+              onToggleMaximize={() => openChart(sym, ctx)} onClose={() => setShowChart(false)} />
+          </div>
+        )}
+        <div className="tp-astro-key">
+          <span><i style={{ background: "#9333ea" }} />Grahan (eclipse)</span><span><i style={{ background: "#64748b" }} />Amavasya / Purnima</span>
+          <span><i style={{ background: "#2563eb" }} />Sign change →</span><span><i style={{ background: "#d97706" }} />Retrograde R / Direct D</span>
+          <span><i className="dash" />Dashed = still ahead</span>
+        </div>
+      </section>
+      {err && !isNifty ? (
+        <section className="card tp-nifty"><span className="muted small">Could not load {sym}.</span> <button type="button" className="tp-btn" onClick={retry}>Retry</button></section>
+      ) : !stats ? (
+        <section className="card tp-nifty"><span className="muted small">Loading {sym}…</span></section>
+      ) : <NiftyBy stats={stats.s} today={today} name={sym} since={since} />}
+    </>
   );
-  if (!stats) return <section className="card tp-nifty"><div className="tp-hours-head"><h2>Any stock by nakshatra</h2></div>{pick}</section>;
-  const since = ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}`;
-  return <NiftyBy stats={stats.s} today={today} name={sym} since={since}>{pick}</NiftyBy>;
 }
 
 // ---- Tabs with their rules on top (owner, 23 Dec 2026: "alag alag tab banado" + "uppar uske rules ki isse kya hoga") ----
@@ -499,12 +528,12 @@ const RULES: Record<PTab, { en: string[]; hi: string[] }> = {
       "इन दिनों चाल अक्सर बड़ी होती है - स्टॉप टाइट और साइज़ कम रखें। ये खरीद / बिक्री के संकेत नहीं हैं।"],
   },
   test: {
-    en: ["How often Nifty (or the stock you type) closed up under each nakshatra and tithi, and how big its moves were. Tap a nakshatra to read what it means.",
+    en: ["Search any stock, F&O stock or index. How often it closed up under each nakshatra and tithi, and how big its moves were. Tap a nakshatra to read what it means.",
       "Only trust a group far from the all-days figure and with many days; a few percent away is normal chance.",
-      "📈 Chart with astro events opens the stock's chart with eclipses, Amavasya / Purnima, sign changes and retrogrades marked."],
+      "The chart shows eclipses, Amavasya / Purnima, sign changes and retrogrades as lines - dashed ones are still ahead. Zoom in to see every event, zoomed out only the big ones show."],
     hi: ["निफ़्टी (या जो स्टॉक लिखें) हर नक्षत्र और तिथि पर कितनी बार ऊपर बंद हुआ और कितना हिला। नक्षत्र पर टैप करें - उसका मतलब खुलेगा।",
       "सिर्फ़ उस समूह पर भरोसा करें जो सभी दिनों के आंकड़े से काफ़ी दूर हो और जिसमें ज़्यादा दिन हों; कुछ प्रतिशत का फ़र्क सामान्य है।",
-      "📈 Chart with astro events - स्टॉक का चार्ट ग्रहण, अमावस्या / पूर्णिमा, राशि परिवर्तन और वक्री के निशान के साथ खोलता है।"],
+      "चार्ट पर ग्रहण, अमावस्या / पूर्णिमा, राशि परिवर्तन और वक्री की लाइनें हैं - डैश वाली आगे आने वाली हैं। ज़ूम करें तो सब दिखेंगी, ज़ूम आउट पर सिर्फ़ बड़ी।"],
   },
   guide: { en: ["How the score works and how to use this page in your trading."], hi: ["स्कोर कैसे बनता है और इस पेज को ट्रेडिंग में कैसे इस्तेमाल करें।"] },
 };
@@ -562,6 +591,69 @@ export function NakshatraInfo({ name, up, allUp, n }: { name: string; up: number
       <div><small>Deity · symbol</small><b>{info[1]} · {info[2]}</b></div>
       <p><b>In the market:</b> {natText}. Ruled by {NAK_LORD[i % 9]}, so the sectors of {NAK_LORD[i % 9]} can be in focus.</p>
       <p><b>What the data says:</b> up on {up.toFixed(0)}% of {n} days, {Math.abs(gap) < 6 ? "close to normal - no real edge" : gap > 0 ? `${gap.toFixed(0)} points above normal - a mild tilt up` : `${(-gap).toFixed(0)} points below normal - a mild tilt down`}.</p>
+    </div>
+  );
+}
+
+// ---- Symbol search for the nakshatra test (owner, 23 Dec 2026: "search me list aajani chahiye f and o ki or sare stocks or indices ki") ----
+const INDICES: [string, string][] = [
+  ["NIFTY", "Nifty 50"], ["BANKNIFTY", "Nifty Bank"], ["FINNIFTY", "Nifty Financial Services"], ["MIDCPNIFTY", "Nifty Midcap Select"],
+  ["NIFTY IT", "Nifty IT"], ["NIFTY PHARMA", "Nifty Pharma"], ["NIFTY AUTO", "Nifty Auto"], ["NIFTY FMCG", "Nifty FMCG"], ["NIFTY METAL", "Nifty Metal"],
+  ["NIFTY REALTY", "Nifty Realty"], ["NIFTY ENERGY", "Nifty Energy"], ["NIFTY MEDIA", "Nifty Media"], ["NIFTY PSU BANK", "Nifty PSU Bank"],
+  ["NIFTY PVT BANK", "Nifty Private Bank"], ["NIFTY INFRA", "Nifty Infrastructure"], ["NIFTY PSE", "Nifty PSE"], ["NIFTY CPSE", "Nifty CPSE"],
+];
+type Sym = { s: string; n: string; g: "Index" | "F&O" | "Stock" };
+let listing: Promise<Sym[]> | null = null;
+const loadSymbols = () => (listing ??= import("../../data/nse_listing.json").then((m) => {
+  const stocks = ((m.default ?? m) as unknown as { stocks: [string, string, string][] }).stocks;
+  const names = new Map(stocks.map(([sy, n]) => [sy, n]));
+  return [
+    ...INDICES.map(([sy, n]) => ({ s: sy, n, g: "Index" as const })),
+    ...[...FNO_SYMBOLS].sort().map((sy) => ({ s: sy, n: names.get(sy) ?? "", g: "F&O" as const })),
+    ...stocks.filter(([sy]) => !isFno(sy)).map(([sy, n]) => ({ s: sy, n, g: "Stock" as const })),
+  ];
+}));
+
+function SymbolPicker({ value, onChange, onPick }: { value: string; onChange: (v: string) => void; onPick: (v: string) => void }) {
+  const [all, setAll] = useState<Sym[]>([]);
+  const [open, setOpen] = useState(false);
+  const [group, setGroup] = useState<"all" | Sym["g"]>("all");
+  const [hi, setHi] = useState(0);
+  useEffect(() => { if (open && !all.length) void loadSymbols().then(setAll); }, [open, all.length]);
+  const q = value.trim().toUpperCase();
+  const list = useMemo(() => {
+    const inG = all.filter((x) => group === "all" || x.g === group);
+    if (!q) return inG.slice(0, 60);
+    const starts = inG.filter((x) => x.s.startsWith(q));
+    const rest = inG.filter((x) => !x.s.startsWith(q) && (x.s.includes(q) || x.n.toUpperCase().includes(q)));
+    return [...starts, ...rest].slice(0, 60);
+  }, [all, q, group]);
+  const pick = (v: string) => { onPick(v); setOpen(false); };
+  return (
+    <div className="sym-pick" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
+      <input value={value} placeholder="Search stock or index" aria-label="Stock or index"
+        onFocus={() => setOpen(true)} onChange={(e) => { onChange(e.target.value); setOpen(true); setHi(0); }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(h + 1, list.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+          else if (e.key === "Enter" && open && list[hi]) { e.preventDefault(); pick(list[hi].s); }
+          else if (e.key === "Escape") setOpen(false);
+        }} />
+      {open && (
+        <div className="sym-drop" tabIndex={-1}>
+          <div className="sym-tabs">
+            {(["all", "Index", "F&O", "Stock"] as const).map((g) => (
+              <button key={g} type="button" className={group === g ? "on" : ""} onMouseDown={(e) => e.preventDefault()} onClick={() => { setGroup(g); setHi(0); }}>
+                {g === "all" ? "All" : g === "Index" ? "Indices" : g === "F&O" ? "F&O" : "Cash stocks"}</button>
+            ))}
+          </div>
+          {!all.length ? <div className="sym-empty">Loading the list…</div> : list.length === 0 ? <div className="sym-empty">No match</div> : list.map((x, i) => (
+            <button key={x.g + x.s} type="button" className={`sym-row${i === hi ? " hi" : ""}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(x.s)} onMouseEnter={() => setHi(i)}>
+              <b>{x.s}</b><span>{x.n}</span><i className={`sym-g sym-g-${x.g === "F&O" ? "fno" : x.g.toLowerCase()}`}>{x.g}</i>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import {
   todayIst, type Birth, type Planet, tithiOf, yogaOf, horas, HORA_NOTE, backtest,
 } from "./panchang/astro";
 import niftyDaily from "../data/niftyDaily.json";
-import { BigDays, CityPicker, Kundali, NiftyBy, PanchangTabs, PlanetSectors, StockBy, TradeToday, cityOf, niftyStats, type PTab } from "./panchang/Advanced";
+import { BigDays, CityPicker, Kundali, PanchangTabs, PlanetSectors, StockBy, TradeToday, cityOf, niftyStats, type PTab } from "./panchang/Advanced";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 type Span = { name: string; until: number | null };
@@ -376,8 +376,7 @@ export function TradingPanchangPage() {
       <BigDays from={todayIst()} stats={nstats.big} />
       </>)}
       {tab === "test" && (<>
-      <NiftyBy stats={nstats} today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
-      <StockBy today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
+      <StockBy nifty={nstats} today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
       <section className="card tp-bt">
         <div className="tp-hours-head"><h2>Does it work? Nifty backtest</h2>
           <span className="muted small">Every trading day since Oct 2020, grouped by its {birth ? "personal" : "market"} score: how often Nifty closed up and the average move.</span></div>

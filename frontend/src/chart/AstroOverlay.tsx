@@ -65,16 +65,22 @@ export function AstroOverlay({ timeframe, barTimes, xOfLogical, wrapRef }: {
   const H = wrapRef.current?.clientHeight ?? 0;
   if (!W || !placed.length) return null;
   const right = W - 64; // the price scale
+  // zoomed out (more than ~8 px a trading day is not available): only the big events, so the chart stays readable
+  const pxPerBar = Math.abs((xOfLogical(100) ?? 0) - (xOfLogical(0) ?? 0)) / 100;
+  const perDayPx = timeframe === "1W" ? pxPerBar / 5 : timeframe === "1M" ? pxPerBar / 21 : pxPerBar;
+  const major = (e: AstroEvent) => e.kind === "eclipse" || e.kind === "station" || (e.kind === "ingress" && ["Jupiter", "Saturn", "Rahu"].includes(e.planet));
   const rows: number[] = [-1e9, -1e9, -1e9];
   const lines = placed.map(({ e, l, future }) => {
+    if (perDayPx < 4 && !major(e) && !future) return null;
     const x = xOfLogical(l);
     if (x == null || x < 0 || x > right) return null;
-    let row = rows.findIndex((px) => x - px > 74);
-    if (row < 0) row = rows.indexOf(Math.min(...rows));
-    rows[row] = x;
     const label = future ? `${astroShort(e)} · ${new Date(`${e.day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" })}` : astroShort(e);
+    const need = label.length * 6.2 + 12;
+    const row = rows.findIndex((px) => x - px > need);
+    if (row >= 0) rows[row] = x;
     return { key: e.day + e.title, x, row, label, color: ASTRO_COLOR[e.kind], future, title: `${e.title} · ${e.day}` };
   }).filter((x) => x != null);
+  const base = H - 30; // labels sit just above the time axis, clear of the OHLC legend on top
 
   return (
     <div className="astro-ov" aria-hidden="true">
@@ -84,9 +90,9 @@ export function AstroOverlay({ timeframe, barTimes, xOfLogical, wrapRef }: {
             strokeOpacity={ln.future ? 0.75 : 0.45} strokeDasharray={ln.future ? "4 3" : undefined} />
         ))}
       </svg>
-      {lines.map((ln) => (
+      {lines.filter((ln) => ln.row >= 0).map((ln) => (
         <span key={ln.key} className={`astro-tag${ln.future ? " future" : ""}`} title={ln.title}
-          style={{ left: ln.x + 3, top: 6 + ln.row * 17, color: ln.color, borderColor: ln.color }}>{ln.label}</span>
+          style={{ left: ln.x + 3, top: base - 17 * (ln.row + 1), color: ln.color, borderColor: ln.color }}>{ln.label}</span>
       ))}
     </div>
   );
