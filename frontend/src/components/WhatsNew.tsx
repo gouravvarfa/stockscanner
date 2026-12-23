@@ -20,18 +20,7 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-23.3",
-    date: "23 Dec 2026",
-    title: "Quiet alerts",
-    subtitle: "Alert popups no longer ring.",
-    theme: "forest",
-    art: "power",
-    features: [
-      { tag: "Improved", icon: "bell", title: "No ring", text: "One Red and Live Strategies alerts still pop up and close after 10 seconds, but without the ding sound, and the desktop notification is silent too." },
-    ],
-  },
-  {
-    id: "2026-12-23.2",
+    id: "2026-12-23.4",
     date: "23 Dec 2026",
     title: "Vedic tools for traders",
     subtitle: "Astro events on the chart, a daily Trade today? check and any stock by nakshatra.",
@@ -41,6 +30,17 @@ export const RELEASES: Release[] = [
       { tag: "New", icon: "chart", title: "Astro events on the chart", text: "Indicators → Astro events: eclipses (Grahan), Amavasya / Purnima, planets changing sign (→) and turning retrograde (R) or direct (D), marked above the candles. See what a stock did on those days." },
       { tag: "New", icon: "lotus", title: "Trade today?", text: "On the Panchang page, with your birth details: where today's Moon is from your Moon. 8th house (Chandrashtama) says sit out, 2nd and 12th say trade small, plus the next 7 days." },
       { tag: "New", icon: "grid", title: "Any stock by nakshatra", text: "Type a symbol under Nifty by nakshatra to run the same test on that stock: how often it rose under each nakshatra and tithi, and how big its moves were." },
+    ],
+  },
+  {
+    id: "2026-12-23.3",
+    date: "23 Dec 2026",
+    title: "Quiet alerts",
+    subtitle: "Alert popups no longer ring.",
+    theme: "forest",
+    art: "power",
+    features: [
+      { tag: "Improved", icon: "bell", title: "No ring", text: "One Red and Live Strategies alerts still pop up and close after 10 seconds, but without the ding sound, and the desktop notification is silent too." },
     ],
   },
   {
