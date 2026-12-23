@@ -33,6 +33,17 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    id: "2026-12-23.1",
+    date: "23 Dec 2026",
+    title: "Heatmap: F&O apart",
+    subtitle: "All / F&O / Equity tabs on the Heatmap.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "grid", title: "Futures stocks apart", text: "Pick F&O to see only futures stocks in every sector, Equity for cash-only stocks, or All. Sectors with no stock in the pick are hidden." },
+    ],
+  },
+  {
     id: "2026-12-22.14",
     date: "22 Dec 2026",
     title: "A steadier, cleaner chart",

@@ -5,6 +5,7 @@ import { HeatmapIcon } from "../components/icons";
 import { useWeeklyReport } from "../context/WeeklyReportContext";
 import { type SectorStock } from "../services/weeklySectorsApi";
 import { StockLogo } from "../components/StockLogo";
+import { MarketTabs, inMarket, type Market } from "../components/MarketTabs";
 import { useLiveHeatmap } from "../hooks/useLiveHeatmap";
 
 /**
@@ -127,6 +128,8 @@ export function HeatmapPage() {
     report?.benchmark.r1d !== undefined ? "r1d" : "r1w",
   );
   const [strongOnly, setStrongOnly] = useState(false);
+  // owner, 23 Dec: "heatmap me futures stock alag hi dikhe" - All / F&O / Equity like One Red and Cup
+  const [market, setMarket] = useState<Market>("all");
   const { openChart } = useChart();
   const hasDay = report?.benchmark.r1d !== undefined;
   const conf = PERIODS.find((p) => p.key === period) ?? PERIODS[1];
@@ -385,6 +388,8 @@ export function HeatmapPage() {
             <p className="muted">No STRONG sector in this report.</p>
           )}
 
+          {report && <MarketTabs value={market} onChange={setMarket} symbols={[...new Set(report.sectors.flatMap((x) => x.stocks.map((st) => st.symbol)))]} />}
+
           {groups.map((g) => (
             <div key={g.title} className="hm-group">
               <div className="hm-group-head">
@@ -392,7 +397,7 @@ export function HeatmapPage() {
                 {g.note && <span className="muted small">{g.note}</span>}
               </div>
               <div className="hm-sectors">
-                {g.list.map((s) => (
+                {g.list.filter((s) => s.stocks.some((st) => inMarket(st.symbol, market))).map((s) => (
                   <section key={s.key} className="card hm-sector">
                     <header className="hm-sector-head">
                       <span className="hm-sector-name">{s.label}</span>
@@ -411,7 +416,7 @@ export function HeatmapPage() {
                       )}
                     </header>
                     <div className="hm-grid">
-                      {[...s.stocks]
+                      {s.stocks.filter((st) => inMarket(st.symbol, market))
                         .sort(
                           (a, b) =>
                             (stockVal(b) ?? -Infinity) - (stockVal(a) ?? -Infinity),
