@@ -25,6 +25,7 @@ import {
   VOLUME_PANE_RATIO,
 } from "./chartConfig";
 import { BandFill } from "./bandFill";
+import { astroEvents, astroMarkers } from "./astroMarkers";
 import { calculateBollingerBands, calculateRSI } from "./chartStudies";
 import { getChartThemeColors } from "./chartTheme";
 import type { CupStructure, FibonacciLevels, IndicatorSettings, OHLCBar } from "./chartTypes";
@@ -95,6 +96,21 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
   const fibSeriesRef = useRef<ISeriesApi<"Line">[]>([]);
   const driveMarkersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const barsRef = useRef<OHLCBar[]>([]);
+  const astroRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
+  const astroOn = useRef(false);
+  astroOn.current = !!options.indicators.astro;
+  // Astro events on the chart (23 Dec 2026): own marker layer on the candles, rebuilt on new data or the toggle
+  const applyAstro = () => {
+    const series = candleSeriesRef.current;
+    if (!series) return;
+    if (!astroRef.current) astroRef.current = createSeriesMarkers(series, []);
+    const bars = barsRef.current;
+    if (!astroOn.current || !bars.length) { astroRef.current.setMarkers([]); return; }
+    const from = new Date((bars[0].time as number) * 1000).toISOString().slice(0, 10);
+    void astroEvents(from < "2016-01-01" ? "2016-01-01" : from).then((ev) => {
+      if (astroOn.current && barsRef.current === bars) astroRef.current?.setMarkers(astroMarkers(ev, bars, new Set(["eclipse", "moon", "ingress", "station"])));
+    });
+  };
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
@@ -646,7 +662,10 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     recalcIndicators();
     applyCupStructure();
     applyFibonacci(fit);
+    applyAstro();
   };
+
+  useEffect(() => { applyAstro(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [options.indicators.astro]);
 
   /** A live tick (2026-12-20, "smooth like SAHI"): `bars` is the series with only its last bar changed, or one bar
    *  added. Only that bar is pushed with series.update() - no setData(), no refit, no rebuild - so the chart glides.

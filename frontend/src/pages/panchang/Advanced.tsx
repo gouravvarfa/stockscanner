@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { NAKSHATRAS, istDate, nakshatraOf, sidereal, tithiOf, hhmm } from "./astro";
+import { NAKSHATRAS, RASHIS, istDate, nakshatraOf, rashiOf, sidereal, tithiOf, hhmm } from "./astro";
 
 /** Advanced panchang pieces (owner, 22 Dec 2026: "hnn sab karo or advanced"): the birth chart from the Swiss Ephemeris
  *  (lagna, D1 + D9, dasha, ashtakavarga, transits), big days ahead, Nifty by nakshatra / tithi, planets and sectors. */
@@ -331,15 +331,16 @@ export function niftyStats(series: [string, number, number][]) {
   };
 }
 
-export function NiftyBy({ stats, today }: { stats: ReturnType<typeof niftyStats>; today: { nak: string; tithi: string } }) {
+export function NiftyBy({ stats, today, name = "Nifty", since = " since Oct 2020", children }: { stats: ReturnType<typeof niftyStats>; today: { nak: string; tithi: string }; name?: string; since?: string; children?: React.ReactNode }) {
   const [by, setBy] = useState<"nak" | "tithi">("nak");
   const [sort, setSort] = useState<"up" | "abs">("up");
   const rows = [...stats[by]].filter((r) => r.n >= 8).sort((a, b) => b[sort] - a[sort]);
   const cur = by === "nak" ? today.nak : today.tithi;
   return (
     <section className="card tp-nifty">
-      <div className="tp-hours-head"><h2>Nifty by {by === "nak" ? "nakshatra" : "tithi"}</h2>
-        <span className="muted small">{stats.days} trading days since Oct 2020 · all days: up {stats.allUp.toFixed(0)}%, average move {stats.absAll.toFixed(2)}% · today outlined</span></div>
+      <div className="tp-hours-head"><h2>{name} by {by === "nak" ? "nakshatra" : "tithi"}</h2>
+        <span className="muted small">{stats.days} trading days{since} · all days: up {stats.allUp.toFixed(0)}%, average move {stats.absAll.toFixed(2)}% · today outlined</span></div>
+      {children}
       <div className="tp-seg">
         <button type="button" className={by === "nak" ? "on" : ""} onClick={() => setBy("nak")}>Nakshatra</button>
         <button type="button" className={by === "tithi" ? "on" : ""} onClick={() => setBy("tithi")}>Tithi</button>
@@ -393,4 +394,61 @@ export function PlanetSectors({ planets }: { planets: { name: string; rashi: str
       </div>
     </section>
   );
+}
+
+// ---- Trade today? Moon from your birth Moon (owner, 23 Dec 2026) ----
+/** Old rule: keep away from trading while the Moon is in the 2nd (loss of money), 8th (Chandrashtama) or 12th
+ *  (expense) house from your birth Moon; 1, 3, 6, 7, 10, 11 are good (Chandrabalam). Moon at 09:15 and 15:30 IST. */
+const HOUSE_NOTE: Record<number, [("good" | "mid" | "warn" | "bad"), string]> = {
+  1: ["good", "Moon on your Moon - clear mind"], 2: ["warn", "2nd - money loss house, trade small"], 3: ["good", "3rd - courage, good for action"],
+  4: ["mid", "4th - neutral"], 5: ["mid", "5th - neutral, avoid gambling trades"], 6: ["good", "6th - you beat rivals"],
+  7: ["good", "7th - good for deals"], 8: ["bad", "8th - Chandrashtama, avoid new trades"], 9: ["mid", "9th - neutral"],
+  10: ["good", "10th - work goes well"], 11: ["good", "11th - gains house, best day"], 12: ["warn", "12th - expense house, trade small"],
+};
+export function TradeToday({ day, birthRashi }: { day: string; birthRashi: number }) {
+  const days = Array.from({ length: 7 }, (_, k) => { const d = new Date(`${day}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); });
+  const houseAt = (d: string, min: number) => ((rashiOf(sidereal("Moon", istDate(d, min))) - birthRashi + 12) % 12) + 1;
+  const worst = (a: number, b: number) => { const rank = { bad: 3, warn: 2, mid: 1, good: 0 } as const; return rank[HOUSE_NOTE[a][0]] >= rank[HOUSE_NOTE[b][0]] ? a : b; };
+  const h0 = houseAt(day, 555), h1 = houseAt(day, 930), h = worst(h0, h1);
+  const [tone, note] = HOUSE_NOTE[h];
+  const label = { good: "Yes - a good day for you", mid: "Normal day", warn: "Careful - trade small", bad: "Better to sit out" }[tone];
+  return (
+    <section className={`card tp-today tp-today-${tone}`}>
+      <div className="tp-today-main">
+        <span className="tp-today-q">Trade today?</span>
+        <b className="tp-today-a">{label}</b>
+        <span className="muted small">Moon in house {h0}{h1 !== h0 ? ` → ${h1} by the close` : ""} from your Moon ({RASHIS[birthRashi]}): {note}.</span>
+      </div>
+      <div className="tp-today-week">
+        {days.map((d) => { const hh = worst(houseAt(d, 555), houseAt(d, 930)); return (
+          <span key={d} className={`tp-today-d tp-today-${HOUSE_NOTE[hh][0]}`} title={HOUSE_NOTE[hh][1]}>
+            <small>{new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" })}</small><b>{hh}</b></span>); })}
+      </div>
+      <p className="muted small tp-today-foot">An old astrology rule, not tested on the market - use it to size down on red days, never as a buy or sell signal.</p>
+    </section>
+  );
+}
+
+// ---- Any stock by nakshatra / tithi (owner, 23 Dec 2026): the same test as Nifty, on a stock's ~4 years of daily candles ----
+export function StockBy({ today }: { today: { nak: string; tithi: string } }) {
+  const [input, setInput] = useState("RELIANCE");
+  const [sym, setSym] = useState("RELIANCE");
+  const { data, err, retry } = useJson<{ candles: { time: number; open: number; close: number }[] }>(sym ? `${API_BASE}/api/chart/candles?symbol=${encodeURIComponent(sym)}&timeframe=1D` : null);
+  const stats = useMemo(() => {
+    const c = data?.candles ?? [];
+    if (c.length < 100) return null;
+    const series = c.map((x) => [new Date((x.time + 5.5 * 3600) * 1000).toISOString().slice(0, 10), x.open, x.close] as [string, number, number]);
+    return { s: niftyStats(series), from: series[0][0] };
+  }, [data]);
+  const pick = (
+    <form className="tp-stock-pick" onSubmit={(e) => { e.preventDefault(); const v = input.trim().toUpperCase(); if (v) setSym(v); }}>
+      <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Stock symbol" aria-label="Stock symbol" />
+      <button type="submit" className="tp-btn tp-btn-main">Test</button>
+      {err && <><span className="muted small">Could not load {sym}.</span><button type="button" className="tp-btn" onClick={retry}>Retry</button></>}
+      {!err && !stats && <span className="muted small">Loading {sym}…</span>}
+    </form>
+  );
+  if (!stats) return <section className="card tp-nifty"><div className="tp-hours-head"><h2>Any stock by nakshatra</h2></div>{pick}</section>;
+  const since = ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}`;
+  return <NiftyBy stats={stats.s} today={today} name={sym} since={since}>{pick}</NiftyBy>;
 }

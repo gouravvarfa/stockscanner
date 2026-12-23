@@ -4,7 +4,7 @@ import {
   todayIst, type Birth, type Planet, tithiOf, yogaOf, horas, HORA_NOTE, backtest,
 } from "./panchang/astro";
 import niftyDaily from "../data/niftyDaily.json";
-import { BigDays, CityPicker, Kundali, NiftyBy, PlanetSectors, cityOf, niftyStats } from "./panchang/Advanced";
+import { BigDays, CityPicker, Kundali, NiftyBy, PlanetSectors, StockBy, TradeToday, cityOf, niftyStats } from "./panchang/Advanced";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 type Span = { name: string; until: number | null };
@@ -213,6 +213,11 @@ export function TradingPanchangPage() {
         </div>
       )}
 
+      {birth ? <TradeToday day={day} birthRashi={birth.rashi} /> : (
+        <section className="card tp-today tp-today-mid"><div className="tp-today-main"><span className="tp-today-q">Trade today?</span>
+          <span className="muted small">Add your birth details (button above) to see, each day, whether the Moon is in a good or a weak house from your Moon.</span></div></section>
+      )}
+
       <div className="tp-top">
         <section className="card tp-sky">
           <div className="tp-label">Sky on {longDate(day)}</div>
@@ -360,6 +365,7 @@ export function TradingPanchangPage() {
       </section>
       <BigDays from={todayIst()} stats={nstats.big} />
       <NiftyBy stats={nstats} today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
+      <StockBy today={{ nak: NAKSHATRAS[data.moonNak], tithi: `${data.tithi.paksha} ${data.tithi.name}` }} />
       <section className="card tp-bt">
         <div className="tp-hours-head"><h2>Does it work? Nifty backtest</h2>
           <span className="muted small">Every trading day since Oct 2020, grouped by its {birth ? "personal" : "market"} score: how often Nifty closed up and the average move.</span></div>

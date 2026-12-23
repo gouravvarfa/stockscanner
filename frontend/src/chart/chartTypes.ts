@@ -26,6 +26,8 @@ export interface IndicatorSettings {
   bollingerPeriod: number;
   bollingerMultiplier: number;
   volume: boolean;
+  /** eclipses, Amavasya / Purnima, sign changes, retrograde / direct (23 Dec 2026) */
+  astro?: boolean;
 }
 
 export const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = {

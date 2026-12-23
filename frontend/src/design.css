@@ -4713,3 +4713,21 @@ button.ls-sec-chip .sector-logo { border-radius: 999px; color: #fff; display: in
 .ld-card-line { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
 .ld-card-line small { font-size: 10.5px; color: var(--text-muted); }
 .ld-card .vb-best-meta b.wk-up { color: var(--success); } .ld-card .vb-best-meta b.wk-down { color: var(--danger); }
+
+/* Panchang: Trade today? (23 Dec) */
+.tp-today { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; border-left: 4px solid var(--border); }
+.tp-today-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 240px; }
+.tp-today-q { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.tp-today-a { font-size: 18px; font-weight: 600; }
+.tp-today.tp-today-good { border-left-color: var(--success); } .tp-today.tp-today-good .tp-today-a { color: var(--success); }
+.tp-today.tp-today-warn { border-left-color: var(--warning, #d97706); } .tp-today.tp-today-warn .tp-today-a { color: var(--warning, #d97706); }
+.tp-today.tp-today-bad { border-left-color: var(--danger); } .tp-today.tp-today-bad .tp-today-a { color: var(--danger); }
+.tp-today-week { display: flex; gap: 6px; }
+.tp-today-d { display: flex; flex-direction: column; align-items: center; min-width: 38px; padding: 4px 6px; border-radius: 8px; background: var(--bg-soft); }
+.tp-today-d small { font-size: 10px; color: var(--text-muted); } .tp-today-d b { font-size: 13px; font-weight: 600; }
+.tp-today-d.tp-today-good { background: var(--success-soft); color: var(--success); }
+.tp-today-d.tp-today-warn { background: color-mix(in srgb, #d97706 14%, transparent); color: #b45309; }
+.tp-today-d.tp-today-bad { background: var(--danger-soft, color-mix(in srgb, var(--danger) 14%, transparent)); color: var(--danger); }
+.tp-today-foot { flex-basis: 100%; margin: 0; }
+.tp-stock-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.tp-stock-pick input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; width: 160px; text-transform: uppercase; }
