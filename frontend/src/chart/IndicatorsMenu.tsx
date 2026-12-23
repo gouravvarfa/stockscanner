@@ -23,10 +23,6 @@ export function IndicatorsMenu({ value, onChange }: { value: IndicatorSettings; 
           <div className="chart-dropdown-panel">
             <span className="chart-dropdown-heading">Overlays</span>
 
-            <label className="chart-dropdown-item" title="Eclipses (Grahan), Amavasya / Purnima, planets changing sign (→) and turning retrograde (R) / direct (D)">
-              <input type="checkbox" checked={!!value.astro} onChange={(e) => onChange({ ...value, astro: e.target.checked })} />
-              Astro events
-            </label>
 
             <label className="chart-dropdown-item">
               <input type="checkbox" checked={value.bollinger} onChange={(e) => onChange({ ...value, bollinger: e.target.checked })} />

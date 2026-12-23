@@ -753,8 +753,6 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const v = chartRef.current?.timeScale().logicalToCoordinate(l as never);
     return v == null ? null : Number(v);
   };
-  // astro on: room right of the last candle for the events still ahead (23 Dec 2026)
-  useEffect(() => { chartRef.current?.timeScale().applyOptions({ rightOffset: options.indicators.astro ? 45 : 12 }); }, [options.indicators.astro]);
   const barTimes = (): number[] => barsRef.current.map((b) => b.time as number);
   const setInteractive = (on: boolean): void => {
     chartRef.current?.applyOptions({ handleScroll: on, handleScale: on });

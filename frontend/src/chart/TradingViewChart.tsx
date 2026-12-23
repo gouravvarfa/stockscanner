@@ -9,7 +9,6 @@ import { useLiveChart, type LiveCandle } from "./useLiveChart";
 import { MultiTimeframeView } from "./MultiTimeframeView";
 import { PositionTool } from "./PositionTool";
 import { DrawingTools } from "./DrawingTools";
-import { AstroOverlay } from "./AstroOverlay";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
 
 // Live engine (backend/live/candle_builder.py) only builds these five
@@ -34,7 +33,7 @@ function loadIndicatorPrefs(): IndicatorSettings {
   try {
     const raw = localStorage.getItem(INDICATOR_PREFS_STORAGE_KEY);
     if (!raw) return DEFAULT_INDICATOR_SETTINGS;
-    return { ...DEFAULT_INDICATOR_SETTINGS, ...(JSON.parse(raw) as Partial<IndicatorSettings>) };
+    return { ...DEFAULT_INDICATOR_SETTINGS, ...(JSON.parse(raw) as Partial<IndicatorSettings>), astro: false }; // astro lines live on the Panchang chart only
   } catch {
     return DEFAULT_INDICATOR_SETTINGS;
   }
@@ -188,7 +187,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
   // no volume pane for a chart that has no volume at all (USD/INR, sector indices) - owner, 22 Dec ("Vol 0")
   const [noVolume, setNoVolume] = useState(false);
   const shownIndicators = useMemo(() => (noVolume && indicators.volume ? { ...indicators, volume: false } : indicators), [indicators, noVolume]);
-  const { crosshair, setData, updateLast, fitContent, zoom, bollingerLatest, rsiLatest, paneTops, priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical, barTimes } = useTradingViewChart(containerRef, {
+  const { crosshair, setData, updateLast, fitContent, zoom, bollingerLatest, rsiLatest, paneTops, priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical } = useTradingViewChart(containerRef, {
     indicators: shownIndicators, chartType, timeframe, cupStructure: signalContext?.cupStructure ?? null, fibonacci: signalContext?.fibonacci ?? null,
   });
 
@@ -374,7 +373,6 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
           <div ref={containerRef} className="chart-canvas-el" />
           {status === "ready" && !multi && (
             <>
-              {indicators.astro && <AstroOverlay timeframe={timeframe} barTimes={barTimes} xOfLogical={xOfLogical} wrapRef={wrapRef} />}
               <DrawingTools symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef}
                 menuSlot={(fn) => { drawOpen.current = fn; }} />
               <PositionTool symbol={symbol} geom={{ priceAt, yOf, lastClose, setInteractive, logicalAt, xOfLogical }} wrapRef={wrapRef} />

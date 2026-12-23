@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-23.12",
+    date: "23 Dec 2026",
+    title: "Astro lines only in Panchang",
+    subtitle: "Stock charts are back to plain - astro lines stay on the Panchang page.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "chart", title: "Plain charts again", text: "Eclipse, Purnima and retrograde lines no longer show on the charts you open from Live Strategies, One Red and the other pages. They are only on Trading Panchang → Nakshatra test." },
+      { tag: "Improved", icon: "lotus", title: "Exact times", text: "Purnima, Amavasya, sign changes and retrogrades carry their IST time (Purnima 24 Dec, 06:58), so on 15 min the line sits on the right candle." },
+    ],
+  },
+  {
     id: "2026-12-23.11",
     date: "23 Dec 2026",
     title: "Nakshatra test with its chart",
@@ -53,7 +65,7 @@ export const RELEASES: Release[] = [
     theme: "forest",
     art: "numerology",
     features: [
-      { tag: "New", icon: "chart", title: "Astro events on the chart", text: "On the Panchang page press 📈 Chart with astro events next to Test, or on any chart tick Indicators → Astro events: eclipses (Grahan), Amavasya / Purnima, planets changing sign (→) and turning retrograde (R) or direct (D), marked above the candles. See what a stock did on those days." },
+      { tag: "New", icon: "chart", title: "Astro events on the chart", text: "On the Panchang page press 📈 Chart with astro events next to Test: eclipses (Grahan), Amavasya / Purnima, planets changing sign (→) and turning retrograde (R) or direct (D), marked above the candles. See what a stock did on those days." },
       { tag: "New", icon: "lotus", title: "Trade today?", text: "On the Panchang page, with your birth details: where today's Moon is from your Moon. 8th house (Chandrashtama) says sit out, 2nd and 12th say trade small, plus the next 7 days." },
       { tag: "New", icon: "grid", title: "Any stock by nakshatra", text: "Type a symbol under Nifty by nakshatra to run the same test on that stock: how often it rose under each nakshatra and tithi, and how big its moves were." },
     ],
