@@ -43,7 +43,7 @@ export function AstroOverlay({ timeframe, barTimes, xOfLogical, wrapRef }: {
     // intraday: bars in the last day, to step future days
     const perDay = intraday ? Math.max(1, times.filter((t) => t > last - 20 * 3600).length) : 1;
     return events.map((e) => {
-      const t = Date.parse(`${e.day}T${intraday ? "09:15" : "00:00"}:00Z`) / 1000; // candle times are Indian wall-clock as UTC
+      const t = Date.parse(`${e.day}T00:00:00Z`) / 1000 + (intraday ? Math.max(e.at ?? 0, 555) * 60 : 0); // candle times are Indian wall-clock as UTC
       let l: number;
       let future = false;
       if (t <= last + (intraday ? 6 * 3600 : timeframe === "1D" ? 6 * 3600 : timeframe === "1W" ? 7 * DAY : 31 * DAY)) {

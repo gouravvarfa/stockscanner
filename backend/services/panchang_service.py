@@ -293,6 +293,21 @@ def events(start: str, days: int = 90) -> list[dict]:
             day, mi = ist(t)
             out.append({"day": day, "at": mi, "kind": "eclipse", "title": kind, "planet": "Sun" if kind[0] == "S" else "Moon"})
             j = t + 20
+    def when(f, j0: float, j1: float) -> float:
+        """The moment between j0 and j1 where f flips (f(j0) != f(j1)), to about a minute."""
+        a0 = f(j0)
+        for _ in range(14):
+            m = (j0 + j1) / 2
+            if f(m) == a0:
+                j0 = m
+            else:
+                j1 = m
+        return (j0 + j1) / 2
+
+    def add(jd: float, **e) -> None:
+        day, mi = ist(jd)
+        out.append({"day": day, "at": mi, **e})
+
     prev = None
     for k in range(days + 2):
         day = (d0 + dt.timedelta(days=k)).isoformat()
@@ -300,20 +315,22 @@ def events(start: str, days: int = 90) -> list[dict]:
         pos = _positions(jd)
         elong = (pos["Moon"][0] - pos["Sun"][0]) % 360
         if prev:
-            pe = prev["_el"]
-            on = prev["_day"]  # the change happened between yesterday's and today's midnight: it falls on yesterday
+            pe, pj = prev["_el"], prev["_jd"]
             for target, name in ((0, "Amavasya"), (180, "Purnima")):
                 if (pe - target) % 360 > 300 and (elong - target) % 360 < 60:
-                    out.append({"day": on, "kind": "moon", "title": name, "planet": "Moon"})
+                    t = when(lambda j, tg=target: ((_lon(PLANETS["Moon"], j)[0] - _lon(PLANETS["Sun"], j)[0] - tg) % 360) < 180, pj, jd)
+                    add(t, kind="moon", title=name, planet="Moon")
             for n in ("Sun", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu"):
                 s0, s1 = int(prev[n][0] // 30), int(pos[n][0] // 30)
                 if s0 != s1:
-                    out.append({"day": on, "kind": "ingress", "title": f"{n} enters {RASHIS[s1]}", "planet": n})
+                    t = when(lambda j, b=PLANETS[n], s0=s0: int(_lon(b, j)[0] // 30) == s0, pj, jd)
+                    add(t, kind="ingress", title=f"{n} enters {RASHIS[s1]}", planet=n)
                 if n not in ("Sun", "Rahu") and (prev[n][1] < 0) != (pos[n][1] < 0):
-                    out.append({"day": on, "kind": "station", "title": f"{n} {'turns retrograde' if pos[n][1] < 0 else 'turns direct'}", "planet": n})
+                    t = when(lambda j, b=PLANETS[n]: _lon(b, j)[1] < 0, pj, jd)
+                    add(t, kind="station", title=f"{n} {'turns retrograde' if pos[n][1] < 0 else 'turns direct'}", planet=n)
         prev = dict(pos)
         prev["_el"] = elong
-        prev["_day"] = day
+        prev["_jd"] = jd
     out = [e for e in out if start <= e["day"] < (d0 + dt.timedelta(days=days)).isoformat()]
     out.sort(key=lambda e: (e["day"], e.get("at", 0)))
     return out

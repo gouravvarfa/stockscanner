@@ -108,7 +108,7 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
       const rows = [-1e9, -1e9, -1e9];
       const out: Line[] = [];
       for (const e of events) {
-        const t0 = istMidnight(e.day);
+        const t0 = istMidnight(e.day) + (tf === "1D" ? 0 : (e.at ?? 0) * 60); // intraday: the candle of the exact moment (or the next one)
         let i = times.length; // first slot on or after that day
         for (let lo = 0, hi = times.length - 1; lo <= hi;) { const m = (lo + hi) >> 1; if (times[m] >= t0) { i = m; hi = m - 1; } else lo = m + 1; }
         if (i >= times.length || istDay(times[i]) !== e.day && times[i] - t0 > 4 * 86400) continue;
@@ -116,10 +116,11 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
         if (zoomedOut && !future && !major(e)) continue;
         const x = ts.timeToCoordinate(times[i] as Time);
         if (x == null || x < 0 || x > right) continue;
-        const label = future ? `${astroShort(e)} · ${new Date(`${e.day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" })}` : astroShort(e);
+        const hm = e.at != null ? ` ${String(Math.floor(e.at / 60)).padStart(2, "0")}:${String(e.at % 60).padStart(2, "0")}` : "";
+        const label = future ? `${astroShort(e)} · ${new Date(`${e.day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" })}${hm}` : astroShort(e);
         const row = rows.findIndex((px) => x - px > label.length * 6.2 + 12);
         if (row >= 0) rows[row] = x;
-        out.push({ key: e.day + e.title, x, label, color: ASTRO_COLOR[e.kind], future, title: `${e.title} · ${e.day}`, row });
+        out.push({ key: e.day + e.title, x, label, color: ASTRO_COLOR[e.kind], future, title: `${e.title} · ${e.day}${hm} IST`, row });
       }
       setLines(out);
     };
@@ -145,7 +146,7 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
         if (tf === "1D") {
           for (let t = lastReal + 86400; t <= end; t += 86400) { const wd = new Date(t * 1000).getUTCDay(); if (wd && wd !== 6) ahead.push(t); }
         } else {
-          for (let day = istMidnight(istDay(lastReal)) + 86400; day <= end; day += 86400) {
+          for (let day = istMidnight(istDay(lastReal)); day <= end; day += 86400) { // from today: the rest of this session first
             const wd = new Date(day * 1000).getUTCDay();
             if (!wd || wd === 6) continue;
             for (let t = day + 9 * 3600 + 900; t < day + 15 * 3600 + 1800; t += STEP[tf]) ahead.push(t);

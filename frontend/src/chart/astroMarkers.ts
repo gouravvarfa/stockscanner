@@ -5,7 +5,7 @@ import type { OHLCBar } from "./chartTypes";
  *  changing sign and turning retrograde / direct, from the Swiss Ephemeris /api/panchang/events. Shown as small marks
  *  above the candles when "Astro events" is ticked in Indicators - a second view to compare with price, not a signal. */
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
-export type AstroEvent = { day: string; kind: "eclipse" | "moon" | "ingress" | "station"; title: string; planet: string };
+export type AstroEvent = { day: string; at?: number; kind: "eclipse" | "moon" | "ingress" | "station"; title: string; planet: string }; // at: minutes after IST midnight
 
 const GLYPH: Record<string, string> = { Sun: "☉", Moon: "☽", Mars: "♂", Mercury: "☿", Jupiter: "♃", Venus: "♀", Saturn: "♄", Rahu: "☊" };
 export const ASTRO_COLOR: Record<AstroEvent["kind"], string> = { eclipse: "#9333ea", moon: "#64748b", ingress: "#2563eb", station: "#d97706" };
