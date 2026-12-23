@@ -12,6 +12,7 @@ const AUTO_CLOSE_MS = 10_000; // owner, 2026-12-21: "pop 10 sec bad apne app cha
 /** The alert sound (owner, 2026-12-21: "pop ka sound or change karo"): a soft electric-piano "ding-ding" - two notes a
  *  fifth apart (A5 then E6) over a quiet A4, each an FM tine (a sine whose brightness fades as it rings) with a gentle
  *  stereo-free echo. Made in the browser, no sound file; silent when the browser blocks audio until the page is first clicked. */
+const ALERT_SOUND = false;
 function chime() {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -62,7 +63,7 @@ function strategyNotice(a: StrategyAlert) {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     new Notification(`${a.strategy}: ${a.symbol}`, {
       body: `Qualifies live now · RSI ${rsiLine(a)}${a.ltp != null ? ` · price ${price(a.ltp)}` : ""}`,
-      tag: `live-strategy-${a.key}`,
+      tag: `live-strategy-${a.key}`, silent: true,
     });
   } catch {
     /* the popup is enough */
@@ -74,7 +75,7 @@ function desktopNotice(t: OneRedTrigger) {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     new Notification(`One Red entry: ${t.symbol}`, {
       body: `${TF_LABEL[t.tf] ?? t.tf} · price ${price(t.ltp)} crossed the entry ${price(t.entry)} · stop ${price(t.stop)}`,
-      tag: `one-red-${t.key}`,
+      tag: `one-red-${t.key}`, silent: true,
     });
   } catch {
     /* some browsers allow notifications only from a service worker - the popup is enough */
@@ -106,7 +107,8 @@ export function OneRedAlerts() {
       announced.current.add(`s:${a.key}`);
       strategyNotice(a);
     }
-    chime();
+    // owner, 23 Dec 2026: "jo ring hai notification me usse band karo" - popups stay, no sound
+    if (ALERT_SOUND) chime();
   }, [alerts, strat.alerts]);
 
   // each card closes 10 s after it came - its own timer, not restarted when another card arrives

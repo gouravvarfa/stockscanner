@@ -33,6 +33,17 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    id: "2026-12-23.3",
+    date: "23 Dec 2026",
+    title: "Quiet alerts",
+    subtitle: "Alert popups no longer ring.",
+    theme: "forest",
+    art: "power",
+    features: [
+      { tag: "Improved", icon: "bell", title: "No ring", text: "One Red and Live Strategies alerts still pop up and close after 10 seconds, but without the ding sound, and the desktop notification is silent too." },
+    ],
+  },
+  {
     id: "2026-12-23.2",
     date: "23 Dec 2026",
     title: "Vedic tools for traders",
