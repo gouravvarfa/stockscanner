@@ -82,8 +82,8 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
       <div className="mtf-pane-tools">
         <button type="button" className="chart-toolbar-btn" title="Zoom in" aria-label="Zoom in" onClick={() => zoom(0.7)}>+</button>
         <button type="button" className="chart-toolbar-btn" title="Zoom out" aria-label="Zoom out" onClick={() => zoom(1.45)}>−</button>
-        <button type="button" className="chart-toolbar-btn" title="Last few months / years again" onClick={() => showLast(VISIBLE[tf] ?? 100000)}>Recent</button>
-        <button type="button" className="chart-toolbar-btn" title="Show every bar" onClick={fitContent}>Fit</button>
+        <button type="button" className="chart-toolbar-btn" title="Last few months / years again" aria-label="Recent" onClick={() => showLast(VISIBLE[tf] ?? 100000)}>⟲</button>
+        <button type="button" className="chart-toolbar-btn" title="Show every bar" aria-label="Fit" onClick={fitContent}>⤢</button>
       </div>
       <div ref={containerRef} className="chart-canvas-el" />
       {status !== "ready" && (

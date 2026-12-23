@@ -4795,3 +4795,8 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .ac-wrap { position: relative; width: 100%; height: 100%; }
 .ac-chart { position: absolute; inset: 0; touch-action: none; overscroll-behavior: contain; }
 .ac-state { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 13px; pointer-events: none; }
+
+/* D·W·M pane tools: bottom-left above the time axis, clear of the OHLC legend and timeframe select (23 Dec, iPad / MacBook) */
+.mtf-pane-tools { top: auto; right: auto; left: 8px; bottom: 34px; opacity: .7; }
+.mtf-pane-tools .chart-toolbar-btn { min-width: 26px; height: 24px; padding: 0 6px; font-size: 13px; line-height: 1; background: color-mix(in srgb, var(--bg-surface) 90%, transparent); }
+@media (pointer: coarse) { .mtf-pane-tools { opacity: 1; } .mtf-pane-tools .chart-toolbar-btn { min-width: 32px; height: 30px; } }

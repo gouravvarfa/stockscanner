@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-23.13",
+    date: "23 Dec 2026",
+    title: "Tidier D · W · M charts",
+    subtitle: "The three-chart buttons no longer cover the prices.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "grid", title: "Buttons at the bottom", text: "Zoom +, −, Recent ⟲ and Fit ⤢ moved to the bottom-left of each chart, so on iPad and MacBook they no longer sit on the timeframe menu and prices." },
+    ],
+  },
+  {
     id: "2026-12-23.12",
     date: "23 Dec 2026",
     title: "Astro lines only in Panchang",
