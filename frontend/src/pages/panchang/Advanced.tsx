@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useChart } from "../../chart/ChartContext";
-import { TradingViewChart } from "../../chart/TradingViewChart";
+import { AstroChart, type AstroTf } from "../../chart/AstroChart";
+import { StockLogo } from "../../components/StockLogo";
 import { isFno } from "../../components/MarketTabs";
 import { FNO_SYMBOLS } from "../../data_fno";
-import type { ChartSignalContext } from "../../chart/chartTypes";
 import { NAKSHATRAS, RASHIS, istDate, nakshatraOf, rashiOf, sidereal, tithiOf, hhmm } from "./astro";
 
 /** Advanced panchang pieces (owner, 22 Dec 2026: "hnn sab karo or advanced"): the birth chart from the Swiss Ephemeris
@@ -443,8 +442,11 @@ export function StockBy({ today, nifty }: { today: { nak: string; tithi: string 
   const [input, setInput] = useState(() => localStorage.getItem("panchang.testSym") ?? "NIFTY");
   const [sym, setSymState] = useState(input);
   const setSym = (v: string) => { setSymState(v); try { localStorage.setItem("panchang.testSym", v); } catch { /* not saved */ } };
-  const [showChart, setShowChart] = useState(true);
-  const { openChart } = useChart();
+  const [tf, setTfState] = useState<AstroTf>(() => (localStorage.getItem("panchang.testTf") as AstroTf | null) ?? "15m");
+  const setTf = (v: AstroTf) => { setTfState(v); try { localStorage.setItem("panchang.testTf", v); } catch { /* not saved */ } };
+  const [last, setLast] = useState<{ t: number; c: number } | null>(null);
+  const [name, setName] = useState("");
+  useEffect(() => { let live = true; void loadSymbols().then((l) => { if (live) setName(l.find((x) => x.s === sym)?.n ?? ""); }); return () => { live = false; }; }, [sym]);
   const isNifty = sym === "NIFTY";
   const { data, err, retry } = useJson<{ candles: { time: number; open: number; close: number }[] }>(!isNifty && sym ? `${API_BASE}/api/chart/candles?symbol=${encodeURIComponent(sym)}&timeframe=1D` : null);
   const stats = useMemo(() => {
@@ -454,29 +456,31 @@ export function StockBy({ today, nifty }: { today: { nak: string; tithi: string 
     const series = c.map((x) => [new Date((x.time + 5.5 * 3600) * 1000).toISOString().slice(0, 10), x.open, x.close] as [string, number, number]);
     return { s: niftyStats(series), from: series[0][0] };
   }, [data, isNifty, nifty]);
-  const ctx = useMemo(() => ({ strategy: "Astro events", timeframe: "15m", daily_rsi: null, weekly_rsi: null, monthly_rsi: null, signal_date: null,
-    indicators: { astro: true, rsi: false, volume: false, bollinger: false } }) as ChartSignalContext, []);
   const since = stats ? ` since ${new Date(`${stats.from}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}` : "";
   return (
     <>
       <section className="card tp-test">
-        <div className="tp-test-head">
-          <div>
-            <h2>{sym} <span className="tp-test-sub">{isFno(sym) ? "F&O" : INDICES.some(([x]) => x === sym) ? "Index" : "Stock"}</span></h2>
-            <span className="muted small">Its chart with eclipses, Amavasya / Purnima, sign changes and retrogrades - past and ahead - and how it moved under each nakshatra.</span>
-          </div>
+        <div className="tp-test-search">
           <form className="tp-stock-pick" onSubmit={(e) => { e.preventDefault(); const v = input.trim().toUpperCase(); if (v) setSym(v); }}>
             <SymbolPicker value={input} onChange={setInput} onPick={(v) => { setInput(v); setSym(v); }} />
             <button type="submit" className="tp-btn tp-btn-main">Test</button>
-            {!showChart && <button type="button" className="tp-btn" onClick={() => setShowChart(true)}>Show chart</button>}
           </form>
-        </div>
-        {showChart && (
-          <div className="tp-inline-chart">
-            <TradingViewChart key={sym} symbol={sym} signalContext={ctx} isMaximized={false}
-              onToggleMaximize={() => openChart(sym, ctx)} onClose={() => setShowChart(false)} persistIndicators={false} />
+          <div className="tp-seg tp-tf">
+            {(["15m", "1H", "1D"] as const).map((k) => <button key={k} type="button" className={tf === k ? "on" : ""} onClick={() => setTf(k)}>{k === "15m" ? "15 min" : k === "1H" ? "1 hour" : "Daily"}</button>)}
           </div>
-        )}
+        </div>
+      </section>
+      <section className="card tp-test">
+        <div className="dash-card-head">
+          <div className="dash-stock">
+            <span className="wk-logo"><StockLogo symbol={sym} /></span>
+            <div>
+              <h2 className="tp-test-title">{name || sym}</h2>
+              <p className="muted small">{sym} · {isFno(sym) ? "F&O" : INDICES.some(([x]) => x === sym) ? "Index" : "Stock"}{last ? ` · last candle ${new Date(last.t * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", ...(tf === "1D" ? {} : { hour: "2-digit", minute: "2-digit" }), timeZone: "UTC" })} · ₹${last.c.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}</p>
+            </div>
+          </div>
+        </div>
+        <div className="tp-inline-chart"><AstroChart key={sym + tf} symbol={sym} tf={tf} onLast={setLast} /></div>
         <div className="tp-astro-key">
           <span><i style={{ background: "#9333ea" }} />Grahan (eclipse)</span><span><i style={{ background: "#64748b" }} />Amavasya / Purnima</span>
           <span><i style={{ background: "#2563eb" }} />Sign change →</span><span><i style={{ background: "#d97706" }} />Retrograde R / Direct D</span>
