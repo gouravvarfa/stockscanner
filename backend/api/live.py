@@ -166,20 +166,22 @@ def one_red_pending(payload: dict) -> list[dict]:
     stocks of a strong or a leading sector (owner, 2026-12-21: "notification bhot aarahi hai ... hame bus strong sector
     or leading sector ke hi toh chahiye")."""
     rows = [r for r in payload.get("signals", []) if r.get("status") in ("new", "waiting") and r.get("entry")
-            and (r.get("strong_sector") or r.get("leading_sector"))]
+            and (r.get("strong_sector") or r.get("leading_sector")) and r.get("grade") != "side"]
+    # sideways stocks are left out (owner, 2026-12-23: "ese one red nhi chahiye" on VBL); weekly / monthly have no grade
     rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
     return [{"symbol": r["symbol"], "tf": r.get("tf", "1d"), "entry": float(r["entry"]), "stop": float(r["stop"]),
              "red_date": r.get("red_date"), "fno": bool(r.get("fno")), "leading_sector": bool(r.get("leading_sector")),
-             "strong_sector": bool(r.get("strong_sector")), "sector": r.get("sector")} for r in rows]
+             "strong_sector": bool(r.get("strong_sector")), "sector": r.get("sector"), "grade": r.get("grade")} for r in rows]
 
 
 def one_red_watch(payload: dict) -> list[dict]:
     """Rallies still running at the last close (strong / leading sectors): a red candle today makes a new One Red."""
-    rows = [r for r in payload.get("watch", []) if r.get("strong_sector") or r.get("leading_sector")]
+    rows = [r for r in payload.get("watch", []) if (r.get("strong_sector") or r.get("leading_sector"))
+            and r.get("grade") != "side"]
     rows.sort(key=lambda r: -(r.get("rally_pct") or 0))
     return [{"symbol": r["symbol"], "greens": r.get("greens"), "rally_pct": r.get("rally_pct"), "fno": bool(r.get("fno")),
              "leading_sector": bool(r.get("leading_sector")), "strong_sector": bool(r.get("strong_sector")),
-             "sector": r.get("sector")} for r in rows[:ONE_RED_WATCH_MAX]] + one_red_watch_hi(payload)
+             "sector": r.get("sector"), "grade": r.get("grade")} for r in rows[:ONE_RED_WATCH_MAX]] + one_red_watch_hi(payload)
 
 
 def one_red_watch_hi(payload: dict, today: str | None = None) -> list[dict]:

@@ -4807,3 +4807,11 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .mtf-pane-title { font-size: 13px; font-weight: 600; color: var(--text-primary); display: inline-flex; align-items: center; }
 .mtf-pane-body { position: relative; flex: 1; min-height: 0; }
 .mtf-pane .mtf-pane-tools { position: static; margin-left: auto; opacity: 1; display: flex; gap: 4px; }
+
+/* One Red star grades (2026-12-23) */
+.or-grade { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.or-grade-10 { background: color-mix(in srgb, #d4a017 20%, transparent); color: #a67c00; }
+.or-grade-7 { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.or-grade-side { background: var(--bg-soft); color: var(--text-secondary); }
+:root[data-theme="dark"] .or-grade-10 { color: #f0c43c; }
+.or-near { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--success) 8%, transparent); font-size: 11.5px; font-weight: 600; color: var(--success); }

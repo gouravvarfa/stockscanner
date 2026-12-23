@@ -7,10 +7,13 @@ export type OneRedTrigger = {
   key: string; symbol: string; tf: string; entry: number; stop: number; ltp: number; at: string;
   red_date?: string; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean; sector?: string | null;
 };
+/** Star grade of the trend behind a daily rally (eod/one_red_scan.py grade()). */
+export type Grade = "10" | "7" | "support" | "trend" | "side";
+
 /** A red candle forming today on a stock whose rally was running at the last close (Angel One live). */
 export type OneRedForming = {
   symbol: string; greens?: number; rally_pct?: number; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean;
-  sector?: string | null; tf?: string; rally_from?: string; turnover_cr?: number; a_group?: boolean;
+  sector?: string | null; tf?: string; rally_from?: string; turnover_cr?: number; a_group?: boolean; grade?: Grade;
   ltp: number; open: number; high: number; low: number; entry: number; stop: number; risk_pct: number;
 };
 export type OneRedLiveStatus = "off" | "connecting" | "live" | "closed" | "error";

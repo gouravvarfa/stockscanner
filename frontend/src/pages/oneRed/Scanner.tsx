@@ -4,7 +4,7 @@ import { useChart } from "../../chart/ChartContext";
 import { StockLogo } from "../../components/StockLogo";
 import type { ChartSignalContext } from "../../chart/chartTypes";
 import { NSE_HOLIDAYS, istToday } from "../../data/nseHolidays";
-import { useOneRedLive } from "../../context/OneRedLiveContext";
+import { useOneRedLive, type Grade } from "../../context/OneRedLiveContext";
 
 /**
  * One Red scanner (owner, 19 Dec 2026: "scanner me one red lao jaise ki bhot acha badi rally chal rahi ho or fir one
@@ -15,11 +15,12 @@ import { useOneRedLive } from "../../context/OneRedLiveContext";
 type Base = {
   symbol: string; close: number; change_pct: number; rsi: number | null; above_sma20: boolean; rise_20d_pct: number;
   turnover_cr: number; greens: number; rally_from: string; rally_pct: number; a_group: boolean; strong_sector: boolean;
-  sector: string | null; fno?: boolean; leading_sector?: boolean;
+  sector: string | null; fno?: boolean; leading_sector?: boolean; grade?: Grade;
 };
 type Signal = Base & {
   status: "new" | "waiting" | "triggered"; red_date: string; sessions_ago: number; red: [number, number, number, number];
   entry: number; stop: number; risk_pct: number; rsi_at_red: number | null; triggered_on: string | null; tf?: Tf;
+  near?: Near[];
   live_today?: boolean;
 };
 type Tf = "1d" | "1w" | "1M";
@@ -43,6 +44,31 @@ const STATUS: Record<Signal["status"], { label: string; hint: string }> = {
   new: { label: "New red", hint: "The red candle came on the last session" },
   waiting: { label: "Waiting", hint: "Red came earlier; price has not gone above its high yet, and no second red closed" },
   triggered: { label: "Breakout", hint: "Price went above the red high on the last candle" },
+};
+
+/** Stars (owner, 2026-12-23: "consolidate karne ke bad high todne ke bad ... 7 star", "all time high par aye toh 10
+ * star"); sideways rallies (VBL) are hidden unless asked for. */
+const GRADE: Record<Grade, { label: string; hint: string; rank: number }> = {
+  "10": { label: "10★ All-time high", hint: "The rally closed above the stock's all-time high", rank: 0 },
+  "7": { label: "7★ Early trend", hint: "Broke out of a tight 3-month base (also a 6-month high) and is still near the breakout", rank: 1 },
+  support: { label: "★ RSI 40 + 20 MA support", hint: "A red candle at RSI 40 support on the 20-day average after a fresh bounce (like Polycab, Nov 2024)", rank: 1 },
+  trend: { label: "Uptrend", hint: "Above a rising 50-day and the 200-day average", rank: 2 },
+  side: { label: "Sideways", hint: "A rally inside a sideways or falling stock", rank: 3 },
+};
+const gradeRank = (r: Base) => (r.grade ? GRADE[r.grade].rank : 2);
+const byGrade = <T extends Base>(rows: T[]) => [...rows].sort((a, b) => gradeRank(a) - gradeRank(b));
+function GradeTag({ g }: { g?: Grade }) {
+  if (!g || g === "trend") return null;
+  return <span className={`or-grade or-grade-${g}`} title={GRADE[g].hint}>{GRADE[g].label}</span>;
+}
+
+/** What the red candle sits near (owner, 2026-12-23: the four categories, "niche box me mark kardena ki 60 support hai"). */
+type Near = "rsi40" | "breakout" | "rsi60" | "ma20";
+const NEAR: Record<Near, { label: string; hint: string }> = {
+  rsi40: { label: "RSI 40 support", hint: "RSI(14) between 38 and 46 at the red candle" },
+  breakout: { label: "After breakout", hint: "The rally broke out of a base or above the all-time high" },
+  rsi60: { label: "RSI 60 support", hint: "RSI(14) between 56 and 64 at the red candle" },
+  ma20: { label: "At 20 MA", hint: "The red candle's low touched the 20-day average" },
 };
 
 const CHART_TF = { "1d": "1D", "1w": "1W", "1M": "1M" } as const;
@@ -78,11 +104,13 @@ export function bestScore(r: Signal): number {
   // a setup that already broke out is never the best pick (owner, 19 Dec 2026, on Glenmark weekly: "usko fir best me mat karo")
   // only a New red is the best pick ("best me bus jo one red hai wahi aaye"): no waiting ones, no breakouts
   if (r.risk_pct > 8 || r.status !== "new") return -Infinity;
-  return r.rally_pct + r.greens + (r.strong_sector ? 10 : r.leading_sector ? 5 : 0) + (r.a_group ? 3 : 0) + (r.fno ? 3 : 0)
+  return r.rally_pct + r.greens + (r.grade === "10" ? 20 : r.grade === "7" || r.grade === "support" ? 14 : 0) + (r.near?.length ?? 0) * 3 + (r.strong_sector ? 10 : r.leading_sector ? 5 : 0) + (r.a_group ? 3 : 0) + (r.fno ? 3 : 0)
     + (r.status === "new" ? 4 : 0) - Math.max(0, r.risk_pct - 5) * 2;
 }
 function bestReasons(r: Signal): string[] {
   const out = [`+${r.rally_pct}% rally, ${r.greens} greens`];
+  if (r.grade && r.grade !== "trend" && r.grade !== "side") out.push(GRADE[r.grade].label);
+  for (const n of r.near ?? []) if (n !== "breakout") out.push(NEAR[n].label);
   if (r.strong_sector) out.push("Strong sector"); else if (r.leading_sector) out.push("Leading sector");
   if (r.a_group) out.push("A Group");
   if (r.fno) out.push("F&O");
@@ -107,11 +135,15 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   // owner, 19 Dec 2026: "f&o alag dikhenge or equity alag alag dikhe tab me"
   // "neuland wale bhi do": All (F&O and cash-only together) opens first
   const [market, setMarket] = useState<"all" | "fno" | "equity">("all");
+  // "ese one red nhi chahiye" (VBL): sideways stocks are off by default; 7★ / 10★ only is one click
+  const [trend, setTrend] = useState<"trend" | "7" | "10" | "all">("trend");
 
   const inMarket = (r: Base) => market === "all" || (market === "fno") === !!r.fno;
   const inSector = (r: Base) => sectors === "any" || (sectors === "strong" ? r.strong_sector
     : sectors === "leading" ? !!r.leading_sector : r.strong_sector || !!r.leading_sector);
-  const pass = (r: Base) => inSector(r) && (!aGroup || r.a_group) && r.rally_pct >= minRally && r.greens >= minGreens;
+  const inTrend = (r: Base) => !r.grade || trend === "all" || (trend === "trend" ? r.grade !== "side"
+    : trend === "7" ? r.grade === "7" || r.grade === "10" || r.grade === "support" : r.grade === "10");
+  const pass = (r: Base) => inSector(r) && inTrend(r) && (!aGroup || r.a_group) && (r.grade === "support" || (r.rally_pct >= minRally && r.greens >= minGreens));
   const keep = (r: Base) => inMarket(r) && pass(r);
   const onTf = (r: Signal) => (r.tf ?? "1d") === tfPick;
   // owner, 2026-12-21: "one red angel one se leliya karo ... eod wala part hatado": today's red candles from Angel One
@@ -126,7 +158,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
       const w: Base = byWatch.get(f.symbol) ?? { symbol: f.symbol, close: f.ltp, change_pct: 0, rsi: null, above_sma20: false,
         rise_20d_pct: 0, turnover_cr: f.turnover_cr ?? 0, greens: f.greens ?? 0, rally_from: f.rally_from ?? today,
         rally_pct: f.rally_pct ?? 0, a_group: !!f.a_group, strong_sector: !!f.strong_sector, sector: f.sector ?? null,
-        fno: f.fno, leading_sector: f.leading_sector };
+        fno: f.fno, leading_sector: f.leading_sector, grade: f.grade };
       const tf = (f.tf ?? "1d") as Tf;
       return [{ ...w, close: f.ltp, greens: f.greens ?? w.greens, rally_pct: f.rally_pct ?? w.rally_pct, status: "new" as const,
         red_date: today, sessions_ago: 0, red: [f.open, f.high, f.low, f.ltp] as [number, number, number, number],
@@ -145,24 +177,24 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
     for (const r of rows) if (pass(r)) { c.all++; c[r.fno ? "fno" : "equity"]++; }
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [merged, sectors, aGroup, minRally, minGreens, tfPick]);
+  }, [merged, trend, sectors, aGroup, minRally, minGreens, tfPick]);
   const tfCount = useMemo(() => {
     const c = { "1d": 0, "1w": 0, "1M": 0 };
     for (const r of merged.signals) if (keep(r)) c[r.tf ?? "1d"]++;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [merged, sectors, aGroup, minRally, minGreens, market]);
-  const signals = useMemo(() => merged.signals.filter((r) => keep(r) && onTf(r)),
+  }, [merged, trend, sectors, aGroup, minRally, minGreens, market]);
+  const signals = useMemo(() => byGrade(merged.signals.filter((r) => keep(r) && onTf(r))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [merged, sectors, aGroup, minRally, minGreens, market, tfPick]);
+    [merged, trend, sectors, aGroup, minRally, minGreens, market, tfPick]);
   const fresh = signals.filter((r) => r.status !== "triggered");
   const broke = signals.filter((r) => r.status === "triggered");
   const freshNew = fresh.filter((r) => r.status === "new");
   const freshWait = fresh.filter((r) => r.status === "waiting");
   const best = signals.reduce<Signal | null>((b, r) => (bestScore(r) > (b ? bestScore(b) : -Infinity) ? r : b), null);
-  const watch = useMemo(() => merged.watch.filter(keep),
+  const watch = useMemo(() => byGrade(merged.watch.filter(keep)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [merged, sectors, aGroup, minRally, minGreens, market]);
+    [merged, trend, sectors, aGroup, minRally, minGreens, market]);
 
   if (data === undefined) return <div className="card state-block"><div className="state-title">Loading the scanner…</div></div>;
   if (data === null) {
@@ -272,7 +304,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             <ul className="act-items or-watch-items">
               {watch.map((r) => (
                 <li key={r.symbol} onClick={() => chart(r)} title="Open the chart">
-                  <span className="act-main logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span>{r.symbol}{r.a_group && <span className="or-tag-a">A</span>}</span>
+                  <span className="act-main logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span>{r.symbol}{r.a_group && <span className="or-tag-a">A</span>}<GradeTag g={r.grade} /></span>
                   <span className="act-sub">{r.greens} greens from {day(r.rally_from)} · RSI {r.rsi == null ? "—" : r.rsi.toFixed(0)}{r.sector ? ` · ${r.sector}` : ""}</span>
                   <span className="act-val" style={{ color: "var(--success)" }}>+{r.rally_pct}%</span>
                 </li>
@@ -304,6 +336,13 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             <span className="aw-seg" role="radiogroup" aria-label="Sectors">
               {([["both", "Strong + Leading"], ["strong", "Strong"], ["leading", "Leading"], ["any", "Any sector"]] as const).map(([v]) => v).map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={sectors === v} className={sectors === v ? "active" : ""} onClick={() => setSectors(v)}>{SECTOR_LABEL[v]}</button>
+              ))}
+            </span>
+            </div>
+            <div className="or-fbox"><span className="ors-row-label">Trend (daily)</span>
+            <span className="aw-seg" role="radiogroup" aria-label="Trend">
+              {([["trend", "Uptrend + stars"], ["7", "Stars only"], ["10", "10★ only"], ["all", "Also sideways"]] as const).map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={trend === v} className={trend === v ? "active" : ""} onClick={() => setTrend(v)}>{t}</button>
               ))}
             </span>
             </div>
@@ -383,6 +422,7 @@ function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onB
             </span>
             <span className="ls-card-tags">
               <span className={`or-status or-status-${r.status}`} title={STATUS[r.status].hint}>{STATUS[r.status].label}</span>
+              <GradeTag g={r.grade} />
               {r.live_today && <span className="ls-since ls-since-new">Today · live</span>}
               {r.status === "waiting" && <span className="muted small">{r.sessions_ago} {UNIT[r.tf ?? "1d"]}{r.sessions_ago > 1 ? "s" : ""} ago</span>}
               {trig && r.status !== "triggered" && <span className="or-live-hit">Triggered {trig.at.slice(0, 5)}</span>}
@@ -392,6 +432,9 @@ function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onB
               <span className={`small ${q >= r.entry ? "or-live-up" : "muted"}`}>Live {price(q)}{q < r.entry ? ` · ${((r.entry / q - 1) * 100).toFixed(1)}% away` : ""}</span>
             )}
             <span className="ls-card-rsi"><span>Stop <b>{price(r.stop)}</b></span><span>Risk <b>{r.risk_pct.toFixed(1)}%</b></span><span>Rally <b>+{r.rally_pct}%</b></span></span>
+            {!!r.near?.length && (
+              <span className="or-near">{r.near.map((n) => <span key={n} title={NEAR[n].hint}>✓ {NEAR[n].label}</span>)}</span>
+            )}
             <span className="ls-card-price small"><span className="muted">{redLabel(r)} · {r.greens} greens</span>
               <button type="button" className="ors-link" onClick={() => onBacktest(r.symbol)}>Backtest</button></span>
           </div>

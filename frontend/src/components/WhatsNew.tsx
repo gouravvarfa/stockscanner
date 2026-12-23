@@ -20,6 +20,21 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-23.16",
+    date: "23 Dec 2026",
+    title: "One Red with stars",
+    subtitle: "Only rallies in a real uptrend; breakouts get stars.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "spark", title: "10★ All-time high", text: "The rally closed above the stock's all-time high. These come first." },
+      { tag: "New", icon: "chart", title: "7★ Early trend", text: "The stock moved sideways in a tight base for about 3 months, then the rally broke above it (like Laurus Labs in April-May)." },
+      { tag: "New", icon: "bolt", title: "★ RSI 40 + 20 MA support", text: "A red candle at RSI 40 support on the 20-day average after a short bounce of 2 greens also counts (like Polycab in Nov 2024)." },
+      { tag: "New", icon: "cup", title: "Support marks on each card", text: "The box on each card marks RSI 40 support, After breakout, RSI 60 support and At 20 MA. More marks = a better setup, and those come first." },
+      { tag: "Improved", icon: "scan", title: "Sideways stocks hidden", text: "Rallies inside a sideways or falling stock (like VBL) no longer show or send alerts. Filters → Trend → Also sideways brings them back." },
+    ],
+  },
+  {
     id: "2026-12-23.14",
     date: "23 Dec 2026",
     title: "Tidier D · W · M charts",
