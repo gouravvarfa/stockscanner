@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CandlestickSeries, ColorType, createChart, type IChartApi, type Time, type UTCTimestamp } from "lightweight-charts";
 import { ASTRO_COLOR, astroEvents, astroShort, type AstroEvent } from "./astroMarkers";
+import { useLiveChart, type LiveCandle } from "./useLiveChart";
 
 /**
  * The Nakshatra-test chart (owner, 23 Dec 2026: "chart [Gann Square] sa dikhna chahiye", "simple karo koi rsi wagera
@@ -24,6 +25,10 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
   const [, setLast] = useState<{ t: number; c: number } | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // live ticks (owner, 23 Dec 2026: "chart par live ticks kyu nhi aarahi"): the same stream as the main chart
+  const tickRef = useRef<((c: LiveCandle) => void) | null>(null);
+  const { liveCandles } = useLiveChart(symbol, true);
+  useEffect(() => { const c = liveCandles?.[tf]; if (c) tickRef.current?.(c); }, [liveCandles, tf]);
 
   useEffect(() => {
     const el = box.current;
@@ -46,6 +51,49 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
     let times: number[] = [];
     let events: AstroEvent[] = [];
     let lastReal = 0;
+    type Bar = { time: number; open: number; high: number; low: number; close: number };
+    let bars: Bar[] = [];
+    let ahead: number[] = [];
+    const apply = () => {
+      const fut = ahead.filter((t) => t > lastReal);
+      series.setData([
+        ...bars.map((x) => ({ time: x.time as UTCTimestamp, open: x.open, high: x.high, low: x.low, close: x.close })),
+        ...fut.map((t) => ({ time: t as UTCTimestamp })),
+      ]);
+      times = [...bars.map((x) => x.time), ...fut];
+    };
+    let pending: LiveCandle | null = null;
+    let timer = 0;
+    tickRef.current = (lc) => {
+      pending = lc;
+      if (timer || !bars.length) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        let c = pending; pending = null;
+        if (!c || !live || !bars.length) return;
+        const last = bars[bars.length - 1];
+        // the live feed labels a bar by its END on the clock hour; these candles are labelled by their START from 09:15 -
+        // so a tick goes into the bar of this moment, and takes its high / low only when the two bars are the same span
+        let t: number, sameSpan = true;
+        if (tf === "1D") t = istMidnight(istDay(c.time));
+        else {
+          const now = Math.floor(Date.now() / 1000) + 19800; // Indian wall-clock as UTC, like the candles
+          const day = istMidnight(istDay(now)), open = day + 9 * 3600 + 900;
+          t = open + Math.max(0, Math.floor((now - open) / STEP[tf])) * STEP[tf];
+          sameSpan = c.time - STEP[tf] === t;
+        }
+        if (!sameSpan) c = { ...c, high: c.close, low: c.close, open: c.close };
+        if (t < last.time) return;
+        if (t === last.time) bars[bars.length - 1] = { ...last, high: Math.max(last.high, c.high, c.close), low: Math.min(last.low, c.low, c.close), close: c.close };
+        else bars.push({ time: t, open: c.open, high: c.high, low: c.low, close: c.close });
+        lastReal = bars[bars.length - 1].time;
+        const range = chart.timeScale().getVisibleLogicalRange();
+        apply();
+        if (range) chart.timeScale().setVisibleLogicalRange(range);
+        onLast?.({ t: lastReal, c: c.close });
+        requestAnimationFrame(draw);
+      }, 700);
+    };
 
     const draw = () => {
       if (!live || !times.length) return;
@@ -93,7 +141,7 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
         const lastEv = events.reduce((m, e) => (e.day > m ? e.day : m), istDay(lastReal));
         const cap = istMidnight(istDay(lastReal)) + (tf === "1D" ? 120 : 45) * 86400;
         const end = Math.min(istMidnight(lastEv) + 86400, cap);
-        const ahead: number[] = [];
+        ahead = [];
         if (tf === "1D") {
           for (let t = lastReal + 86400; t <= end; t += 86400) { const wd = new Date(t * 1000).getUTCDay(); if (wd && wd !== 6) ahead.push(t); }
         } else {
@@ -103,11 +151,8 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
             for (let t = day + 9 * 3600 + 900; t < day + 15 * 3600 + 1800; t += STEP[tf]) ahead.push(t);
           }
         }
-        series.setData([
-          ...k.map((x) => ({ time: x.time as UTCTimestamp, open: x.open, high: x.high, low: x.low, close: x.close })),
-          ...ahead.map((t) => ({ time: t as UTCTimestamp })),
-        ]);
-        times = [...k.map((x) => x.time), ...ahead];
+        bars = k.map((x) => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close }));
+        apply();
         // open on the recent stretch plus what is ahead
         const show = tf === "1D" ? 260 : tf === "1H" ? 7 * 60 : 25 * 12;
         chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, k.length - show), to: k.length + Math.min(ahead.length, Math.round(show / 3)) });
@@ -130,6 +175,8 @@ export function AstroChart({ symbol, tf, onLast }: { symbol: string; tf: AstroTf
     el.addEventListener("wheel", wheel, { passive: false });
     return () => {
       live = false;
+      tickRef.current = null;
+      if (timer) window.clearTimeout(timer);
       ro.disconnect();
       ["gesturestart", "gesturechange", "gestureend"].forEach((n) => el.removeEventListener(n, stop));
       el.removeEventListener("touchmove", pinch);
