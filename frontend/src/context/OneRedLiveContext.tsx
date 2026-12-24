@@ -8,7 +8,7 @@ export type OneRedTrigger = {
   red_date?: string; fno?: boolean; leading_sector?: boolean; strong_sector?: boolean; sector?: string | null;
 };
 /** Star grade of the trend behind a daily rally (eod/one_red_scan.py grade()). */
-export type Grade = "10" | "7" | "support" | "trend" | "side";
+export type Grade = "10" | "7" | "ath" | "support" | "trend" | "side";
 
 /** A red candle forming today on a stock whose rally was running at the last close (Angel One live). */
 export type OneRedForming = {

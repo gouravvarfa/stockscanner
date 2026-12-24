@@ -4815,3 +4815,6 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .or-grade-side { background: var(--bg-soft); color: var(--text-secondary); }
 :root[data-theme="dark"] .or-grade-10 { color: #f0c43c; }
 .or-near { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--success) 8%, transparent); font-size: 11.5px; font-weight: 600; color: var(--success); }
+.or-ten-rule { display: block; padding: 6px 8px; border-radius: 8px; font-size: 11.5px; line-height: 1.45; background: color-mix(in srgb, #d4a017 12%, transparent); color: var(--text-primary); }
+.or-ten-rule b { font-weight: 600; }
+.or-grade-ath { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }

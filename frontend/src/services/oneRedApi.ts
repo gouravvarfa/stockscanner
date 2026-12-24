@@ -81,6 +81,7 @@ export interface StockRunSettings {
   rules: "trail" | "index"; index_slippage: number;
   /** green candles before the red: 1 or 2 */
   min_greens: number;
+  entry_close?: boolean; exit_ema10?: boolean;
 }
 
 export interface StockTrade {

@@ -103,12 +103,60 @@ def find_red(o: list[float], h: list[float], l: list[float], c: list[float], dat
     return one_red
 
 
+def adx14(h: list[float], l: list[float], c: list[float]) -> list[float | None]:
+    """Wilder ADX(14)."""
+    n = len(c)
+    out: list[float | None] = [None] * n
+    if n < 30:
+        return out
+    tr = pdm = ndm = 0.0
+    dxs: list[float] = []
+    adx = None
+    for i in range(1, n):
+        t = max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1]))
+        up, dn = h[i] - h[i - 1], l[i - 1] - l[i]
+        p_, m_ = (up if up > dn and up > 0 else 0.0), (dn if dn > up and dn > 0 else 0.0)
+        if i <= 14:
+            tr, pdm, ndm = tr + t, pdm + p_, ndm + m_
+            if i < 14:
+                continue
+        else:
+            tr, pdm, ndm = tr - tr / 14 + t, pdm - pdm / 14 + p_, ndm - ndm / 14 + m_
+        pdi, ndi = (100 * pdm / tr, 100 * ndm / tr) if tr else (0.0, 0.0)
+        dx = 100 * abs(pdi - ndi) / (pdi + ndi) if pdi + ndi else 0.0
+        if adx is None:
+            dxs.append(dx)
+            if len(dxs) == 14:
+                adx = sum(dxs) / 14
+        else:
+            adx = (adx * 13 + dx) / 14
+        out[i] = adx
+    return out
+
+
+# 10 stars (owner, 2026-12-24, after the backtest of 2021-2026: "isko 10 * me karna or pichle 10 star wale se hata dena"):
+# a fresh trend - ADX(14) under 20 at the red candle and the rally's volume at least 1.5x the 20 sessions before it.
+# Best traded with an entry on a CLOSE above the red high and an exit on a close below the 10-day EMA (+0.33 R a
+# trade over 719 trades, every year 2021-2026 flat or better, against +0.01 R for all One Reds).
+FRESH_ADX = 20.0
+FRESH_VOL = 1.5
+
+
+def rally_volume(v: list[float], start: int, k: int) -> float | None:
+    """Average volume of the rally candles (start .. k-1) over the average of the 20 sessions before it."""
+    if start < 20 or k <= start:
+        return None
+    base = sum(v[start - 20:start]) / 20
+    return (sum(v[start:k]) / (k - start)) / base if base > 0 else None
+
+
 def grade(o: list[float], h: list[float], l: list[float], c: list[float], k: int, start: int) -> str:
     """How good the trend behind a daily rally is (owner, 2026-12-23, on VBL vs Laurus Labs: "ese one red nhi chahiye ...
     early tren me hai consolidate karne ke bad high todne ke bad ... wah 7 star mana jayega", then "all time high par aye
     toh 10 star"). k = the red (or last) candle, start = the rally's first candle; the full daily history is passed.
 
-      "10"    the rally closed above the all-time high of everything before it (at least a year of history)
+      "ath"   the rally closed above the all-time high of everything before it (at least a year of history) - the
+              old 10 stars, now shown as "All-time high" (scan_stock sets "10" for a fresh trend, see FRESH_ADX)
       "7"     early trend: a 60-session base no wider than 30 %, its high also the 120-session high, the rally closed
               above it, and price is still within 15 % of that base high
       "support" (set by scan_stock) a support One Red: RSI 40 support on the 20-day average
@@ -120,7 +168,7 @@ def grade(o: list[float], h: list[float], l: list[float], c: list[float], k: int
         return "trend"  # too little history to judge
     cmax = max(c[start:k + 1])
     if start >= 250 and cmax > max(h[:start]):
-        return "10"
+        return "ath"
     bh, bl = max(h[start - 60:start]), min(l[start - 60:start])
     if bl > 0 and (bh / bl - 1) * 100 <= 30 and bh >= max(h[start - 120:start]) * 0.99 and cmax > bh and c[k] <= bh * 1.15:
         return "7"
@@ -131,12 +179,12 @@ def grade(o: list[float], h: list[float], l: list[float], c: list[float], k: int
 def near(l: list[float], c: list[float], k: int, rsi: float | None, g: str) -> list[str]:
     """What the red candle sits near (owner, 2026-12-23, with the four categories "RSI at 40 support / price support",
     "after breakout", "RSI at 60 support", "at 20 moving average": "iske aas pass ho toh or best rahe"):
-    "rsi40" RSI(14) 38-46 at the red, "rsi60" RSI 56-64, "breakout" a 7 or 10 star grade, "ma20" the red candle's low
+    "rsi40" RSI(14) 38-46 at the red, "rsi60" RSI 56-64, "breakout" a 7 star or all-time-high grade, "ma20" the red candle's low
     reached the 20-day average (within 1 %) while it closed no more than 2 % below it."""
     out = []
     if rsi is not None and 38 <= rsi <= 46:
         out.append("rsi40")
-    if g in ("7", "10"):
+    if g in ("7", "ath"):
         out.append("breakout")
     if rsi is not None and 56 <= rsi <= 64:
         out.append("rsi60")
@@ -248,10 +296,15 @@ def scan_stock(sym: str, df: pd.DataFrame, last_day: pd.Timestamp) -> tuple[dict
     one_red = {**common, "tf": "1d", **found} if found else None
     # the star grade needs the whole history (all-time high, 200-day average)
     fo, fh, fl, fc = (df[k].astype(float).tolist() for k in ("open", "high", "low", "close"))
+    fv = df["volume"].fillna(0).astype(float).tolist()
     off = len(fc) - n
+    adx = adx14(fh, fl, fc)
+    ema10 = df["close"].astype(float).ewm(span=10, adjust=False).mean().tolist()
     if one_red:
         k = off + n - 1 - one_red["sessions_ago"]
-        one_red["grade"] = grade(fo, fh, fl, fc, k, rally_before(fo, fh, fl, fc, k)[1])
+        st_k = rally_before(fo, fh, fl, fc, k)[1]
+        one_red["grade"] = grade(fo, fh, fl, fc, k, st_k)
+        fresh(one_red, adx[k], rally_volume(fv, st_k, k), ema10[k])
         one_red["near"] = near(fl, fc, k, rsi[n - 1 - one_red["sessions_ago"]], one_red["grade"])
         if one_red.pop("support") and one_red["grade"] in ("trend", "side"):
             one_red["grade"] = "support"  # RSI 40 + 20 MA: shown and ranked like a breakout, never hidden as sideways
@@ -263,7 +316,18 @@ def scan_stock(sym: str, df: pd.DataFrame, last_day: pd.Timestamp) -> tuple[dict
             watch = {**common, "greens": greens, "rally_from": dates[start], "rally_pct": round(move, 1),
                      "day_high": round(h[-1], 2), "day_low": round(l[-1], 2),
                      "grade": grade(fo, fh, fl, fc, len(fc) - 1, off + start)}
+            fresh(watch, adx[-1], rally_volume(fv, off + start, len(fc)), ema10[-1])
     return one_red, watch
+
+
+def fresh(row: dict, adx: float | None, rvol: float | None, ema: float | None) -> None:
+    """Add ADX, rally volume and the 10-day EMA to a row; a fresh trend becomes the 10-star grade."""
+    row["adx"] = None if adx is None else round(adx, 1)
+    row["rally_vol"] = None if rvol is None else round(rvol, 2)
+    row["ema10"] = None if ema is None else round(ema, 2)
+    # choppy stocks never get it (owner: "bus choppy wale hatane ko bola tha"), though the backtest did well on them too
+    if adx is not None and rvol is not None and adx < FRESH_ADX and rvol >= FRESH_VOL and row.get("grade") != "side":
+        row["grade"] = "10"
 
 
 def leading_from_weekly(weekly: dict | None) -> tuple[list[dict], dict[str, list[str]]]:
@@ -316,7 +380,7 @@ def scan(store: dict[str, pd.DataFrame], sector_info: dict | None = None, weekly
                 r["sector"] = ", ".join(dict.fromkeys(labels)) or None
                 bucket.append(r)
     order = {"triggered": 0, "new": 1, "waiting": 2}
-    stars = {"10": 0, "7": 1, "support": 1, "trend": 2, "side": 3}
+    stars = {"10": 0, "7": 1, "ath": 1, "support": 1, "trend": 2, "side": 3}
     tf_order = {"1M": 0, "1w": 1, "1d": 2}
     signals.sort(key=lambda r: (tf_order[r["tf"]], order[r["status"]], stars.get(r.get("grade"), 2), -len(r.get("near") or ()),
                                 -r["rally_pct"]))

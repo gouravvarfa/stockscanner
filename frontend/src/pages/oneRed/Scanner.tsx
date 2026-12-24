@@ -16,6 +16,7 @@ type Base = {
   symbol: string; close: number; change_pct: number; rsi: number | null; above_sma20: boolean; rise_20d_pct: number;
   turnover_cr: number; greens: number; rally_from: string; rally_pct: number; a_group: boolean; strong_sector: boolean;
   sector: string | null; fno?: boolean; leading_sector?: boolean; grade?: Grade;
+  adx?: number | null; rally_vol?: number | null; ema10?: number | null;
 };
 type Signal = Base & {
   status: "new" | "waiting" | "triggered"; red_date: string; sessions_ago: number; red: [number, number, number, number];
@@ -49,7 +50,9 @@ const STATUS: Record<Signal["status"], { label: string; hint: string }> = {
 /** Stars (owner, 2026-12-23: "consolidate karne ke bad high todne ke bad ... 7 star", "all time high par aye toh 10
  * star"); sideways rallies (VBL) are hidden unless asked for. */
 const GRADE: Record<Grade, { label: string; hint: string; rank: number }> = {
-  "10": { label: "10★ All-time high", hint: "The rally closed above the stock's all-time high", rank: 0 },
+  // 10★ = a fresh trend (owner, 2026-12-24, after the 2021-2026 backtest: "isko 10 * me karna or pichle 10 star wale se hata dena")
+  "10": { label: "10★ Fresh trend", hint: "ADX under 20 (the trend is just starting) and the rally came on 1.5x volume or more. Best backtest result: +0.33 R a trade over 719 trades, 2021-2026", rank: 0 },
+  ath: { label: "All-time high", hint: "The rally closed above the stock's all-time high", rank: 1 },
   "7": { label: "7★ Early trend", hint: "Broke out of a tight 3-month base (also a 6-month high) and is still near the breakout", rank: 1 },
   support: { label: "★ RSI 40 + 20 MA support", hint: "A red candle at RSI 40 support on the 20-day average after a fresh bounce (like Polycab, Nov 2024)", rank: 1 },
   trend: { label: "", hint: "", rank: 2 },
@@ -106,7 +109,7 @@ export function bestScore(r: Signal): number {
   // a setup that already broke out is never the best pick (owner, 19 Dec 2026, on Glenmark weekly: "usko fir best me mat karo")
   // only a New red is the best pick ("best me bus jo one red hai wahi aaye"): no waiting ones, no breakouts
   if (r.risk_pct > 8 || r.status !== "new") return -Infinity;
-  return r.rally_pct + r.greens + (r.grade === "10" ? 20 : r.grade === "7" || r.grade === "support" ? 14 : 0) + (r.near?.length ?? 0) * 3 + (r.strong_sector ? 10 : r.leading_sector ? 5 : 0) + (r.a_group ? 3 : 0) + (r.fno ? 3 : 0)
+  return r.rally_pct + r.greens + (r.grade === "10" ? 20 : r.grade === "7" || r.grade === "ath" || r.grade === "support" ? 14 : 0) + (r.near?.length ?? 0) * 3 + (r.strong_sector ? 10 : r.leading_sector ? 5 : 0) + (r.a_group ? 3 : 0) + (r.fno ? 3 : 0)
     + (r.status === "new" ? 4 : 0) - Math.max(0, r.risk_pct - 5) * 2;
 }
 function bestReasons(r: Signal): string[] {
@@ -145,7 +148,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
     : sectors === "leading" ? !!r.leading_sector : r.strong_sector || !!r.leading_sector);
   // a big rally always stays (owner, 2026-12-23: "badi rallies wale toh mat hatao"): only small sideways ones go
   const inTrend = (r: Base) => !r.grade || trend === "all" || (trend === "trend" ? r.grade !== "side" || r.rally_pct >= BIG_RALLY
-    : trend === "7" ? r.grade === "7" || r.grade === "10" || r.grade === "support" : r.grade === "10");
+    : trend === "7" ? r.grade === "7" || r.grade === "10" || r.grade === "ath" || r.grade === "support" : r.grade === "10");
   const pass = (r: Base) => inSector(r) && inTrend(r) && (!aGroup || r.a_group) && (r.grade === "support" || (r.rally_pct >= minRally && r.greens >= minGreens));
   const keep = (r: Base) => inMarket(r) && pass(r);
   const onTf = (r: Signal) => (r.tf ?? "1d") === tfPick;
@@ -435,6 +438,11 @@ function SignalTable({ rows, onBacktest, onChart, empty }: { rows: Signal[]; onB
               <span className={`small ${q >= r.entry ? "or-live-up" : "muted"}`}>Live {price(q)}{q < r.entry ? ` · ${((r.entry / q - 1) * 100).toFixed(1)}% away` : ""}</span>
             )}
             <span className="ls-card-rsi"><span>Stop <b>{price(r.stop)}</b></span><span>Risk <b>{r.risk_pct.toFixed(1)}%</b></span><span>Rally <b>+{r.rally_pct}%</b></span></span>
+            {r.grade === "10" && (
+              <span className="or-ten-rule" title="The way the 10★ backtest was traded">
+                10★ way: buy on a <b>close</b> above {price(r.red[1])} · exit on a close below the 10 EMA{r.ema10 ? ` (${price(r.ema10)} now)` : ""} · stop {price(r.stop)}
+              </span>
+            )}
             {!!r.near?.length && (
               <span className="or-near">{r.near.map((n) => <span key={n} title={NEAR[n].hint}>✓ {NEAR[n].label}</span>)}</span>
             )}

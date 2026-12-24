@@ -33,7 +33,7 @@ TICK = 0.05
 LAST_SETUP = dt.time(15, 0)
 SQUARE_OFF = dt.time(15, 15)
 ZONES = ((dt.time(9, 30), dt.time(11, 30)), (dt.time(13, 30), dt.time(15, 15)))
-STOP, TRAIL, TIME_EXIT, DATA_END = "STOP", "TRAIL", "15:15 EXIT", "OPEN_AT_END"
+STOP, TRAIL, TIME_EXIT, DATA_END, EMA_EXIT = "STOP", "TRAIL", "15:15 EXIT", "OPEN_AT_END", "EMA10"
 
 
 def ladder(n: int) -> float:
@@ -56,6 +56,11 @@ class Params:
     # time frame"): (RSI value at each candle's close, low, high); all must hold at the red candle
     rsi_gates: list = field(default_factory=list)
     min_greens: int = 1  # green candles before the red (owner, 19 Dec 2026: "one green two green wala do option")
+    # the 10-star way (owner, 2026-12-24, after the 2021-2026 scanner backtest): enter only on a candle that CLOSES above
+    # the red high (at that close), and exit at the next open after a close below the 10-candle EMA instead of the
+    # 1.5R / 2R / 3R trail; the red low stays the hard stop
+    entry_close: bool = False
+    exit_ema10: bool = False
 
 
 @dataclass
@@ -110,6 +115,14 @@ def rsi14(closes: list[float]) -> list[float | None]:
     return out
 
 
+def ema10(closes: list[float]) -> list[float]:
+    out, e = [], None
+    for c in closes:
+        e = c if e is None else c * 2 / 11 + e * 9 / 11
+        out.append(e)
+    return out
+
+
 def sma(closes: list[float], n: int = 20) -> list[float | None]:
     out: list[float | None] = [None] * len(closes)
     s = 0.0
@@ -151,6 +164,8 @@ def run_stock(symbol: str, bars: list[Bar], p: Params) -> list[Trade]:
     closes = [b[4] for b in bars]
     rsi = rsi14(closes) if p.rsi_band else None
     ma = sma(closes) if p.above_sma20 else None
+    ema = ema10(closes) if p.exit_ema10 else None
+    ema_exit = False  # a close below the EMA: exit at the next candle's open
     trades: list[Trade] = []
     greens, setup, trade, stop = 0, None, None, 0.0
     day = None
@@ -163,8 +178,12 @@ def run_stock(symbol: str, bars: list[Bar], p: Params) -> list[Trade]:
         if trade:
             if p.intraday and ts.time() >= SQUARE_OFF:
                 trades.append(_close(trade, ts, o, TIME_EXIT)); trade = None
+            elif ema_exit:
+                trades.append(_close(trade, ts, o, EMA_EXIT)); trade = None
             elif l <= stop:
                 trades.append(_close(trade, ts, min(o, stop), TRAIL if trade.levels else STOP)); trade = None
+            elif p.exit_ema10:
+                ema_exit = c < ema[i]
             else:
                 stop = _trail(trade, h, stop)
             continue  # setups are ignored while a trade is open (and on the candle it closes)
@@ -172,16 +191,21 @@ def run_stock(symbol: str, bars: list[Bar], p: Params) -> list[Trade]:
             s_ts, hi, lo = setup
             if p.intraday and ts.time() >= LAST_SETUP:
                 setup = None
-            elif h > hi:
+            elif (c > hi) if p.entry_close else (h > hi):
                 setup = None
                 gap = o > hi
-                entry = o if gap else hi + TICK
+                entry = c if p.entry_close else o if gap else hi + TICK
                 if p.intraday and p.time_zones and not _in_zone(ts.time()):
                     greens = 0
                     continue
                 trade, stop = Trade(symbol, s_ts, hi, lo, ts, entry, lo), lo
-                if (gap and l <= stop) or c <= stop:
+                ema_exit = False
+                if p.entry_close:  # bought at this close: nothing of this candle comes after the entry
+                    ema_exit = p.exit_ema10 and c < ema[i]
+                elif (gap and l <= stop) or c <= stop:
                     trades.append(_close(trade, ts, stop, STOP)); trade = None
+                elif p.exit_ema10:
+                    ema_exit = c < ema[i]
                 else:
                     stop = _trail(trade, h, stop)
                 greens = 0

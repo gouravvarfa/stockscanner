@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24.1",
+    date: "24 Dec 2026",
+    title: "New 10★ in One Red: Fresh trend",
+    subtitle: "Picked from a backtest of 40,000 One Red setups, 2021-2026.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "spark", title: "10★ Fresh trend", text: "ADX under 20 (the trend is just starting) and the rally came on 1.5x volume or more. In the backtest these made +0.33 R a trade against +0.01 R for all One Reds, and stayed flat or better in every year." },
+      { tag: "New", icon: "bolt", title: "The 10★ way on the card", text: "Buy on a close above the red high, exit after a close below the 10 EMA, stop at the red low. The card shows today's 10 EMA." },
+      { tag: "Improved", icon: "chart", title: "All-time high stays", text: "Rallies above the all-time high now show as \"All-time high\". 7★, support marks and everything else stay as before." },
+      { tag: "New", icon: "scan", title: "Backtest the 10★ way", text: "One Red → Backtest a stock has two new options: (f) entry on a close above the red high, (g) exit after a close below the 10 EMA." },
+    ],
+  },
+  {
     id: "2026-12-23.17",
     date: "23 Dec 2026",
     title: "Only choppy stocks hidden",

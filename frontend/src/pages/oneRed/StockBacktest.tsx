@@ -61,6 +61,9 @@ export function OneRedStockBacktest() {
   const [minStop, setMinStop] = useState<Record<StockTf, number>>(MIN_STOP);
   const [max3, setMax3] = useState(false);
   const [zones, setZones] = useState(false);
+  // the 10-star way (owner, 2026-12-24): enter on a close above the red high, exit after a close below the 10 EMA
+  const [entryClose, setEntryClose] = useState(false);
+  const [exitEma, setExitEma] = useState(false);
   const [slip, setSlip] = useState(0.05);
   // capital and risk of your own (owner, 19 Dec 2026: "capital hmm khud dale toh"); default Rs 1 crore at 1%
   const [capital, setCapital] = useState(1e7);
@@ -95,7 +98,7 @@ export function OneRedStockBacktest() {
   // Runs only when Run Backtest is pressed (owner, 19 Dec 2026: "jab tak run nhi kare run nhi hona chahiye"). After a
   // run, a changed stock, date, filter or RSI rule is flagged so the shown result is never mistaken for the new settings.
   const running = useRef(false);
-  const settingsKey = JSON.stringify([symbol, fromDate, toDate, tfs, rulesMode, idxSlip, greens, capital, riskPct, rules, sma, minStopOn, minStop, max3, zones, slip]);
+  const settingsKey = JSON.stringify([symbol, fromDate, toDate, tfs, rulesMode, idxSlip, greens, capital, riskPct, rules, sma, minStopOn, minStop, max3, zones, slip, entryClose, exitEma]);
   const [ranKey, setRanKey] = useState<string | null>(null);
   const changed = table !== null && ranKey !== settingsKey;
 
@@ -107,7 +110,7 @@ export function OneRedStockBacktest() {
     try {
       const start = () => oneRedStockApi.start(symbol, fromDate || null, toDate, {
         timeframes: tfs, rsi_rules: rules, above_sma20: sma, min_stop: minStopOn, min_stop_pcts: minStop, max_per_day: max3 ? 3 : null,
-        time_zones: zones, capital, risk_pct: riskPct, slippage_pct: slip, rules: rulesMode, index_slippage: idxSlip, min_greens: greens,
+        time_zones: zones, capital, risk_pct: riskPct, slippage_pct: slip, rules: rulesMode, index_slippage: idxSlip, min_greens: greens, entry_close: entryClose, exit_ema10: exitEma,
       });
       // One backtest at a time on the server: if another is still running (e.g. before a page refresh), wait for it
       // instead of failing ("backtest could not run kyu bta raha", 19 Dec 2026).
@@ -181,6 +184,8 @@ export function OneRedStockBacktest() {
     ["(c) Minimum stop size", minStopOn, setMinStopOn],
     ["(d) Max 3 trades a day", max3, setMax3],
     ["(e) Entries 09:30-11:30 and 13:30-15:15 (intraday)", zones, setZones],
+    ["(f) 10★ entry: on a close above the red high", entryClose, setEntryClose],
+    ["(g) 10★ exit: after a close below the 10 EMA", exitEma, setExitEma],
   ];
   const setRule = (i: number, patch: Partial<RsiRule>) => setRules((rs) => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const best = table?.runs.filter((r) => r.summary && r.summary.trades > 0).sort((a, b) => b.summary!.net - a.summary!.net)[0];

@@ -218,6 +218,8 @@ class StockRunRequest(BaseModel):
     rules: str = "trail"
     index_slippage: float = Field(2.0, ge=0, le=50)  # points a side, "index" rules
     min_greens: int | None = Field(None, ge=1, le=6)  # greens before the red; None = 1 for "trail", 2 for "index"
+    entry_close: bool = False  # the 10-star way: enter on a close above the red high ("trail" rules)
+    exit_ema10: bool = False  # ... and exit after a close below the 10-candle EMA
 
 
 def base_of(tf: str, rules: str) -> str:
@@ -315,7 +317,8 @@ def _test_tf(req: StockRunRequest, tf: str, full: list, bases: dict[str, list], 
         p = stocks.Params(
             intraday=intraday, capital=req.capital, risk_pct=req.risk_pct, slippage_pct=req.slippage_pct, rsi_gates=gates,
             above_sma20=req.above_sma20, min_stop_pct=min_stop, max_per_day=req.max_per_day,
-            time_zones=req.time_zones and intraday, min_greens=req.min_greens or 1)
+            time_zones=req.time_zones and intraday, min_greens=req.min_greens or 1,
+            entry_close=req.entry_close, exit_ema10=req.exit_ema10)
         raw = [t for t in stocks.run_stock(req.symbol, full, p) if t.setup_time.date() >= start]
         taken, skipped = stocks.portfolio(raw, p)
     data = [b for b in full if b[0].date() >= start]
