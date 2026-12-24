@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { StockLogo } from "../components/StockLogo";
+import { useEodResult } from "../hooks/useEodResult";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 
@@ -30,15 +31,12 @@ function bySector(rows: Row[]) {
  */
 export function NiftyMovers() {
   const [open, setOpen] = useState(() => localStorage.getItem("niftyMovers.open") !== "0");
-  const [data, setData] = useState<Payload | null | undefined>(undefined);
+  // past sessions: the evening NSE file (eod/nifty_movers.json); today: the live stream below
+  const data = useEodResult<Payload>("nifty_movers");
   const [live, setLive] = useState<Day | null>(null);
   const [pick, setPick] = useState(0);
 
   useEffect(() => { localStorage.setItem("niftyMovers.open", open ? "1" : "0"); }, [open]);
-  useEffect(() => {
-    if (!open || data !== undefined) return;
-    fetch(`${API_BASE}/api/nifty/contributors?days=30`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => setData(null));
-  }, [open, data]);
   useEffect(() => {
     if (!open) return;
     const src = new EventSource(`${API_BASE}/api/nifty/contributors/live`);

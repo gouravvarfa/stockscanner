@@ -34,7 +34,6 @@ INDEX = "NIFTY"
 
 _state: dict = {"factors": None, "sectors": {}, "fitted_at": None, "at": 0.0, "source": None}
 _lock = asyncio.Lock()
-_days_cache: dict = {"at": 0.0, "key": None, "data": None}
 
 
 def nnls(a: np.ndarray, b: np.ndarray, iters: int = 200) -> np.ndarray:
@@ -96,15 +95,18 @@ async def _constituents() -> tuple[list[str], dict[str, str]]:
 
 
 async def factors(provider) -> tuple[dict[str, float], dict[str, str], str | None]:
-    """(factors, sectors, fitted_at): refitted at most once a day, the saved fit until then or if a refit fails."""
+    """(factors, sectors, fitted_at) at once: the saved fit, refitted in the background at most once a day (a refit
+    takes ~51 Angel One calls, so nothing waits for it)."""
     if _state["factors"] is None:
         _load_file()
-    if time.time() - _state["at"] < REFIT_EVERY_S:
-        return _state["factors"] or {}, _state["sectors"], _state["fitted_at"]
-    async with _lock:
-        if time.time() - _state["at"] < REFIT_EVERY_S:
-            return _state["factors"] or {}, _state["sectors"], _state["fitted_at"]
+    if provider is not None and time.time() - _state["at"] >= REFIT_EVERY_S and not _lock.locked():
         _state["at"] = time.time()  # one try a day, success or not
+        asyncio.get_running_loop().create_task(_refit(provider))
+    return _state["factors"] or {}, _state["sectors"], _state["fitted_at"]
+
+
+async def _refit(provider) -> None:
+    async with _lock:
         try:
             from backend.services import chart_service
 
@@ -113,6 +115,7 @@ async def factors(provider) -> tuple[dict[str, float], dict[str, str], str | Non
             for s in syms + [INDEX]:
                 df = await chart_service.get_candles(provider, s, "15m")
                 cols[s] = df["close"].astype(float)
+                await asyncio.sleep(0.3)  # gentle on Angel One; charts come first
             index = cols.pop(INDEX)
             f, err = fit(pd.DataFrame(cols), index)
             if err <= MAX_FIT_ERROR and len(f) >= 45:
@@ -122,36 +125,45 @@ async def factors(provider) -> tuple[dict[str, float], dict[str, str], str | Non
                 logger.warning("nifty factors refit rejected (max error %.1f pts, %d stocks)", err, len(f))
         except Exception:  # noqa: BLE001 - the last factors stay
             logger.exception("nifty factors refit failed")
-    return _state["factors"] or {}, _state["sectors"], _state["fitted_at"]
 
 
-async def days(provider, n: int = 30) -> dict:
-    """Contributors of each of the last n sessions, from daily candles (kept 10 minutes)."""
-    from backend.services import chart_service
-
-    f, sectors, fitted = await factors(provider)
-    key = (n, fitted)
-    if _days_cache["key"] == key and time.time() - _days_cache["at"] < 600:
-        return _days_cache["data"]
-    closes = {}
-    for s in list(f) + [INDEX]:
-        try:
-            df = await chart_service.get_candles(provider, s, "1D")
-        except Exception:  # noqa: BLE001 - one stock missing only drops its row
-            logger.warning("nifty contributors: no daily candles for %s", s)
-            continue
-        closes[s] = df["close"].astype(float)
-    table = pd.DataFrame(closes).sort_index()
-    table = table[table.index.dayofweek < 5].tail(n + 1)
+def eod_days(hist: dict[str, pd.DataFrame], index_closes: pd.Series, n: int = 30) -> dict:
+    """Contributors of each of the last n sessions from the evening NSE bhavcopy history (no Angel One calls)."""
+    if _state["factors"] is None:
+        _load_file()
+    f, sectors = _state["factors"] or {}, _state["sectors"]
+    table = pd.DataFrame({s: hist[s]["close"].astype(float) for s in f if s in hist and len(hist[s])})
+    table = table.join(index_closes.rename(INDEX), how="left").sort_index().tail(n + 1)
     out = []
     for i in range(1, len(table)):
         prev, now = table.iloc[i - 1].dropna().to_dict(), table.iloc[i].dropna().to_dict()
         rows = contributions(f, prev, now, sectors)
-        nifty = (now.get(INDEX), prev.get(INDEX))
+        a, b = now.get(INDEX), prev.get(INDEX)
         out.append({"date": pd.Timestamp(table.index[i]).date().isoformat(), "rows": rows,
-                    "sum": round(sum(r["pts"] for r in rows), 1),
-                    "nifty": round(nifty[0], 2) if nifty[0] else None,
-                    "nifty_change": round(nifty[0] - nifty[1], 1) if nifty[0] and nifty[1] else None})
-    data = {"fitted_at": fitted, "days": out[::-1]}
-    _days_cache.update(at=time.time(), key=key, data=data)
-    return data
+                    "sum": round(sum(r["pts"] for r in rows), 1), "nifty": round(a, 2) if a else None,
+                    "nifty_change": round(a - b, 1) if a and b else None})
+    return {"fitted_at": _state["fitted_at"], "days": out[::-1]}
+
+
+def nifty_closes(root: Path) -> pd.Series:
+    """The Nifty 50's closes from NSE's daily index files (raw_idx/<year>/<yyyymmdd>.csv)."""
+    vals = {}
+    for p in sorted((root / "raw_idx").glob("*/*.csv"))[-120:]:
+        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("Nifty 50,"):
+                parts = line.split(",")
+                try:
+                    vals[pd.Timestamp(dt.datetime.strptime(parts[1], "%d-%m-%Y").date())] = float(parts[5])
+                except (ValueError, IndexError):
+                    pass
+                break
+    return pd.Series(vals, dtype=float).sort_index()
+
+
+def write(out_dir: Path, root: Path, hist: dict[str, pd.DataFrame]) -> dict:
+    payload = eod_days(hist, nifty_closes(root))
+    payload["generated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    payload["data_as_of"] = payload["days"][0]["date"] if payload["days"] else None
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "nifty_movers.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    return payload

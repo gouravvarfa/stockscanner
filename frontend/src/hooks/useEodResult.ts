@@ -9,7 +9,7 @@ import { eodBust, eodFetch, useEodTick } from "./useEodTick";
 export type EodMeta = { data_as_of: string; generated_at: string; source: string };
 
 /** undefined while the file is loading, null when there is none. */
-export function useEodResult<T>(name: "cup" | "value_buy" | "setup" | "one_red"): (T & EodMeta) | null | undefined {
+export function useEodResult<T>(name: "cup" | "value_buy" | "setup" | "one_red" | "nifty_movers"): (T & EodMeta) | null | undefined {
   const [data, setData] = useState<(T & EodMeta) | null | undefined>(undefined);
   const tick = useEodTick();
   useEffect(() => {

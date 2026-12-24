@@ -55,6 +55,11 @@ def main() -> None:
             one_red_scan.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("one red scan failed")
+        try:  # Nifty movers: points each Nifty 50 stock moved the index, last 30 sessions (2026-12-24)
+            from backend.services import nifty_contrib
+            nifty_contrib.write(out, ROOT, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("nifty movers failed")
         try:  # Live strategy preview base: RSI states of strong / leading sector stocks (2026-12-21)
             from backend.eod import live_base
             live_base.write(out, hist, info)
@@ -106,6 +111,11 @@ def main() -> None:
             one_red_scan.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("one red scan failed")
+        try:  # Nifty movers: points each Nifty 50 stock moved the index, last 30 sessions (2026-12-24)
+            from backend.services import nifty_contrib
+            nifty_contrib.write(out, ROOT, hist)
+        except Exception:  # noqa: BLE001
+            logging.exception("nifty movers failed")
         try:  # Live strategy preview base: RSI states of strong / leading sector stocks (2026-12-21)
             from backend.eod import live_base
             live_base.write(out, hist, info)

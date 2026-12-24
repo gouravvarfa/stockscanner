@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 from starlette.responses import StreamingResponse
 
 from backend.services import nifty_contrib
@@ -12,12 +12,6 @@ from backend.services.provider_factory import get_angelone_provider, get_live_ma
 
 router = APIRouter(prefix="/api/nifty", tags=["nifty"])
 LIVE_EVERY = 2.0
-
-
-@router.get("/contributors")
-async def get_contributors(days: int = Query(30, ge=1, le=60)) -> dict:
-    """The last `days` sessions, newest first, each with every stock's points."""
-    return await nifty_contrib.days(get_angelone_provider(), days)
 
 
 @router.get("/contributors/live")
