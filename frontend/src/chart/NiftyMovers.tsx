@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { StockLogo } from "../components/StockLogo";
 import { useEodResult } from "../hooks/useEodResult";
+import { useChart } from "./ChartContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 
@@ -33,6 +34,8 @@ export function NiftyMovers() {
   // on the Top Down Approach page, under India (owner, 2026-12-24: "jo nifty wala part hai usko top down approach me
   // rakhna"), always open
   const open = true;
+  // "ispar chart lao" (owner, 2026-12-24): a stock opens its chart, the header button the Nifty's
+  const { openChart } = useChart();
   // past sessions: the evening NSE file (eod/nifty_movers.json); today: the live stream below
   const data = useEodResult<Payload>("nifty_movers");
   const [live, setLive] = useState<Day | null>(null);
@@ -82,6 +85,7 @@ export function NiftyMovers() {
             {isLive && <span className="nm-live">● live</span>}
           </span>
         )}
+        <button type="button" className="ors-link nm-chart-btn" onClick={() => openChart("NIFTY")}>Nifty chart</button>
       </div>
       {open && (
         <div className="nm-body">
@@ -104,8 +108,8 @@ export function NiftyMovers() {
                 </p>
               )}
               <div className="nm-cols">
-                <MoverList title="Pulled it up" rows={up} max={max} kind="up" />
-                <MoverList title="Dragged it down" rows={down} max={max} kind="down" />
+                <MoverList title="Pulled it up" rows={up} max={max} kind="up" onOpen={(s) => openChart(s)} />
+                <MoverList title="Dragged it down" rows={down} max={max} kind="down" onOpen={(s) => openChart(s)} />
               </div>
               <p className="nm-foot">Points = the stock's weight × its move. Weights are worked out from prices{data?.fitted_at ? ` (${data.fitted_at})` : ""}, so they can differ from NSE's by a few points.</p>
             </>
@@ -116,14 +120,15 @@ export function NiftyMovers() {
   );
 }
 
-function MoverList({ title, rows, max, kind }: { title: string; rows: Row[]; max: number; kind: "up" | "down" }) {
+function MoverList({ title, rows, max, kind, onOpen }: { title: string; rows: Row[]; max: number; kind: "up" | "down"; onOpen: (symbol: string) => void }) {
   return (
     <div className="nm-col">
       <div className="nm-col-head">{title}</div>
       {rows.length === 0 ? <p className="muted small">None</p> : (
         <ul>
           {rows.map((r) => (
-            <li key={r.symbol} title={`${r.symbol}: weight ${r.w.toFixed(1)}%, ${r.pct > 0 ? "+" : ""}${r.pct.toFixed(2)}% today`}>
+            <li key={r.symbol} role="button" tabIndex={0} onClick={() => onOpen(r.symbol)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(r.symbol); }}
+              title={`Open the ${r.symbol} chart · weight ${r.w.toFixed(1)}%, ${r.pct > 0 ? "+" : ""}${r.pct.toFixed(2)}% today`}>
               <span className="wk-logo"><StockLogo symbol={r.symbol} /></span>
               <span className="nm-sym">{r.symbol}<small>{r.pct > 0 ? "+" : ""}{r.pct.toFixed(2)}% · {r.w.toFixed(1)}%</small></span>
               <span className="nm-bar"><span className={`nm-fill nm-fill-${kind}`} style={{ width: `${(Math.abs(r.pts) / max) * 100}%` }} /></span>

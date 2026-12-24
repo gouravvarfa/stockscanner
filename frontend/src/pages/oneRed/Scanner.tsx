@@ -25,7 +25,7 @@ type Signal = Base & {
   live_today?: boolean;
 };
 type Tf = "1d" | "1w" | "1M";
-type Watch = Base & { day_high: number; day_low: number };
+type Watch = Base & { day_high: number; day_low: number; red_today?: boolean };
 type Payload = {
   rules: { min_greens: number; min_move_pct: number; min_turnover_cr: number; min_price: number; lookback_sessions: number;
     higher?: Record<"1w" | "1M", { min_move_pct: number; lookback: number }> };
@@ -175,7 +175,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
     const older = data.signals.filter((r) => !todayKeys.has(`${r.symbol}:${r.tf ?? "1d"}`)).map((r) =>
       (r.tf ?? "1d") === "1d" && r.status !== "triggered" && r.red_date < today
         ? { ...r, status: "waiting" as const, sessions_ago: r.sessions_ago + 1 } : r);
-    return { signals: [...fresh, ...older], watch: data.watch.filter((w) => !todaySyms.has(w.symbol)), today };
+    // the rally stays in its list too, marked, so every rally is still there (owner, 2026-12-24: "rallies toh lao sari")
+    return { signals: [...fresh, ...older], watch: data.watch.map((w) => (todaySyms.has(w.symbol) ? { ...w, red_today: true } : w)), today };
   }, [data, live.forming]);
   const marketCount = useMemo(() => {
     const c = { all: 0, fno: 0, equity: 0 };
@@ -198,7 +199,9 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   const freshNew = fresh.filter((r) => r.status === "new");
   const freshWait = fresh.filter((r) => r.status === "waiting");
   const best = signals.reduce<Signal | null>((b, r) => (bestScore(r) > (b ? bestScore(b) : -Infinity) ? r : b), null);
-  const watch = useMemo(() => byGrade(merged.watch.filter(keep)),
+  // rallies are never hidden as choppy (owner, 2026-12-24: "rallies toh lao sari woh kyu hata di")
+  const watch = useMemo(() => byGrade(merged.watch.filter((r) => inMarket(r) && inSector(r) && (!aGroup || r.a_group)
+    && r.rally_pct >= minRally && r.greens >= minGreens)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [merged, trend, sectors, aGroup, minRally, minGreens, market]);
 
@@ -310,7 +313,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             <ul className="act-items or-watch-items">
               {watch.map((r) => (
                 <li key={r.symbol} onClick={() => chart(r)} title="Open the chart">
-                  <span className="act-main logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span>{r.symbol}{r.a_group && <span className="or-tag-a">A</span>}<GradeTag g={r.grade} /></span>
+                  <span className="act-main logo-line"><span className="wk-logo"><StockLogo symbol={r.symbol} /></span>{r.symbol}{r.a_group && <span className="or-tag-a">A</span>}<GradeTag g={r.grade} />{r.red_today && <span className="or-red-today" title="Today's candle is red right now: it is also in New red above">Red today</span>}</span>
                   <span className="act-sub">{r.greens} greens from {day(r.rally_from)} · RSI {r.rsi == null ? "—" : r.rsi.toFixed(0)}{r.sector ? ` · ${r.sector}` : ""}</span>
                   <span className="act-val" style={{ color: "var(--success)" }}>+{r.rally_pct}%</span>
                 </li>
@@ -346,8 +349,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
             </span>
             </div>
             <div className="or-fbox"><span className="ors-row-label">Trend (daily)</span>
-            <span className="aw-seg" role="radiogroup" aria-label="Trend">
-              {([["trend", "All but choppy"], ["7", "Stars only"], ["10", "10★ only"], ["all", "Also choppy"]] as const).map(([v, t]) => (
+            <span className="aw-seg or-wrap-seg" role="radiogroup" aria-label="Trend">
+              {([["trend", "No choppy"], ["7", "Stars"], ["10", "10★"], ["all", "All"]] as const).map(([v, t]) => (
                 <button key={v} type="button" role="radio" aria-checked={trend === v} className={trend === v ? "active" : ""} onClick={() => setTrend(v)}>{t}</button>
               ))}
             </span>

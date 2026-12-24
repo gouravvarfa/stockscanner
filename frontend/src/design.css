@@ -4321,8 +4321,11 @@ button.ls-sec-chip:hover { filter: brightness(0.95); border-color: currentColor;
 .or-fbox { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border, #e5e7eb); border-radius: 12px;
   background: var(--surface-2, transparent); min-width: 0; }
 .or-fbox .aw-seg { display: flex; width: 100%; }
-.or-fbox .aw-seg > button { flex: 1; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
+.or-fbox .aw-seg > button { flex: 1; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: normal; line-height: 1.25; }
 .or-fbox:first-child { grid-column: span 2; }
+.or-fbox .aw-seg.or-wrap-seg { flex-wrap: wrap; }
+.or-fbox .aw-seg.or-wrap-seg > button { flex: 1 1 45%; }
+.or-red-today { display: inline-block; white-space: nowrap; flex-shrink: 0; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: color-mix(in srgb, var(--danger, #f23645) 12%, transparent); color: var(--danger, #f23645); vertical-align: 1px; }
 @media (max-width: 1200px) { .or-filter-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .or-filter-boxes { grid-template-columns: 1fr; } .or-fbox:first-child { grid-column: auto; } .or-fbox .aw-seg { flex-wrap: wrap; } }
 
@@ -4838,6 +4841,9 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .nm-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .nm-col li { display: grid; grid-template-columns: 22px minmax(84px, 1.1fr) 1fr 52px; align-items: center; gap: 8px; font-size: 12.5px; }
 .nm-col li b { text-align: right; font-weight: 600; }
+.nm-col li { cursor: pointer; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
+.nm-col li:hover { background: var(--bg-soft); }
+.nm-chart-btn { margin-left: auto; }
 .nm-sym { display: flex; flex-direction: column; line-height: 1.2; font-weight: 600; }
 .nm-sym small { font-weight: 400; font-size: 10.5px; color: var(--text-secondary); }
 .nm-bar { height: 6px; border-radius: 3px; background: var(--bg-soft); overflow: hidden; }
@@ -4845,3 +4851,5 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .nm-fill-up { background: var(--success); }
 .nm-fill-down { background: var(--danger, #f23645); }
 .nm-foot { margin: 8px 0 0; font-size: 11px; color: var(--text-secondary); }
+.or-watch-items .act-main { flex-wrap: wrap; row-gap: 3px; min-width: 0; }
+.or-watch-items li { min-width: 0; }

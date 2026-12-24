@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24.3",
+    date: "24 Dec 2026",
+    title: "Every rally is back",
+    subtitle: "One Red's rally list keeps all rallies; charts open from Who moved the Nifty.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "rotate", title: "All rallies stay listed", text: "A rally whose candle turns red today stays in Rallies to watch with a \"Red today\" tag (it shows under New red too). Rallies are never hidden as choppy." },
+      { tag: "New", icon: "chart", title: "Charts from the Nifty movers", text: "On Top Down Approach, tap any stock in Who moved the Nifty to open its chart, or Nifty chart for the index." },
+      { tag: "Fixed", icon: "grid", title: "Tidy Trend filter", text: "The Trend filter buttons no longer overlap." },
+    ],
+  },
+  {
     id: "2026-12-24.2",
     date: "24 Dec 2026",
     title: "Who moved the Nifty",
