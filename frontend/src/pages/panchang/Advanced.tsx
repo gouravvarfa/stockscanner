@@ -476,7 +476,7 @@ export function StockBy({ today, nifty }: { today: { nak: string; tithi: string 
             <span className="wk-logo"><StockLogo symbol={sym} /></span>
             <div>
               <h2 className="tp-test-title">{name || sym}</h2>
-              <p className="muted small">{sym} · {isFno(sym) ? "F&O" : INDICES.some(([x]) => x === sym) ? "Index" : "Stock"}{last ? ` · last candle ${new Date(last.t * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", ...(tf === "1D" ? {} : { hour: "2-digit", minute: "2-digit" }), timeZone: "UTC" })} · ₹${last.c.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}</p>
+              <p className="muted small">{sym.replace(/^MCX:/, "")} · {isCommodity(sym) ? "MCX futures (front month)" : isFno(sym) ? "F&O" : INDICES.some(([x]) => x === sym) ? "Index" : "Stock"}{last ? ` · last candle ${new Date(last.t * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", ...(tf === "1D" ? {} : { hour: "2-digit", minute: "2-digit" }), timeZone: "UTC" })} · ₹${last.c.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}</p>
             </div>
           </div>
         </div>
@@ -532,7 +532,7 @@ const RULES: Record<PTab, { en: string[]; hi: string[] }> = {
       "इन दिनों चाल अक्सर बड़ी होती है - स्टॉप टाइट और साइज़ कम रखें। ये खरीद / बिक्री के संकेत नहीं हैं।"],
   },
   test: {
-    en: ["Search any stock, F&O stock or index. How often it closed up under each nakshatra and tithi, and how big its moves were. Tap a nakshatra to read what it means.",
+    en: ["Search any stock, F&O stock, index or MCX commodity (Gold, Silver, Crude...). Commodities use the front-month future, so their history is about a year. How often it closed up under each nakshatra and tithi, and how big its moves were. Tap a nakshatra to read what it means.",
       "Only trust a group far from the all-days figure and with many days; a few percent away is normal chance.",
       "The chart shows eclipses, Amavasya / Purnima, sign changes and retrogrades as lines - dashed ones are still ahead. Zoom in to see every event, zoomed out only the big ones show."],
     hi: ["निफ़्टी (या जो स्टॉक लिखें) हर नक्षत्र और तिथि पर कितनी बार ऊपर बंद हुआ और कितना हिला। नक्षत्र पर टैप करें - उसका मतलब खुलेगा।",
@@ -606,13 +606,21 @@ const INDICES: [string, string][] = [
   ["NIFTY REALTY", "Nifty Realty"], ["NIFTY ENERGY", "Nifty Energy"], ["NIFTY MEDIA", "Nifty Media"], ["NIFTY PSU BANK", "Nifty PSU Bank"],
   ["NIFTY PVT BANK", "Nifty Private Bank"], ["NIFTY INFRA", "Nifty Infrastructure"], ["NIFTY PSE", "Nifty PSE"], ["NIFTY CPSE", "Nifty CPSE"],
 ];
-type Sym = { s: string; n: string; g: "Index" | "F&O" | "Stock" };
+// 2026-12-24 (owner: "isme commodities bhi add karwao"): MCX futures, served by the chart API as "MCX:<name>"
+export const COMMODITIES: [string, string][] = [
+  ["MCX:GOLD", "Gold"], ["MCX:GOLDM", "Gold Mini"], ["MCX:SILVER", "Silver"], ["MCX:SILVERM", "Silver Mini"],
+  ["MCX:CRUDEOIL", "Crude Oil"], ["MCX:NATURALGAS", "Natural Gas"], ["MCX:COPPER", "Copper"], ["MCX:ZINC", "Zinc"],
+  ["MCX:ALUMINIUM", "Aluminium"], ["MCX:LEAD", "Lead"],
+];
+const isCommodity = (s: string) => s.startsWith("MCX:");
+type Sym = { s: string; n: string; g: "Index" | "Commodity" | "F&O" | "Stock" };
 let listing: Promise<Sym[]> | null = null;
 const loadSymbols = () => (listing ??= import("../../data/nse_listing.json").then((m) => {
   const stocks = ((m.default ?? m) as unknown as { stocks: [string, string, string][] }).stocks;
   const names = new Map(stocks.map(([sy, n]) => [sy, n]));
   return [
     ...INDICES.map(([sy, n]) => ({ s: sy, n, g: "Index" as const })),
+    ...COMMODITIES.map(([sy, n]) => ({ s: sy, n: `${n} (MCX futures)`, g: "Commodity" as const })),
     ...[...FNO_SYMBOLS].sort().map((sy) => ({ s: sy, n: names.get(sy) ?? "", g: "F&O" as const })),
     ...stocks.filter(([sy]) => !isFno(sy)).map(([sy, n]) => ({ s: sy, n, g: "Stock" as const })),
   ];
@@ -628,14 +636,15 @@ function SymbolPicker({ value, onChange, onPick }: { value: string; onChange: (v
   const list = useMemo(() => {
     const inG = all.filter((x) => group === "all" || x.g === group);
     if (!q) return inG.slice(0, 60);
-    const starts = inG.filter((x) => x.s.startsWith(q));
-    const rest = inG.filter((x) => !x.s.startsWith(q) && (x.s.includes(q) || x.n.toUpperCase().includes(q)));
+    const bare = (x: Sym) => x.s.replace(/^MCX:/, "");
+    const starts = inG.filter((x) => bare(x).startsWith(q) || x.s.startsWith(q));
+    const rest = inG.filter((x) => !starts.includes(x) && (x.s.includes(q) || x.n.toUpperCase().includes(q)));
     return [...starts, ...rest].slice(0, 60);
   }, [all, q, group]);
   const pick = (v: string) => { onPick(v); setOpen(false); };
   return (
     <div className="sym-pick" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
-      <input value={value} placeholder="Search stock or index" aria-label="Stock or index"
+      <input value={value} placeholder="Search stock, index or commodity" aria-label="Stock, index or commodity"
         onFocus={() => setOpen(true)} onChange={(e) => { onChange(e.target.value); setOpen(true); setHi(0); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(h + 1, list.length - 1)); }
@@ -646,9 +655,9 @@ function SymbolPicker({ value, onChange, onPick }: { value: string; onChange: (v
       {open && (
         <div className="sym-drop" tabIndex={-1}>
           <div className="sym-tabs">
-            {(["all", "Index", "F&O", "Stock"] as const).map((g) => (
+            {(["all", "Index", "Commodity", "F&O", "Stock"] as const).map((g) => (
               <button key={g} type="button" className={group === g ? "on" : ""} onMouseDown={(e) => e.preventDefault()} onClick={() => { setGroup(g); setHi(0); }}>
-                {g === "all" ? "All" : g === "Index" ? "Indices" : g === "F&O" ? "F&O" : "Cash stocks"}</button>
+                {g === "all" ? "All" : g === "Index" ? "Indices" : g === "Commodity" ? "Commodities" : g === "F&O" ? "F&O" : "Cash stocks"}</button>
             ))}
           </div>
           {!all.length ? <div className="sym-empty">Loading the list…</div> : list.length === 0 ? <div className="sym-empty">No match</div> : list.map((x, i) => (

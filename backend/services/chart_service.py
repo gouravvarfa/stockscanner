@@ -95,6 +95,39 @@ async def _daily_bars(angelone: AngelOneProvider, match) -> pd.DataFrame:
         return df
 
 
+MCX_PREFIX = "MCX:"
+MCX_CONTRACTS = 3  # the nearest live contracts stitched into one series
+
+
+async def _mcx_candles(angelone: AngelOneProvider, name: str, timeframe: str) -> pd.DataFrame:
+    """An MCX commodity ("MCX:GOLD") as one continuous series (2026-12-24, owner: "isme commodities bhi add karwao"):
+    every candle comes from the nearest live futures contract that had not expired yet (the front month). Angel One
+    serves only live contracts, so the history is as long as the oldest live contract (about a year)."""
+    from backend.providers import angelone_scrip_master as scrip_master
+
+    contracts = (await scrip_master.mcx_commodity_contracts(name))[:MCX_CONTRACTS]
+    if not contracts:
+        raise DataUnavailableError(f"No live MCX {name} futures contract found.")
+    base, rule = (_NATIVE_INTERVAL[timeframe], None) if timeframe in _NATIVE_INTERVAL else _AGGREGATE_FROM[timeframe]
+    days = _LOOKBACK_DAYS[timeframe]
+    rows: dict[pd.Timestamp, pd.Series] = {}
+    for token, expiry in contracts:  # nearest expiry first: it wins every candle it was live for
+        try:
+            df = await angelone.get_intraday_ohlc("MCX", token, base, days, include_partial=True)
+        except Exception:  # noqa: BLE001 - one contract without data must not stop the rest
+            continue
+        if df is None or df.empty:
+            continue
+        for ts, row in df[df.index.normalize() <= pd.Timestamp(expiry).normalize()].iterrows():
+            rows.setdefault(ts, row)
+    if not rows:
+        raise DataUnavailableError(f"Angel One returned no candles for MCX {name}.")
+    out = pd.DataFrame.from_dict(rows, orient="index").sort_index()
+    if rule:
+        out = resample_ohlcv(out, rule, include_partial=timeframe in ("1W", "1M"))
+    return out.dropna(subset=["open", "high", "low", "close"])
+
+
 async def get_candles(angelone: AngelOneProvider, symbol: str, timeframe: str, long_history: bool = False) -> pd.DataFrame:
     """
     `long_history=True` (only ever passed when the chart was opened from
@@ -114,6 +147,9 @@ async def get_candles(angelone: AngelOneProvider, symbol: str, timeframe: str, l
         raise ChartUnsupportedTimeframeError(
             f"Unsupported timeframe '{timeframe}'. Must be one of {sorted(VALID_TIMEFRAMES)}."
         )
+
+    if symbol.upper().startswith(MCX_PREFIX):
+        return await _mcx_candles(angelone, symbol[len(MCX_PREFIX):].strip().upper(), timeframe)
 
     if long_history and timeframe in ("1D", "1W", "1M"):
         from backend.config.cup_config import DEFAULT_CUP_CONFIG

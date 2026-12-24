@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24.5",
+    date: "24 Dec 2026",
+    title: "Commodities in Trading Panchang",
+    subtitle: "Test Gold, Silver, Crude Oil and other MCX commodities by nakshatra and tithi.",
+    theme: "forest",
+    art: "spark",
+    features: [
+      { tag: "New", icon: "lotus", title: "Commodities tab in the search", text: "Trading Panchang's test search has a Commodities tab: Gold, Gold Mini, Silver, Silver Mini, Crude Oil, Natural Gas, Copper, Zinc, Aluminium and Lead from MCX." },
+      { tag: "New", icon: "chart", title: "One continuous chart", text: "Each candle comes from the nearest live MCX future, so the 15 min, 1 hour and daily charts run without a break at expiry. History is about a year, the life of the live contracts." },
+    ],
+  },
+  {
     id: "2026-12-24.4",
     date: "24 Dec 2026",
     title: "Defence and Healthcare on the Heatmap",
