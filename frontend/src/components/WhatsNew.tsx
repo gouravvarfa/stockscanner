@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24.4",
+    date: "24 Dec 2026",
+    title: "Defence and Healthcare on the Heatmap",
+    subtitle: "Sectors without an Angel One index now get their RSI from NSE's own index files.",
+    theme: "forest",
+    art: "power",
+    features: [
+      { tag: "Fixed", icon: "grid", title: "Strong sectors match everywhere", text: "Defence, Healthcare, Oil & Gas and Consumer Durables now show their RSI and verdict on the Heatmap, so the STRONG group matches the strong-sector list." },
+      { tag: "Improved", icon: "chart", title: "Power gets a verdict", text: "Power is judged on the equal-weight line of its stocks. Capital Market and Chemicals still show N/A: their index history has gaps or is under 3 years." },
+    ],
+  },
+  {
     id: "2026-12-24.3",
     date: "24 Dec 2026",
     title: "Every rally is back",

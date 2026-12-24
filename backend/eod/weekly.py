@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from backend.eod.sectors import NSE_INDEX_NAME
+from backend.eod.sectors import FULL_MONTHS, NSE_INDEX_NAME, equal_weight_closes, industry_members
 
 BENCH = "Nifty 50"
 STOCK_DAYS = 400
@@ -43,14 +43,32 @@ def load_index_ohlc(root: Path, names: set[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
+def _complete(ser: pd.Series) -> bool:
+    """Enough history for a monthly RSI: the strong-sector list's rule (backend.eod.sectors.classify)."""
+    if ser.empty:
+        return False
+    recent = ser.resample("ME").last().iloc[-FULL_MONTHS:]
+    return len(recent) == FULL_MONTHS and bool(recent.notna().all()) and ser.resample("ME").count().iloc[-FULL_MONTHS:-1].min() >= 10
+
+
 def build(root: Path, store: dict[str, pd.DataFrame]) -> dict:
     from backend.services.sector_strength_service import SECTORS, load_constituents
     from backend.strategies.sector_strength import build_report
 
     constituents, source = asyncio.run(load_constituents())
-    names = {NSE_INDEX_NAME[s["key"]] for s in SECTORS if s["index"] and s["key"] in NSE_INDEX_NAME} | {BENCH}
+    # 2026-12-24 (user: "strong sector me defence hai toh heatmap me kyu nhi"): every sector with an NSE index file
+    # is judged on it, also the ones Angel One has no index for (Defence, Healthcare...); the rest (Power) on the
+    # equal-weight line of their stocks - the same series the strong-sector list uses
+    names = {NSE_INDEX_NAME[s["key"]] for s in SECTORS if s["key"] in NSE_INDEX_NAME} | {BENCH}
     idx = load_index_ohlc(root, names)
-    index_data = {s["key"]: idx[NSE_INDEX_NAME[s["key"]]] for s in SECTORS if s["index"] and NSE_INDEX_NAME.get(s["key"]) in idx}
+    index_data = {s["key"]: idx[NSE_INDEX_NAME[s["key"]]] for s in SECTORS if NSE_INDEX_NAME.get(s["key"]) in idx}
+    extra = industry_members()
+    for s in SECTORS:
+        if s["key"] not in index_data:
+            ew = equal_weight_closes({m["symbol"] for m in constituents.get(s["key"], [])} | set(extra.get(s["key"], [])), store)
+            if ew is not None:
+                index_data[s["key"]] = pd.DataFrame({"open": ew, "high": ew, "low": ew, "close": ew})
+    index_data = {k: v for k, v in index_data.items() if _complete(v["close"].dropna())}
     bench = idx.get(BENCH)
     as_of = max(df.index[-1] for df in store.values() if len(df))
     if bench is not None:
@@ -58,7 +76,7 @@ def build(root: Path, store: dict[str, pd.DataFrame]) -> dict:
     start = as_of - pd.Timedelta(days=STOCK_DAYS)
     symbols = {m["symbol"] for members in constituents.values() for m in members}
     stock_data = {sym: store[sym].loc[start:as_of] for sym in symbols if sym in store and len(store[sym].loc[start:as_of])}
-    sectors = [{"key": s["key"], "label": s["label"], "index_label": s["index"], "equal_weight": s["index"] is None, "tv_symbol": s.get("tv")} for s in SECTORS]
+    sectors = [{"key": s["key"], "label": s["label"], "index_label": s["index"], "equal_weight": s["key"] not in index_data, "tv_symbol": s.get("tv")} for s in SECTORS]
     report = build_report(pd.Timestamp(as_of), sectors, index_data, stock_data, constituents, bench)
     report["constituents_source"] = source
     report["data_source"] = "NSE end-of-day"
