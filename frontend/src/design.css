@@ -4762,6 +4762,9 @@ button.tp-nrow.open { background: var(--bg-hover); }
 
 /* symbol search (23 Dec) */
 .sym-pick { position: relative; }
+/* 2026-12-24 (owner: "yah search esa kyu aaraha hai"): every card's softIn animation makes its own layer, so the next
+   card painted over the open list; the card holding a search box sits above its neighbours */
+.card:has(.sym-pick) { position: relative; z-index: 40; }
 .sym-pick input { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; width: 240px; text-transform: uppercase; }
 .sym-drop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: 360px; max-height: 340px; overflow-y: auto; background: var(--bg-surface);
   border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); padding: 4px; }
