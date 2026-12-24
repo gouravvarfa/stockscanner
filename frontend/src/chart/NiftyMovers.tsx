@@ -30,13 +30,14 @@ function bySector(rows: Row[]) {
  * can differ from NSE's by a few; the order does not.
  */
 export function NiftyMovers() {
-  const [open, setOpen] = useState(() => localStorage.getItem("niftyMovers.open") !== "0");
+  // on the Top Down Approach page, under India (owner, 2026-12-24: "jo nifty wala part hai usko top down approach me
+  // rakhna"), always open
+  const open = true;
   // past sessions: the evening NSE file (eod/nifty_movers.json); today: the live stream below
   const data = useEodResult<Payload>("nifty_movers");
   const [live, setLive] = useState<Day | null>(null);
   const [pick, setPick] = useState(0);
 
-  useEffect(() => { localStorage.setItem("niftyMovers.open", open ? "1" : "0"); }, [open]);
   useEffect(() => {
     if (!open) return;
     const src = new EventSource(`${API_BASE}/api/nifty/contributors/live`);
@@ -70,9 +71,9 @@ export function NiftyMovers() {
   const isLive = !!live && day?.date === live.date && pick === 0;
 
   return (
-    <section className={`nm${open ? " nm-open" : ""}`} aria-label="Nifty movers">
-      <button type="button" className="nm-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="nm-title">Who moved the Nifty{day ? ` · ${dayLabel(day.date)}` : ""}</span>
+    <section className="card nm" id="td-movers" aria-label="Who moved the Nifty">
+      <div className="mw-head nm-head">
+        <h2>Who moved the Nifty{day ? ` · ${dayLabel(day.date)}` : ""}</h2>
         {day && (
           <span className="nm-sum">
             <span className="nm-up">Up {pts(pulled)}</span>
@@ -81,8 +82,7 @@ export function NiftyMovers() {
             {isLive && <span className="nm-live">● live</span>}
           </span>
         )}
-        <span className="nm-caret" aria-hidden="true">{open ? "▾" : "▸"}</span>
-      </button>
+      </div>
       {open && (
         <div className="nm-body">
           {data === undefined && !live && <p className="muted small">Loading the Nifty movers…</p>}

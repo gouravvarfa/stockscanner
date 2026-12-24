@@ -3,6 +3,7 @@ import { PageHero } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
 import { MarketTabs, inMarket, isFno, type Market as FnoMarket } from "../components/MarketTabs";
 import { useChart } from "../chart/ChartContext";
+import { NiftyMovers } from "../chart/NiftyMovers";
 import type { ChartSignalContext } from "../chart/chartTypes";
 import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
 
@@ -574,6 +575,8 @@ export function MarketWeatherPage() {
           </div>
         </div>
       </section>
+
+      <NiftyMovers />
 
       {flows && <MoneyFlow f={flows} />}
 

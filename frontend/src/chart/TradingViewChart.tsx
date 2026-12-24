@@ -9,7 +9,6 @@ import { useLiveChart, type LiveCandle } from "./useLiveChart";
 import { MultiTimeframeView } from "./MultiTimeframeView";
 import { PositionTool } from "./PositionTool";
 import { DrawingTools } from "./DrawingTools";
-import { NiftyMovers, NIFTY_SYMBOLS } from "./NiftyMovers";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
 
 // Live engine (backend/live/candle_builder.py) only builds these five
@@ -399,7 +398,6 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
           )}
         </div>
       </div>
-      {NIFTY_SYMBOLS.has(symbol.toUpperCase()) && !multi && <NiftyMovers />}
     </div>
   );
 }
