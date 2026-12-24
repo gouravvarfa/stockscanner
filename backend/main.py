@@ -35,6 +35,7 @@ from backend.api import live as live_api
 from backend.api import logs as logs_api
 from backend.api import ranking as ranking_api
 from backend.api import range_analysis as range_analysis_api
+from backend.api import nifty_contrib as nifty_contrib_api
 from backend.api import sector_strength as sector_strength_api
 from backend.api import scan as scan_api
 from backend.api import scan_jobs as scan_jobs_api
@@ -110,6 +111,7 @@ app.include_router(breakout15_api.router)
 app.include_router(one_red_api.router)
 app.include_router(options_api.router)
 app.include_router(range_analysis_api.router)
+app.include_router(nifty_contrib_api.router)
 app.include_router(sector_strength_api.router)
 
 @app.get("/api/health")

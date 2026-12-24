@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24.2",
+    date: "24 Dec 2026",
+    title: "Who moved the Nifty",
+    subtitle: "Under the Nifty chart: the stocks that pulled it up and dragged it down, in points.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Pulled up / dragged down", text: "Open the NIFTY chart: below it, the top stocks that moved the index today with their Nifty points, day % and weight." },
+      { tag: "New", icon: "bolt", title: "Live and past days", text: "In market hours it follows live prices every 2 seconds. Tap an earlier day to see who moved the Nifty that day." },
+      { tag: "New", icon: "grid", title: "Sector in one line", text: "A one-line summary says which sector moved the Nifty most, for example Financial Services −42 points." },
+      { tag: "Fixed", icon: "rotate", title: "1m and 5m charts open again", text: "The 1-minute and 5-minute charts no longer fail with an Angel One error." },
+    ],
+  },
+  {
     id: "2026-12-24.1",
     date: "24 Dec 2026",
     title: "New 10★ in One Red: Fresh trend",

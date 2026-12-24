@@ -22,9 +22,10 @@ from backend.services import angelone_credential_store
 
 IST = ZoneInfo("Asia/Kolkata")
 
+# every intraday interval (2026-12-24: 1m and 5m charts failed with "Angel One error: 'ONE_MINUTE'" - a KeyError here)
 INTERVAL_MINUTES: dict[AngelOneInterval, int] = {
-    "FIFTEEN_MINUTE": 15,
-    "ONE_HOUR": 60,
+    "ONE_MINUTE": 1, "THREE_MINUTE": 3, "FIVE_MINUTE": 5, "TEN_MINUTE": 10,
+    "FIFTEEN_MINUTE": 15, "THIRTY_MINUTE": 30, "ONE_HOUR": 60,
 }
 
 
