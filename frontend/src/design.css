@@ -4899,3 +4899,8 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .fc-grid .mtf-pane .mtf-pane-tools { flex: none; margin-left: auto; }
 @container (max-width: 560px) { .fc-pick-name { display: none; } }
 @container (max-width: 380px) { .fc-grid .mtf-pane-tools .chart-toolbar-btn { min-width: 24px; padding: 0 4px; } }
+/* 2026-12-28: on a short screen 4 / 6 charts squeezed the volume and RSI panes away - two rows keep at least 380px each
+   and the page (or the full-screen view) scrolls instead */
+.fc-grid[data-n="4"], .fc-grid[data-n="6"] { min-height: 780px; }
+.fc-full { overflow-y: auto; }
+.fc-full .fc-grid[data-n="4"], .fc-full .fc-grid[data-n="6"] { min-height: 780px; }
