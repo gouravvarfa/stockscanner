@@ -142,7 +142,7 @@ export function FuturesChartsPage() {
             head={<FutPicker value={x.s} onPick={(s) => setSlot(i, { s })} />} />
         ))}
       </div>
-      <p className="muted small fc-note">Futures history is as long as the live contracts (about 3 months of days): the daily chart is short, the weekly and monthly charts only a few candles. Live candles move on 15 min, 1 hour and daily.</p>
+      <p className="muted small fc-note">Prices are Angel One's front-month futures (about 2 years of daily candles); after an expiry the chart moves to the next month. Live candles move on 15 min, 1 hour and daily.</p>
     </div>
   );
 }

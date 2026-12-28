@@ -29,7 +29,7 @@ export const RELEASES: Release[] = [
     features: [
       { tag: "New", icon: "grid", title: "2, 3, 4 or 6 futures at once", text: "A new Futures Charts page, like the D · W · M screen: each chart holds one stock's futures (front month). Tap a stock's name in a chart to change it; your picks stay.", to: "/futures-charts" },
       { tag: "New", icon: "chart", title: "Live, any timeframe", text: "Each chart has its own timeframe menu, or set all of them at once to 5 min, 15 min, 1 hour or daily. 15 min, 1 hour and daily candles move live; Full screen covers the page.", to: "/futures-charts" },
-      { tag: "Improved", icon: "bolt", title: "Index futures too", text: "Nifty, Bank Nifty, Fin Nifty and Midcap Select futures are in the same list as the F&O stocks. Futures history is as long as the live contracts, about 3 months of days.", to: "/futures-charts" },
+      { tag: "Improved", icon: "bolt", title: "Index futures too", text: "Nifty, Bank Nifty, Fin Nifty and Midcap Select futures are in the same list as the F&O stocks, with about 2 years of daily history.", to: "/futures-charts" },
     ],
   },
   {
