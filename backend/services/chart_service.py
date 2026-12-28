@@ -100,9 +100,9 @@ FUT_PREFIX = "FUT:"
 MCX_CONTRACTS = 3  # at most this many live contracts are stitched into one series
 
 
-async def _stitched_candles(angelone: AngelOneProvider, contracts: list[tuple[str, str, pd.Timestamp]], timeframe: str,
-                            what: str) -> pd.DataFrame:
-    """One continuous series from futures contracts (exch_seg, token, expiry), nearest expiry first: every candle comes
+async def _stitched_candles(angelone: AngelOneProvider, contracts: list[tuple[str, str, pd.Timestamp, float]],
+                            timeframe: str, what: str) -> pd.DataFrame:
+    """One continuous series from futures contracts (exch_seg, token, expiry, volume factor), nearest expiry first: every candle comes
     from the nearest contract that had not expired yet (the front month). A contract still live today covers up to
     now, so the farther ones are only fetched when the nearest has already expired (a stale scrip master on the day
     after expiry). Angel One serves only live contracts, so the history is as long as the front contract's life."""
@@ -110,12 +110,14 @@ async def _stitched_candles(angelone: AngelOneProvider, contracts: list[tuple[st
     days = _LOOKBACK_DAYS[timeframe]
     today = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None)
     rows: dict[pd.Timestamp, pd.Series] = {}
-    for exch_seg, token, expiry in contracts[:MCX_CONTRACTS]:  # nearest expiry first: it wins every candle it was live for
+    for exch_seg, token, expiry, factor in contracts[:MCX_CONTRACTS]:  # nearest expiry first: it wins every candle it was live for
         try:
             df = await angelone.get_intraday_ohlc(exch_seg, token, base, days, include_partial=True)
         except Exception:  # noqa: BLE001 - one contract without data must not stop the rest
             df = None
         if df is not None and not df.empty:
+            if factor != 1 and "volume" in df:
+                df = df.assign(volume=df["volume"] * factor)
             for ts, row in df[df.index.normalize() <= expiry.normalize()].iterrows():
                 rows.setdefault(ts, row)
         if expiry.normalize() >= today and rows:
@@ -136,7 +138,7 @@ async def _mcx_candles(angelone: AngelOneProvider, name: str, timeframe: str) ->
     contracts = await scrip_master.mcx_commodity_contracts(name)
     if not contracts:
         raise DataUnavailableError(f"No live MCX {name} futures contract found.")
-    return await _stitched_candles(angelone, [("MCX", t, pd.Timestamp(e)) for t, e in contracts], timeframe, f"MCX {name}")
+    return await _stitched_candles(angelone, [("MCX", t, pd.Timestamp(e), 1) for t, e in contracts], timeframe, f"MCX {name}")
 
 
 async def _future_candles(angelone: AngelOneProvider, name: str, timeframe: str) -> pd.DataFrame:
@@ -147,8 +149,11 @@ async def _future_candles(angelone: AngelOneProvider, name: str, timeframe: str)
     contracts = await scrip_master.future_contracts(name)
     if not contracts:
         raise DataUnavailableError(f"{name} has no live futures contract - is it an F&O stock?")
+    # Angel One's futures candles count volume in lots, the live feed in shares (2026-12-28: RELIANCE FUT 78,707 on
+    # 24 Dec = 3.9 crore shares): the candles are turned into shares, so the live bar and the past bars match
     return await _stitched_candles(
-        angelone, [(c.exch_seg, c.token, pd.Timestamp(c.expiry)) for c in contracts], timeframe, f"{name} futures")
+        angelone, [(c.exch_seg, c.token, pd.Timestamp(c.expiry), c.lot_size or 1) for c in contracts], timeframe,
+        f"{name} futures")
 
 
 async def get_candles(angelone: AngelOneProvider, symbol: str, timeframe: str, long_history: bool = False) -> pd.DataFrame:

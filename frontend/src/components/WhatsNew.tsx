@@ -27,7 +27,7 @@ export const RELEASES: Release[] = [
     theme: "forest",
     art: "chart",
     features: [
-      { tag: "Fixed", icon: "chart", title: "Volume bars look right", text: "A live 15 min or 1 hour candle no longer gets the whole day's volume when a chart opens mid-day, so the other volume bars stay visible. This fixes the main chart's live volume too.", to: "/futures-charts" },
+      { tag: "Fixed", icon: "chart", title: "Volume bars look right", text: "Futures volume is now in shares on every bar (Angel One sends past futures candles in lots, the live feed in shares), and a live 15 min or 1 hour candle no longer gets the whole day's volume when a chart opens mid-day. The main chart's live volume is fixed too.", to: "/futures-charts" },
       { tag: "Fixed", icon: "grid", title: "Chart strip fits on iPad", text: "In a narrow chart the zoom buttons no longer run into the next chart: the company name hides and the strip wraps when it needs to.", to: "/futures-charts" },
     ],
   },

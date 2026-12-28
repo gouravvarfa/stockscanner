@@ -56,6 +56,7 @@ def test_chart_api_serves_the_live_front_month(monkeypatch):
     df = asyncio.run(chart_service.get_candles(fake, "FUT:RELIANCE", "15m"))
     assert fake.calls == [("NFO", "near", "FIFTEEN_MINUTE")]  # the live front month covers up to now: one call
     assert len(df) == 8 and set(df["close"]) == {1200.0}
+    assert set(df["volume"]) == {100.0 * 500}  # lots -> shares (lot 500), like the live feed
 
 
 async def test_live_feed_subscribes_the_front_month_contract(monkeypatch):
