@@ -93,9 +93,12 @@ class CandleBuilder:
         volume_delta = 0.0
         if cumulative_day_volume is not None:
             if self._last_cumulative_volume is None or cumulative_day_volume < self._last_cumulative_volume:
-                # First tick, or a new trading day's cumulative counter reset —
-                # this tick's own cumulative value is what this candle has seen so far.
-                volume_delta = cumulative_day_volume
+                # First tick, or a new trading day's cumulative counter reset. The counter is the whole day's volume
+                # so far: right for a day / week / month candle and for the session's first 15m / 1H candle. On a
+                # 15m / 1H candle later in the day it put the whole day into one bar (2026-12-28, Futures Charts: one
+                # 45 lakh bar on RELIANCE FUT at 09:45), so there the candle counts from this tick on; the chart keeps
+                # the fetched bar's volume for what came before (it takes the larger of the two).
+                volume_delta = cumulative_day_volume if self._holds_day_so_far(ts, key) else 0.0
             else:
                 volume_delta = cumulative_day_volume - self._last_cumulative_volume
             self._last_cumulative_volume = cumulative_day_volume
@@ -115,6 +118,14 @@ class CandleBuilder:
             c.close = price
             c.volume += max(volume_delta, 0.0)
         return self._current
+
+    def _holds_day_so_far(self, ts: pd.Timestamp, key: pd.Timestamp) -> bool:
+        """True when the candle `key` spans the whole session so far: any day / week / month candle, or the
+        session's first 15m / 1H candle (the market opens at 09:15)."""
+        if self.timeframe not in _INTRADAY_FREQ:
+            return True
+        t = ts.tz_localize(None) if ts.tzinfo is not None else ts
+        return key == bucket_key(self.timeframe, t.normalize() + pd.Timedelta(hours=9, minutes=15, seconds=1))
 
     def finalize_if_period_ended(self, now: pd.Timestamp) -> LiveCandle | None:
         """Called on the market-close/period-boundary tick (see

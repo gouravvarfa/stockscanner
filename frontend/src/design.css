@@ -4890,3 +4890,12 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .fc-search { position: sticky; top: -4px; z-index: 1; margin: 0 0 4px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; font-size: 13px; text-transform: uppercase; }
 .fc-note { margin: 0 2px; }
 @media (max-width: 900px) { .fc-grid, .fc-grid[data-n] { height: auto; min-height: 0; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 380px; } .fc-pick-name { display: none; } }
+/* 2026-12-28 (iPad, 2 charts): the strip ran into the next chart - a narrow pane drops the long name and wraps */
+.fc-grid .mtf-pane { container-type: inline-size; }
+.fc-grid .mtf-pane-head { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
+.fc-grid .mtf-pane-title { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 4px; }
+.fc-grid .fc-pick, .fc-grid .fc-pick-btn { min-width: 0; max-width: 100%; }
+.fc-grid .fc-pick-name { flex: 0 1 auto; min-width: 0; }
+.fc-grid .mtf-pane .mtf-pane-tools { flex: none; margin-left: auto; }
+@container (max-width: 560px) { .fc-pick-name { display: none; } }
+@container (max-width: 380px) { .fc-grid .mtf-pane-tools .chart-toolbar-btn { min-width: 24px; padding: 0 4px; } }

@@ -108,3 +108,16 @@ def test_monthly_and_weekly_candles_match_the_historical_resample_labels():
     weekly_label = to_weekly(df, include_partial=True).index[0]
     assert bucket_key("1M", pd.Timestamp("2026-09-10")) == monthly_label
     assert bucket_key("1W", pd.Timestamp("2026-09-10")) == weekly_label
+
+
+def test_first_tick_later_in_the_day_does_not_dump_the_day_volume_into_one_intraday_bar():
+    """2026-12-28 (Futures Charts): subscribing at 09:50 put the whole day's 45 lakh volume into the 09:45 15m bar."""
+    s = SymbolCandleSet(symbol="FUT:RELIANCE")
+    first = s.on_tick(pd.Timestamp("2026-12-28 09:50:00"), 1225.0, cumulative_day_volume=4_500_000.0)
+    assert first["15m"].volume == 0.0  # 09:45-10:00: only what trades from now on
+    assert first["1D"].volume == 4_500_000.0  # the day candle holds the whole day
+    assert first["1H"].volume == 4_500_000.0  # 09:15-10:00 is the session's first hour: it holds the day so far
+    nxt = s.on_tick(pd.Timestamp("2026-12-28 09:52:00"), 1226.0, cumulative_day_volume=4_560_000.0)
+    assert nxt["15m"].volume == 60_000.0
+    later = SymbolCandleSet(symbol="X").on_tick(pd.Timestamp("2026-12-28 11:20:00"), 10.0, cumulative_day_volume=900.0)
+    assert later["1H"].volume == 0.0 and later["1D"].volume == 900.0

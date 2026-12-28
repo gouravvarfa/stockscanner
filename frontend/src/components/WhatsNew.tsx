@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-28.2",
+    date: "28 Dec 2026",
+    title: "Futures Charts fixes",
+    subtitle: "True volume bars and a tidy chart strip on iPad.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "chart", title: "Volume bars look right", text: "A live 15 min or 1 hour candle no longer gets the whole day's volume when a chart opens mid-day, so the other volume bars stay visible. This fixes the main chart's live volume too.", to: "/futures-charts" },
+      { tag: "Fixed", icon: "grid", title: "Chart strip fits on iPad", text: "In a narrow chart the zoom buttons no longer run into the next chart: the company name hides and the strip wraps when it needs to.", to: "/futures-charts" },
+    ],
+  },
+  {
     id: "2026-12-28.1",
     date: "28 Dec 2026",
     title: "Futures Charts",
