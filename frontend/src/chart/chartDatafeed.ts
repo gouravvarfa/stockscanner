@@ -60,7 +60,8 @@ export async function fetchCandles(
   const apiAbort = new AbortController();
   signal?.addEventListener("abort", () => apiAbort.abort());
   const askApi = () => (api_ ??= api.getChartCandles(symbol, timeframe, apiAbort.signal, longHistory).then((r) => r.candles));
-  if (timeframe === "1D" || timeframe === "1W" || timeframe === "1M") {
+  // "FUT:RELIANCE" / "MCX:GOLD" (2026-12-24 / 12-28): futures come from the API only, there is no end-of-day file
+  if ((timeframe === "1D" || timeframe === "1W" || timeframe === "1M") && !symbol.includes(":")) {
     const known = eodKnown.get(symbol);
     if (known !== true && !isEodOnly(symbol)) askApi().catch(() => undefined);
     const eodBars = known === false ? null : await eodCandles(symbol, timeframe);
@@ -189,7 +190,7 @@ export function withDay(bars: OHLCBar[], timeframe: Timeframe, day: OHLCBar): OH
  */
 export async function fetchTodayFill(symbol: string, timeframe: Timeframe, signal?: AbortSignal, now: Date = new Date()): Promise<OHLCBar[] | null> {
   if (timeframe !== "1D" && timeframe !== "1W" && timeframe !== "1M") return null;
-  if (isEodOnly(symbol)) return null;
+  if (isEodOnly(symbol) || symbol.includes(":")) return null;
   const today = istToday(now);
   if (!today.open) return null;
   const data = await eodFile(symbol);

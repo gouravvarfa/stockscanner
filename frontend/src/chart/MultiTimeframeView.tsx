@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { clearChartCache, fetchCandles, fetchTodayFill } from "./chartDatafeed";
 import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { EOD_TIMEFRAMES, TIMEFRAMES, isEodOnly, type ChartDataStatus, type IndicatorSettings, type Timeframe } from "./chartTypes";
 import { useTradingViewChart } from "./useTradingViewChart";
+import { useLiveChart } from "./useLiveChart";
+import { mergeLive } from "./liveMerge";
+import type { OHLCBar } from "./chartTypes";
 
 /**
  * Daily, weekly and monthly side by side over the whole page (2026-12-20, owner: "jab chart open kare tab ki daily
@@ -21,8 +24,14 @@ const TF_NAME: Record<Timeframe, string> = { "1m": "1 min", "5m": "5 min", "15m"
 // bars in view when a pane opens: about 7 months of days, 3 years of weeks, every month
 const VISIBLE: Partial<Record<Timeframe, number>> = { "1m": 150, "5m": 150, "15m": 150, "30m": 150, "1H": 150, "4H": 150, "1D": 150, "1W": 156 };
 
-function Pane({ symbol, title, start, indicators }: { symbol: string; title: string; start: Timeframe; indicators: IndicatorSettings }) {
-  const [tf, setTf] = useState<Timeframe>(start);
+/** One chart pane. Futures Charts (2026-12-28) reuses it with its own stock picker in the strip (`head`), live candles
+ * (`live`) and a callback when the pane's timeframe changes (`onTf`). */
+export function Pane({ symbol, title, start, indicators, head, live, onTf }: {
+  symbol: string; title: string; start: Timeframe; indicators: IndicatorSettings; head?: ReactNode; live?: boolean; onTf?: (tf: Timeframe) => void;
+}) {
+  const [tf, setTfState] = useState<Timeframe>(start);
+  const setTf = (t: Timeframe) => { setTfState(t); onTf?.(t); };
+  const barsRef = useRef<{ key: string; bars: OHLCBar[] }>({ key: "", bars: [] });
   const label = TF_NAME[tf];
   const options = isEodOnly(symbol) ? EOD_TIMEFRAMES : TIMEFRAMES;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -30,7 +39,8 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
   // candles come from Angel One through the server and now and then fail or come back empty: the pane tries again by
   // itself (3 s, 6 s, 12 s ... at most 30 s apart) until it loads (owner, 2026-12-21: "auto wah khud ho nhi khula toh")
   const [attempt, setAttempt] = useState(0);
-  const { crosshair, setData, showLast, fitContent, zoom, rsiLatest, paneTops } = useTradingViewChart(containerRef, { indicators, chartType: "candles", timeframe: tf });
+  const { crosshair, setData, updateLast, showLast, fitContent, zoom, rsiLatest, paneTops } = useTradingViewChart(containerRef, { indicators, chartType: "candles", timeframe: tf });
+  const { liveCandles } = useLiveChart(symbol, !!live && !isEodOnly(symbol));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,10 +55,11 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
         if (!alive) return;
         if (!bars.length) { setStatus("empty"); if (!isEodOnly(symbol)) retryLater(); return; }
         setData(bars);
+        barsRef.current = { key: `${symbol}:${tf}`, bars };
         showLast(VISIBLE[tf] ?? bars.length);
         setStatus("ready");
         fetchTodayFill(symbol, tf, controller.signal)
-          .then((filled) => { if (alive && filled) setData(filled, { fit: false }); })
+          .then((filled) => { if (alive && filled) { setData(filled, { fit: false }); barsRef.current = { key: `${symbol}:${tf}`, bars: filled }; } })
           .catch(() => undefined);
       })
       .catch(() => { if (alive && !controller.signal.aborted) { setStatus("error"); retryLater(); } });
@@ -56,12 +67,22 @@ function Pane({ symbol, title, start, indicators }: { symbol: string; title: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, tf, attempt]);
 
+  // live ticks move the last candle only; a tick that arrives before this pane's own bars are in is dropped
+  useEffect(() => {
+    if (!live || barsRef.current.key !== `${symbol}:${tf}`) return;
+    const merged = mergeLive(barsRef.current.bars, liveCandles, tf);
+    if (!merged) return;
+    barsRef.current = { key: barsRef.current.key, bars: merged };
+    updateLast(merged);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveCandles, tf, live, symbol]);
+
   const rsi = crosshair?.rsi ?? rsiLatest;
   return (
     <div className="mtf-pane">
       {/* owner, 23 Dec: the tools covered the RSI - title, timeframe and tools now sit in a strip above the chart */}
       <div className="mtf-pane-head">
-        <span className="mtf-pane-title">{title}
+        <span className="mtf-pane-title">{head ?? title}
           <select className="mtf-tf-select" value={tf} onChange={(e) => setTf(e.target.value as Timeframe)} aria-label="Timeframe of this chart">
             {options.map((o) => <option key={o} value={o}>{TF_NAME[o]}</option>)}
           </select>

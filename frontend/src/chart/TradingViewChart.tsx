@@ -5,19 +5,12 @@ import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { TimeframeSelector } from "./TimeframeSelector";
 import { DEFAULT_INDICATOR_SETTINGS, EOD_TIMEFRAMES, isEodOnly, type ChartDataStatus, type ChartSignalContext, type IndicatorSettings, type OHLCBar, type Timeframe } from "./chartTypes";
 import { useTradingViewChart, type ChartSeriesType } from "./useTradingViewChart";
-import { useLiveChart, type LiveCandle } from "./useLiveChart";
+import { useLiveChart } from "./useLiveChart";
+import { LIVE_TIMEFRAME_KEY, sameperiodBar } from "./liveMerge";
 import { MultiTimeframeView } from "./MultiTimeframeView";
 import { PositionTool } from "./PositionTool";
 import { DrawingTools } from "./DrawingTools";
 import { INDICATOR_PREFS_STORAGE_KEY } from "./chartConfig";
-
-// Live engine (backend/live/candle_builder.py) only builds these five
-// timeframes — 1m/5m/30m/4H have no live candle to merge, so the chart
-// simply never receives live updates for them (still shows historical
-// data as before).
-const LIVE_TIMEFRAME_KEY: Partial<Record<Timeframe, string>> = {
-  "15m": "15m", "1H": "1H", "1D": "1D", "1W": "1W", "1M": "1M",
-};
 
 export interface TradingViewChartProps {
   symbol: string;
@@ -44,27 +37,6 @@ function fmtRsi(value: number | null | undefined): string {
 }
 
 const INTRADAY = new Set<Timeframe>(["1m", "5m", "15m", "30m", "1H", "4H"]);
-
-/**
- * One bar for the current, still-forming period. When the fetched series
- * already has a bar for this period, that bar is authoritative for the
- * period's open and for the high/low reached BEFORE the live feed
- * subscribed — the tick only contributes the latest close (and its
- * cumulative volume), and can extend the high/low.
- */
-function sameperiodBar(last: OHLCBar | undefined, live: LiveCandle, samePeriod: boolean): OHLCBar {
-  if (!samePeriod || !last) {
-    return { time: live.time, open: live.open, high: live.high, low: live.low, close: live.close, volume: live.volume };
-  }
-  return {
-    time: last.time,
-    open: last.open,
-    high: Math.max(last.high, live.high, live.close),
-    low: Math.min(last.low, live.low, live.close),
-    close: live.close,
-    volume: Math.max(last.volume ?? 0, live.volume),
-  };
-}
 
 /** Hovered bar's date (and time, on intraday) for the legend. Bar times are UTC-labelled wall-clock. */
 function fmtLegendTime(seconds: number, timeframe: Timeframe): string {

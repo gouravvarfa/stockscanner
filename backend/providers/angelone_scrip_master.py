@@ -301,6 +301,24 @@ async def mcx_commodity_contracts(name: str) -> list[tuple[str, "dt.datetime"]]:
     return sorted(out, key=lambda x: x[1])
 
 
+async def future_contracts(name: str) -> list[FutureContract]:
+    """Every live futures contract of exactly one underlying (RELIANCE, not RELIANCEPP...), nearest expiry first.
+    Futures Charts (2026-12-28, owner: "alag alag stock laga du waha par futures me")."""
+    n = name.strip().upper()
+    if not n:
+        return []
+    rows = [c for c in await search_futures(n, limit=500) if c.underlying.upper() == n and not c.commodity]
+    return sorted(rows, key=lambda c: c.expiry)
+
+
+async def front_future(name: str, today: "dt.date | None" = None) -> FutureContract | None:
+    """The front-month contract: the nearest one that has not expired yet (its expiry day included)."""
+    import datetime as dt
+
+    day = today or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date()
+    return next((c for c in await future_contracts(name) if dt.date.fromisoformat(c.expiry) >= day), None)
+
+
 async def get_future_contracts(underlying: str) -> list[FutureContract]:
     """All live expiries for one underlying (e.g. all RELIANCE FUT contracts), nearest first."""
     return await search_futures(underlying, limit=50)

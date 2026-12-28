@@ -4858,3 +4858,35 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .nm-foot { margin: 8px 0 0; font-size: 11px; color: var(--text-secondary); }
 .or-watch-items .act-main { flex-wrap: wrap; row-gap: 3px; min-width: 0; }
 .or-watch-items li { min-width: 0; }
+
+/* Futures Charts (2026-12-28, owner: "alag alag stock laga du waha par futures me"): the D · W · M panes, one stock each */
+.fc-page { display: flex; flex-direction: column; gap: 10px; }
+.fc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; }
+.fc-title h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.fc-title p { margin: 2px 0 0; }
+.fc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fc-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); }
+.fc-seg button { border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.fc-seg button.on { background: var(--accent, #2563eb); color: #fff; font-weight: 600; }
+.fc-grid { flex: none; height: calc(100vh - 215px); min-height: 520px; padding: 0; }
+.fc-grid[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fc-grid[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fc-grid[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.fc-grid[data-n="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.fc-grid .mtf-pane { overflow: visible; }
+.fc-grid .mtf-pane-body { overflow: hidden; border-radius: 0 0 var(--radius-md, 10px) var(--radius-md, 10px); }
+.fc-grid .mtf-pane:focus-within { z-index: 30; }
+.fc-full { position: fixed; inset: 0; z-index: 1200; background: var(--bg-page, var(--bg-surface)); padding: 8px; overflow: hidden; }
+.fc-full .fc-grid { flex: 1; height: auto; min-height: 0; }
+.fc-full .fc-note, .fc-full .fc-title p { display: none; }
+.fc-pick { position: relative; display: inline-flex; }
+.fc-pick-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: none; color: inherit; font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 6px; cursor: pointer; max-width: 280px; }
+.fc-pick-btn:hover, .fc-pick-btn[aria-expanded="true"] { border-color: var(--border); background: var(--bg-soft); }
+.fc-pick-btn b { font-weight: 600; }
+.fc-pick-name { color: var(--text-muted); font-weight: 400; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.fc-fut-tag { font-style: normal; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, #b45309 14%, transparent); color: #b45309; }
+.fc-caret { font-size: 10px; color: var(--text-muted); }
+.fc-drop { width: 330px; z-index: 40; display: flex; flex-direction: column; font-weight: 400; }
+.fc-search { position: sticky; top: -4px; z-index: 1; margin: 0 0 4px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface); color: inherit; font: inherit; font-size: 13px; text-transform: uppercase; }
+.fc-note { margin: 0 2px; }
+@media (max-width: 900px) { .fc-grid, .fc-grid[data-n] { height: auto; min-height: 0; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 380px; } .fc-pick-name { display: none; } }

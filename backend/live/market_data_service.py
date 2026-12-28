@@ -200,6 +200,10 @@ class MarketDataService:
     async def _subscribe_symbol(self, symbol: str) -> None:
         if self._batching:  # bulk (Heatmap): only the one-pass lookup - a symbol it missed is skipped, never rescanned
             match = self._premapped.get(symbol)
+        elif symbol.startswith("FUT:"):  # Futures Charts (2026-12-28): the front-month contract's ticks
+            from backend.providers import angelone_scrip_master as scrip_master
+
+            match = await scrip_master.front_future(symbol[4:])
         else:
             match = await self._angelone.resolve_equity(symbol)
         if match is None:
