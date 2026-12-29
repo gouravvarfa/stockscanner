@@ -8,8 +8,15 @@ name: NSE EOD
 
 on:
   schedule:
+    # 2026-12-29 (owner: "laurus lab update kyu nhi hua"): GitHub starts scheduled runs hours late - 5 to 10 hours in
+    # December 2026 (the 19:15 run of 28 Dec began at 05:00 the next morning). So earlier runs are queued too: one that
+    # starts before NSE's file of the day is out waits for it (step "Wait for NSE's file"), the rest find the day done.
+    - cron: "45 5 * * 1-5"    # 11:15 IST
+    - cron: "45 7 * * 1-5"    # 13:15 IST
+    - cron: "45 9 * * 1-5"    # 15:15 IST
+    - cron: "45 11 * * 1-5"   # 17:15 IST
     - cron: "45 13 * * 1-5"   # 19:15 IST
-    - cron: "45 15 * * 1-5"   # 21:15 IST - only if the first run did not finish the day
+    - cron: "45 15 * * 1-5"   # 21:15 IST - only if no earlier run finished the day
   workflow_dispatch:
   push:                        # a change to this file runs it once (first run / test)
     branches: [main]
@@ -25,7 +32,7 @@ concurrency:
 jobs:
   eod:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 350  # up to 5 hours of waiting for NSE's file, then the scan
     env:
       SCANNER_EOD_DIR: ${{ github.workspace }}/eoddata
       TZ: Asia/Kolkata
@@ -42,8 +49,30 @@ jobs:
             echo "skip=1" >> "$GITHUB_OUTPUT"; echo "today's results are already on main"
           fi
 
+      - name: Wait for NSE's file
+        id: wait
+        if: steps.done.outputs.skip != '1' && github.event_name == 'schedule'
+        run: |
+          # NSE puts the day's bhavcopy out at about 18:00-19:00 IST. A run that starts earlier asks every 5 minutes
+          # (a 404 = not out yet) for up to 5 hours; with no file by then it leaves the day to a later run. Any other
+          # answer (or no answer) goes ahead as before, so a change at NSE's end can never stop the evening job.
+          now=$(date +%H%M)
+          [ "$(date +%u)" -le 5 ] && [ "$now" -ge 1100 ] && [ "$now" -lt 2330 ] || exit 0  # after midnight: the file is out
+          if python3 -c "import datetime, sys; sys.path.insert(0, '.'); from backend.config.nse_holidays import ALL_NSE_HOLIDAYS; sys.exit(datetime.date.today() not in ALL_NSE_HOLIDAYS)"; then
+            echo "NSE holiday: nothing to wait for"; exit 0
+          fi
+          url="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_$(date +%Y%m%d)_F_0000.csv.zip"
+          ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -A "$ua" --max-time 60 "$url" || true)
+            if [ "$code" != "404" ]; then echo "NSE answered $code at $(date +%H:%M): going ahead"; exit 0; fi
+            [ "$(date +%H%M)" -ge 2330 ] && break
+            sleep 300
+          done
+          echo "skip=1" >> "$GITHUB_OUTPUT"; echo "NSE's file of $(date +%F) is not out yet ($(date +%H:%M)): a later run does the day"
+
       - name: Restore day files (cache)
-        if: steps.done.outputs.skip != '1'
+        if: steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1'
         id: cache
         uses: actions/cache/restore@v4
         with:
@@ -52,7 +81,7 @@ jobs:
           restore-keys: eod-raw-
 
       - name: Restore day files (seed branch)
-        if: steps.done.outputs.skip != '1' && steps.cache.outputs.cache-matched-key == ''
+        if: steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1' && steps.cache.outputs.cache-matched-key == ''
         run: |
           git fetch --depth 1 origin eod-data
           mkdir -p eoddata
@@ -60,17 +89,17 @@ jobs:
           ls eoddata
 
       - uses: actions/setup-python@v5
-        if: steps.done.outputs.skip != '1'
+        if: steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1'
         with:
           python-version: "3.13"
           cache: pip
 
       - name: Install
-        if: steps.done.outputs.skip != '1'
+        if: steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1'
         run: pip install -q -r requirements.txt
 
       - name: Run the evening scan
-        if: steps.done.outputs.skip != '1'
+        if: steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1'
         run: |
           for try in 1 2; do
             python -m backend.eod daily frontend/public/eod && exit 0
@@ -79,14 +108,14 @@ jobs:
           exit 1
 
       - name: Save day files (cache)
-        if: always() && steps.done.outputs.skip != '1'
+        if: always() && steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1'
         uses: actions/cache/save@v4
         with:
           path: eoddata
           key: eod-raw-${{ github.run_id }}
 
       - name: Commit results
-        if: steps.done.outputs.skip != '1'
+        if: steps.done.outputs.skip != '1' && steps.wait.outputs.skip != '1'
         run: |
           git config user.name "NSE EOD bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

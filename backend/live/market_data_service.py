@@ -87,6 +87,7 @@ class MarketDataService:
         # Option Simulator (2026-12-21): day volume, open interest and its change % per symbol (OI: NFO only)
         self._details: dict[str, tuple[float | None, float | None, float | None]] = {}
         self._ohlc: dict[str, tuple[float, float, float]] = {}
+        self._ohlc_day: dict[str, str] = {}  # the IST date of the tick that set each open / high / low
         self._batching = False
         self._premapped: dict[str, object] = {}
         self._bulk_refs: dict[str, int] = {}  # references held by acquire_many (the Heatmap) per symbol
@@ -139,6 +140,11 @@ class MarketDataService:
     def ohlc(self, symbols: list[str]) -> dict[str, tuple[float, float, float]]:
         """symbol -> today's (open, high, low) for every subscribed equity that has ticked."""
         return {s: self._ohlc[s] for s in symbols if s in self._ohlc}
+
+    def ohlc_days(self, symbols: list[str]) -> dict[str, str]:
+        """symbol -> the IST date (yyyy-mm-dd) of the session its ohlc() belongs to: a snapshot after the close is the
+        day's candle, one from an earlier day or the 09:00 pre-open is not (2026-12-29)."""
+        return {s: self._ohlc_day[s] for s in symbols if s in self._ohlc_day}
 
     async def acquire_many(self, symbols: list[str], premapped: dict | None = None) -> None:
         """One reference on each symbol (the live Heatmap's ~660 stocks): tokens resolved in one scrip-master pass and
@@ -320,6 +326,8 @@ class MarketDataService:
             self._details[info.symbol] = (tick.day_volume, tick.open_interest, tick.oi_change_pct)
             if tick.day_open and tick.day_high and tick.day_low:
                 self._ohlc[info.symbol] = (tick.day_open, tick.day_high, tick.day_low)
+                ts = tick.exchange_timestamp
+                self._ohlc_day[info.symbol] = (ts.astimezone(market_hours.IST) if ts.tzinfo else ts).date().isoformat()
             if self.subscriptions.count(info.symbol) <= self._bulk_refs.get(info.symbol, 0):
                 return  # only the Heatmap wants it: the price is enough, no candles to build or charts to tell
             candles = info.candles.on_tick(tick.exchange_timestamp, tick.ltp, tick.day_volume)

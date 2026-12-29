@@ -156,8 +156,13 @@ ONE_RED_MAX = 150  # tokens next to the Heatmap's (Angel One allows 1000 on one 
 _ONE_RED_URL = "https://raw.githubusercontent.com/gouravvarfa/stockscanner/main/frontend/public/eod/one_red.json"
 _one_red_list: dict = {"at": 0.0, "as_of": None, "pending": [], "watch": []}
 _strat_close: dict = {"day": None, "q": {}}  # Live Strategies: today's closing prices, kept after 15:30
-_one_red_today: dict = {"day": None, "rows": []}  # One Red candles forming today, from Angel One (kept after the close)
+# One Red candles of the latest session, from Angel One (kept after the close). "day" = that session's date; "final" =
+# built after the close (by a stream that saw it, or from a snapshot most stocks answered), so it is not built again.
+_one_red_today: dict = {"day": None, "rows": [], "final": False}
 ONE_RED_WATCH_MAX = 150
+# 2026-12-29 (owner: "laurus lab update kyu nhi hua kal one red hogya hai"): a closed-market snapshot waits this long for
+# Angel One - a cold start logs in and opens the WebSocket first; 10 s was too short and an empty list was then kept.
+ONE_RED_SNAPSHOT_WAIT = 25
 _one_red_hits: dict = {"day": None, "hits": {}}
 
 
@@ -312,6 +317,56 @@ def _today_hits() -> dict:
     return _one_red_hits["hits"]
 
 
+def _last_session_day(now=None) -> str:
+    """The latest NSE session that has opened (yyyy-mm-dd): today from 09:15 on a trading day, else the trading day
+    before it - the session that Angel One's open / high / low belong to while the market is shut."""
+    import datetime as dt
+
+    from backend.config.nse_holidays import ALL_NSE_HOLIDAYS
+    from backend.live import market_hours
+
+    now = now or dt.datetime.now(market_hours.IST)
+    if now.tzinfo is not None:
+        now = now.astimezone(market_hours.IST)
+    d = now.date()
+    if now.time() < market_hours.MARKET_OPEN_TIME:
+        d -= dt.timedelta(days=1)
+    while not market_hours.is_trading_day(d, ALL_NSE_HOLIDAYS):
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
+async def one_red_snapshot(service, day: str) -> None:
+    """The final One Red list of session `day` while the market is shut (2026-12-29, owner: "laurus lab update kyu
+    nhi hua kal one red hogya hai"): the evening file comes hours after the close, so until then the rallies of the
+    last file that closed red on `day` are the new One Reds - their candles from Angel One's WebSocket, which sends
+    a snapshot on subscribe even when the market is shut. Kept as final only when most stocks answered with a candle
+    of that day: a cold start that ran out of time leaves it to the next page instead of keeping an empty list."""
+    as_of, _ = await one_red_list()
+    if as_of and as_of >= day:  # the evening file already holds that session: nothing forms on top of it
+        _one_red_today.update(day=day, rows=[], final=True)
+        return
+    watch = _one_red_list.get("watch") or []
+    syms = sorted({w["symbol"] for w in watch})
+    if not syms:
+        return
+    await service.acquire_many(syms)
+    try:
+        got: dict = {}
+        for _ in range(ONE_RED_SNAPSHOT_WAIT):
+            await asyncio.sleep(1.0)
+            days = service.ohlc_days(syms) if hasattr(service, "ohlc_days") else {}
+            got = {s: v for s, v in service.ohlc(syms).items() if days.get(s, day) == day}
+            if len(got) >= len(syms) * 0.8:
+                break
+        rows = one_red_forming(watch, service.quotes(syms), got)
+    finally:
+        await service.release_many(syms)
+    full = len(got) >= len(syms) * 0.8
+    if full or rows or _one_red_today["day"] != day:
+        _one_red_today.update(day=day, rows=rows, final=full)
+
+
 @router.get("/one-red")
 async def stream_one_red() -> StreamingResponse:
     from backend.live import market_hours
@@ -323,41 +378,28 @@ async def stream_one_red() -> StreamingResponse:
 
     async def event_generator():
         state = market_hours.market_state()
+        day = _last_session_day()
         if state != "MARKET_OPEN":
-            if _one_red_today["day"] != _ist_today() and hasattr(service, "ohlc"):
-                # Render restarted / slept: ask Angel One for the last session's candles once (the WebSocket sends a
-                # snapshot on subscribe even after the close) and build the list from them.
+            # Render restarted / slept, or no page was watching at 15:30: build the list once from Angel One
+            if (_one_red_today["day"] != day or not _one_red_today.get("final")) and hasattr(service, "ohlc"):
                 try:
-                    await one_red_list()
-                    watch = _one_red_list.get("watch") or []
-                    syms = [w["symbol"] for w in watch]
-                    if syms:
-                        await service.acquire_many(syms)
-                        try:
-                            for _ in range(10):
-                                await asyncio.sleep(1.0)
-                                if len(service.ohlc(syms)) >= len(syms) * 0.8:
-                                    break
-                            rows = one_red_forming(watch, service.quotes(syms), service.ohlc(syms))
-                        finally:
-                            await service.release_many(syms)
-                        _one_red_today.update(day=_ist_today(), rows=rows)
+                    await one_red_snapshot(service, day)
                 except Exception:  # noqa: BLE001 - the closed status still goes out
                     logger.exception("one red closed snapshot failed")
-            if _one_red_today["day"] == _ist_today():
-                yield msg("forming", {"rows": _one_red_today["rows"], "final": True})
+            if _one_red_today["day"] == day:
+                yield msg("forming", {"rows": _one_red_today["rows"], "final": True, "day": day})
             yield msg("status", {"market": state})
             return
         as_of, pending = await one_red_list()
         watch = _one_red_list.get("watch") or []
         pending = [p for p in pending if p["symbol"] in {x["symbol"] for x in pending[:ONE_RED_MAX]}]
-        if not pending:
+        if not pending and not watch:  # rallies alone still make today's One Reds
             yield msg("status", {"market": state, "error": "One Red list unavailable"})
             return
         symbols = sorted({p["symbol"] for p in pending} | {w["symbol"] for w in watch})
         await service.acquire_many(symbols)
         sent: dict[str, float] = {}
-        sent_forming: list = []
+        sent_forming: list | None = None  # the first round always sends the list, an empty one too
         try:
             hits = _today_hits()
             yield msg("status", {"market": state, "as_of": as_of, "setups": len(pending), "symbols": len(symbols)})
@@ -373,12 +415,16 @@ async def stream_one_red() -> StreamingResponse:
                 if changed:
                     sent.update(changed)
                     yield msg("quotes", {"q": changed})
-                forming = one_red_forming(watch, quotes, service.ohlc([w["symbol"] for w in watch]) if hasattr(service, "ohlc") else {})
-                _one_red_today.update(day=_ist_today(), rows=forming)
+                ohlc = service.ohlc([w["symbol"] for w in watch]) if hasattr(service, "ohlc") else {}
+                # a file that already holds this session (a holiday NSE's clock here does not know) forms nothing
+                forming = [] if as_of and as_of >= day else one_red_forming(watch, quotes, ohlc)
+                _one_red_today.update(day=day, rows=forming, final=False)
                 if [(f["symbol"], f["tf"], f["entry"], f["stop"]) for f in forming] != sent_forming:
                     sent_forming = [(f["symbol"], f["tf"], f["entry"], f["stop"]) for f in forming]
-                    yield msg("forming", {"rows": forming})
+                    yield msg("forming", {"rows": forming, "day": day})
                 if market_hours.market_state() != "MARKET_OPEN":
+                    _one_red_today["final"] = True  # the session's last prices, a couple of seconds old
+                    yield msg("forming", {"rows": forming, "final": True, "day": day})
                     yield msg("status", {"market": market_hours.market_state()})
                     return
         finally:

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMarketOpen } from "./useMarketOpen";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 
@@ -31,6 +32,8 @@ export function useLiveHeatmap(enabled: boolean) {
   const [status, setStatus] = useState<LiveHeatmapStatus>("off");
   const [market, setMarket] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  // the page left open from before 9:15 goes live when the session starts (2026-12-29)
+  const marketOpen = useMarketOpen();
 
   useEffect(() => {
     if (!enabled) {
@@ -83,7 +86,7 @@ export function useLiveHeatmap(enabled: boolean) {
     });
     source.onerror = () => setStatus((cur) => (cur === "closed" || cur === "error" ? cur : "connecting"));
     return () => { save(true); source.close(); };
-  }, [enabled]);
+  }, [enabled, marketOpen]);
 
   return { quotes, status, market, updatedAt };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { useMarketOpen } from "../hooks/useMarketOpen";
 import { delta, impliedVol, maxPain, payoff, pcr, yearsToExpiry, type Leg as PayLeg } from "../services/optionMath";
 import { optionSimApi, type Chain, type ChainRow, type SahiLeg, type SahiSnap, type Underlyings } from "../services/optionSimApi";
 import {
@@ -50,6 +51,7 @@ export function OptionSimulatorPage() {
   // OI, previous OI, IV and Greeks of every strike, every 3 s
   const [sahi, setSahi] = useState<{ key: string; spot: number | null; rows: SahiSnap["rows"] }>({ key: "", spot: null, rows: {} });
   const [status, setStatus] = useState<Status>("loading");
+  const marketOpen = useMarketOpen(); // a page open from before 9:15 goes live when the session starts (2026-12-29)
   const [win, setWin] = useState<{ from: number; to: number } | null>(null);
   const [center, setCenter] = useState<number | null>(null);
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -122,7 +124,7 @@ export function OptionSimulatorPage() {
     };
     open();
     return () => { stopped = true; clearTimeout(retry); source.close(); };
-  }, [chain, expiry, center, heldKey]);
+  }, [chain, expiry, center, heldKey, marketOpen]);
 
   const sahiNow = chain && sahi.key === `${chain.name}:${chain.expiry}` ? sahi : null;
   const spot = quotes[name]?.[0] ?? sahiNow?.spot ?? null;

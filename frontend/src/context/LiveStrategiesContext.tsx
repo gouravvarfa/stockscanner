@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { eodBust, eodFetch, useEodTick } from "../hooks/useEodTick";
+import { useMarketOpen } from "../hooks/useMarketOpen";
 import {
   LIVE_STRATEGIES, MINOR_STRATEGIES, classify, classifyMinor, istDay,
   type Intraday, type LiveBase, type LiveStrategy, type MinorRow, type MinorStrategy, type Row,
@@ -99,6 +100,8 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
   }, [tick]);
 
   const active = !!base && (enabled || watchers > 0);
+  // closed at a "market shut" status, opened again when the session starts (an app opened before 9:15, 2026-12-29)
+  const marketOpen = useMarketOpen();
   useEffect(() => {
     if (!active) {
       setStatus("off");
@@ -148,7 +151,7 @@ export function LiveStrategiesProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry);
       source.close();
     };
-  }, [active]);
+  }, [active, marketOpen]);
 
   const lists = useMemo<Lists | null>(() => {
     if (!base) return null;

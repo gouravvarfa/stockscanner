@@ -3323,6 +3323,10 @@ details.ev-row-more[open] > summary .ev-open::after, .ev-past[open] > summary .e
 .or-stale { margin-bottom: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5;
   color: var(--text-primary); background: color-mix(in srgb, #d97706 12%, var(--bg-surface));
   border: 1px solid color-mix(in srgb, #d97706 40%, transparent); }
+/* the evening file is late but the day's One Reds came from Angel One's close (2026-12-29): a calm note, no alarm */
+.or-late { margin-bottom: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5;
+  color: var(--text-primary); background: color-mix(in srgb, #0369a1 8%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, #0369a1 26%, transparent); }
 /* NSE holiday notice at the top of every page */
 .holiday-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px 12px 16px; border-radius: 14px;
   font-size: 14px; line-height: 1.5; color: var(--text-primary);

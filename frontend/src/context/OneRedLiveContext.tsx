@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useMarketOpen } from "../hooks/useMarketOpen";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
 const ENABLED_KEY = "oneRedLiveAlerts";
+const ERROR_RETRY_MS = 5 * 60_000; // the evening list could not be read: asked again a few minutes later
 
 export type OneRedTrigger = {
   key: string; symbol: string; tf: string; entry: number; stop: number; ltp: number; at: string;
@@ -33,6 +35,10 @@ type Value = {
   /** One Red candles forming today (live), and whether the day has closed */
   forming: OneRedForming[];
   formingFinal: boolean;
+  /** the session (yyyy-mm-dd) those candles belong to - after the close it is the day that just ended */
+  formingDay: string | null;
+  /** the One Red page keeps the live list (today's red candles, prices) while it is open, even with popups off */
+  watch: () => () => void;
 };
 
 const OneRedLiveContext = createContext<Value | null>(null);
@@ -74,7 +80,9 @@ function readEnabled(): boolean {
  * pop up bhi scanner me"). App-wide, so the popup comes on any page: in market hours one SSE connection to
  * /api/live/one-red, which watches the evening list's waiting setups on Angel One's WebSocket and sends a trigger the
  * moment a price reaches the entry (red high + 5 paise). Switched off on the One Red page, it closes the connection and
- * the server drops the subscriptions. Outside market hours the server says so and the connection is closed here.
+ * the server drops the subscriptions. Outside market hours the server says so and the connection is closed here; it
+ * opens again when the session starts (useMarketOpen) - an app opened before 9:15 used to stay off all day (2026-12-29).
+ * The switch is for the popups only: while the One Red page is open (watch()) the list stays live without them.
  */
 export function OneRedLiveProvider({ children }: { children: ReactNode }) {
   const [enabled, setEnabledState] = useState(readEnabled);
@@ -85,6 +93,12 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
   const [alerts, setAlerts] = useState<OneRedTrigger[]>([]);
   const [forming, setForming] = useState<OneRedForming[]>([]);
   const [formingFinal, setFormingFinal] = useState(false);
+  const [formingDay, setFormingDay] = useState<string | null>(null);
+  const [watchers, setWatchers] = useState(0);
+  const marketOpen = useMarketOpen();
+  const enabledRef = useRef(enabled);
+  useEffect(() => { enabledRef.current = enabled; }, [enabled]);
+  const active = enabled || watchers > 0;
 
   const setEnabled = useCallback((on: boolean) => {
     setEnabledState(on);
@@ -95,12 +109,17 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const dismiss = useCallback((key: string) => setAlerts((cur) => cur.filter((a) => a.key !== key)), []);
+  const watch = useCallback(() => {
+    setWatchers((n) => n + 1);
+    return () => setWatchers((n) => n - 1);
+  }, []);
+
+  useEffect(() => { if (!enabled) setAlerts([]); }, [enabled]);
 
   useEffect(() => {
-    if (!enabled) {
+    if (!active) {
       setStatus("off");
       setQuotes({});
-      setAlerts([]);
       return;
     }
     let source: EventSource;
@@ -113,13 +132,14 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
       try {
         const s = JSON.parse((event as MessageEvent).data) as { market: string; error?: string; setups?: number };
         if (s.market !== "MARKET_OPEN") {
-          setStatus("closed");
+          setStatus("closed"); // opened again by this effect when the session starts (marketOpen in its deps)
           stopped = true;
           source.close();
         } else if (s.error) {
           setStatus("error");
-          stopped = true;
           source.close();
+          clearTimeout(retry);
+          retry = setTimeout(() => { if (!stopped) open(); }, ERROR_RETRY_MS);
         } else {
           setSetups(s.setups ?? 0);
           setStatus("live");
@@ -130,9 +150,10 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
     });
     source.addEventListener("forming", (event) => {
       try {
-        const f = JSON.parse((event as MessageEvent).data) as { rows: OneRedForming[]; final?: boolean };
+        const f = JSON.parse((event as MessageEvent).data) as { rows: OneRedForming[]; final?: boolean; day?: string };
         setForming(f.rows ?? []);
         setFormingFinal(!!f.final);
+        setFormingDay(f.day ?? null);
       } catch {
         /* skip a bad packet */
       }
@@ -157,6 +178,7 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
         // the ones from before this page opened are marked in the list, without a popup each
         // popups only for stocks of a strong or a leading sector (owner, 2026-12-21: "hame bus strong sector or
         // leading sector ke hi toh chahiye") - the server sends only those; this keeps it so if it ever sends more
+        if (!enabledRef.current) return; // popups off: the list still marks them
         const seen = shownToday();
         const wanted = t.filter((x) => (x.strong_sector || x.leading_sector) && !seen.has(x.key));
         if (wanted.length) markShown(wanted.map((x) => x.key));
@@ -181,10 +203,10 @@ export function OneRedLiveProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry);
       source.close();
     };
-  }, [enabled]);
+  }, [active, marketOpen]);
 
   return (
-    <OneRedLiveContext.Provider value={{ enabled, setEnabled, status, setups, quotes, triggers, alerts, dismiss, forming, formingFinal }}>
+    <OneRedLiveContext.Provider value={{ enabled, setEnabled, status, setups, quotes, triggers, alerts, dismiss, forming, formingFinal, formingDay, watch }}>
       {children}
     </OneRedLiveContext.Provider>
   );

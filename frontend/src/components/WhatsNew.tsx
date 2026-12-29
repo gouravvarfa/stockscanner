@@ -20,6 +20,20 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29.1",
+    date: "29 Dec 2026",
+    title: "One Red the same evening",
+    subtitle: "A red candle after a rally is in the list the day it forms, not the next morning.",
+    theme: "ocean",
+    art: "power",
+    features: [
+      { tag: "Fixed", icon: "bell", title: "Live from 9:15, however early you open the app", text: "An app opened before 9:15 kept the live One Red list and entry alerts off all day, and Live Strategies, the Heatmap and the Option Simulator too. They now go live by themselves when the market opens.", to: "/one-red" },
+      { tag: "Fixed", icon: "scan", title: "The day's One Reds stay after the close", text: "After 3:30 the list keeps the day's new red candles from Angel One's close until the evening update comes in. It came at 5 AM on 29 Dec, which is why Laurus Labs was missing; a slow server start no longer leaves the list empty either.", to: "/one-red" },
+      { tag: "Improved", icon: "bolt", title: "Popups off, list still live", text: "Switching off Live entry alerts now stops only the popups: on the One Red page the list still updates live.", to: "/one-red" },
+      { tag: "Improved", icon: "rotate", title: "Evening update starts earlier", text: "GitHub has been starting the evening job 5-10 hours late, so it now also starts earlier in the day and waits for NSE's file of the day.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-28.2",
     date: "28 Dec 2026",
     title: "Futures Charts fixes",

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { StockLogo } from "../components/StockLogo";
 import { useEodResult } from "../hooks/useEodResult";
+import { useMarketOpen } from "../hooks/useMarketOpen";
 import { useChart } from "./ChartContext";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
@@ -34,6 +35,7 @@ export function NiftyMovers() {
   // on the Top Down Approach page, under India (owner, 2026-12-24: "jo nifty wala part hai usko top down approach me
   // rakhna"), always open
   const open = true;
+  const marketOpen = useMarketOpen(); // a page open from before 9:15 goes live when the session starts
   // "ispar chart lao" (owner, 2026-12-24): a stock opens its chart, the header button the Nifty's
   const { openChart } = useChart();
   // past sessions: the evening NSE file (eod/nifty_movers.json); today: the live stream below
@@ -55,7 +57,7 @@ export function NiftyMovers() {
     });
     src.onerror = () => src.close();
     return () => src.close();
-  }, [open]);
+  }, [open, marketOpen]);
 
   // today live replaces today's row of the daily list (or comes first when the list ends yesterday)
   const days = useMemo(() => {

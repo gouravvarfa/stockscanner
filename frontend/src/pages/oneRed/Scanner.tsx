@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useEodResult } from "../../hooks/useEodResult";
 import { useChart } from "../../chart/ChartContext";
 import { StockLogo } from "../../components/StockLogo";
@@ -155,10 +155,15 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   // owner, 2026-12-21: "one red angel one se leliya karo ... eod wala part hatado": today's red candles from Angel One
   // join the list as New red; yesterday's New reds move to Waiting; those rally stocks leave the running-rally list.
   const live = useOneRedLive();
+  // the live list stays on while this page is open, even with the popups switched off (2026-12-29)
+  const { watch: watchLive } = live;
+  useEffect(() => watchLive(), [watchLive]);
   const merged = useMemo(() => {
     if (!data) return { signals: [] as Signal[], watch: [] as Watch[], today: null as string | null };
-    if (!live.forming.length) return { signals: data.signals, watch: data.watch, today: null };
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    // red candles of a session the evening file already holds are in it (an app left open overnight still has them)
+    if (!live.forming.length || (live.formingDay && live.formingDay <= data.data_as_of)) return { signals: data.signals, watch: data.watch, today: null };
+    // after the close the candles are of the session that just ended, until the evening file brings it
+    const today = live.formingDay ?? new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     const byWatch = new Map(data.watch.map((w) => [w.symbol, w]));
     const fresh: Signal[] = live.forming.flatMap((f) => {
       const w: Base = byWatch.get(f.symbol) ?? { symbol: f.symbol, close: f.ltp, change_pct: 0, rsi: null, above_sma20: false,
@@ -177,7 +182,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
         ? { ...r, status: "waiting" as const, sessions_ago: r.sessions_ago + 1 } : r);
     // the rally stays in its list too, marked, so every rally is still there (owner, 2026-12-24: "rallies toh lao sari")
     return { signals: [...fresh, ...older], watch: data.watch.map((w) => (todaySyms.has(w.symbol) ? { ...w, red_today: true } : w)), today };
-  }, [data, live.forming]);
+  }, [data, live.forming, live.formingDay]);
   const marketCount = useMemo(() => {
     const c = { all: 0, fno: 0, equity: 0 };
     const rows: Base[] = [...merged.signals.filter(onTf), ...(tfPick === "1d" ? merged.watch : [])];
@@ -220,16 +225,22 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   return (
     <>
       {/* owner, 19 Dec 2026: "roj update hona chahiye jis din update na ho uss din message aajaye ki apke developer se contact kare" */}
-      {data.data_as_of < expectedDay() && (
+      {data.data_as_of < expectedDay() && (merged.today === expectedDay() && live.formingFinal ? (
+        // the evening file is late (GitHub starts it hours late at times) but the day's red candles came from Angel One
+        <div className="or-late" role="status">
+          <b>The full evening update has not come in yet.</b> Today&apos;s new One Reds below are from Angel One&apos;s close;
+          the star grades, weekly and monthly lists are still from {day(data.data_as_of)}.
+        </div>
+      ) : (
         <div className="or-stale" role="alert">
           <b>Today&apos;s update has not come in.</b> The scanner still shows data to {day(data.data_as_of)} {data.data_as_of.slice(0, 4)}.
           Please contact your developer once.
         </div>
-      )}
+      ))}
       <div className="card">
         <div className="dash-card-head">
           <h2 style={{ margin: 0 }}>One Red scanner</h2>
-          <span className="muted small">Every NSE stock · daily, weekly and monthly candles · {merged.today ? `today live from Angel One (${day(merged.today)})` : `to ${day(data.data_as_of)} ${data.data_as_of.slice(0, 4)}`} · live in market hours</span>
+          <span className="muted small">Every NSE stock · daily, weekly and monthly candles · {merged.today ? (live.formingFinal ? `${day(merged.today)} close from Angel One` : `today live from Angel One (${day(merged.today)})`) : `to ${day(data.data_as_of)} ${data.data_as_of.slice(0, 4)}`} · live in market hours</span>
         </div>
         <p className="muted small" style={{ margin: "8px 0 0" }}>
           A big rally of {data.rules.min_greens} or more green candles in a row, then the first red candle. Buy above the red high, stop at the
@@ -394,7 +405,7 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
 function LiveAlertsBar() {
   const live = useOneRedLive();
   const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
-  const text = !live.enabled ? "Off — no popups"
+  const text = !live.enabled ? (live.status === "live" ? "Popups off — the list still updates live" : "Off — no popups")
     : live.status === "live" ? `Watching ${live.setups} setups of strong and leading sectors — a popup comes the moment a price crosses its entry`
     : live.status === "closed" ? "Market closed — alerts start at 9:15 on the next trading day"
     : live.status === "error" ? "The One Red list could not be loaded for live alerts"
