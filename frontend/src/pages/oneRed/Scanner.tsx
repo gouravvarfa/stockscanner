@@ -93,6 +93,14 @@ function chartContext(r: Base & Partial<Signal>): ChartSignalContext {
 
 /** The last trading day whose evening update should be in by now (weekdays; the cloud job runs at 7:15 pm IST, so
  * allow until 9 pm). NSE holidays come from data/nseHolidays.ts. */
+/** The NSE trading day before `iso` (yyyy-mm-dd). */
+export function prevTradingDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() - 1);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6 || NSE_HOLIDAYS.has(d.toISOString().slice(0, 10)));
+  return d.toISOString().slice(0, 10);
+}
+
 export function expectedDay(now = new Date()): string {
   const ist = istToday(now);
   const d = new Date(ist);
@@ -122,6 +130,41 @@ function bestReasons(r: Signal): string[] {
   out.push("New red")
   out.push(`${r.risk_pct.toFixed(1)}% risk`);
   return out;
+}
+
+/** The evening list with Angel One's red candles of the running (or just closed) session folded in (owner, 2026-12-21:
+ * "one red angel one se leliya karo ... eod wala part hatado"): they join as New red, their rally stocks stay in the
+ * rally list marked "Red today". */
+export function mergeLiveOneRed(data: Payload & { data_as_of: string }, live: Pick<ReturnType<typeof useOneRedLive>, "forming" | "formingDay" | "formingFinal">,
+  now = new Date()): { signals: Signal[]; watch: Watch[]; today: string | null } {
+  // the session the live list belongs to: today in market hours, after the close the day that just ended
+  const liveDay = live.formingDay ?? (live.forming.length ? now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : null);
+  // red candles of a session the evening file already holds are in it (an app left open overnight still has them)
+  if (!liveDay || liveDay <= data.data_as_of) return { signals: data.signals, watch: data.watch, today: null };
+  const today = liveDay;
+  const byWatch = new Map(data.watch.map((w) => [w.symbol, w]));
+  const fresh: Signal[] = live.forming.flatMap((f) => {
+    const w: Base = byWatch.get(f.symbol) ?? { symbol: f.symbol, close: f.ltp, change_pct: 0, rsi: null, above_sma20: false,
+      rise_20d_pct: 0, turnover_cr: f.turnover_cr ?? 0, greens: f.greens ?? 0, rally_from: f.rally_from ?? today,
+      rally_pct: f.rally_pct ?? 0, a_group: !!f.a_group, strong_sector: !!f.strong_sector, sector: f.sector ?? null,
+      fno: f.fno, leading_sector: f.leading_sector, grade: f.grade };
+    const tf = (f.tf ?? "1d") as Tf;
+    return [{ ...w, close: f.ltp, greens: f.greens ?? w.greens, rally_pct: f.rally_pct ?? w.rally_pct, status: "new" as const,
+      red_date: today, sessions_ago: 0, red: [f.open, f.high, f.low, f.ltp] as [number, number, number, number],
+      entry: f.entry, stop: f.stop, risk_pct: f.risk_pct, rsi_at_red: null, triggered_on: null, tf, live_today: true }];
+  });
+  const todayKeys = new Set(fresh.map((r) => `${r.symbol}:${r.tf}`));
+  const todaySyms = new Set(fresh.filter((r) => r.tf === "1d").map((r) => r.symbol));
+  // the red candle of the last COMPLETED session stays New red while today's session runs - it is the one to buy
+  // above today (owner, 2026-12-29, Laurus Labs red on 28 Dec shown as Waiting at 9:47: "one red kal aaya tha laurus
+  // lab me ... isko abhi sahi karo"). Once today closes, today's reds are the newest and the older ones wait.
+  const lastDone = live.formingFinal ? today : prevTradingDay(today);
+  const behind = lastDone > data.data_as_of; // a session the evening file does not hold yet has closed
+  const older = data.signals.filter((r) => !todayKeys.has(`${r.symbol}:${r.tf ?? "1d"}`)).map((r) =>
+    (r.tf ?? "1d") === "1d" && r.status !== "triggered" && behind
+      ? { ...r, status: "waiting" as const, sessions_ago: r.sessions_ago + 1 } : r);
+  // the rally stays in its list too, marked, so every rally is still there (owner, 2026-12-24: "rallies toh lao sari")
+  return { signals: [...fresh, ...older], watch: data.watch.map((w) => (todaySyms.has(w.symbol) ? { ...w, red_today: true } : w)), today };
 }
 
 export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => void }) {
@@ -158,31 +201,8 @@ export function OneRedScanner({ onBacktest }: { onBacktest: (symbol: string) => 
   // the live list stays on while this page is open, even with the popups switched off (2026-12-29)
   const { watch: watchLive } = live;
   useEffect(() => watchLive(), [watchLive]);
-  const merged = useMemo(() => {
-    if (!data) return { signals: [] as Signal[], watch: [] as Watch[], today: null as string | null };
-    // red candles of a session the evening file already holds are in it (an app left open overnight still has them)
-    if (!live.forming.length || (live.formingDay && live.formingDay <= data.data_as_of)) return { signals: data.signals, watch: data.watch, today: null };
-    // after the close the candles are of the session that just ended, until the evening file brings it
-    const today = live.formingDay ?? new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    const byWatch = new Map(data.watch.map((w) => [w.symbol, w]));
-    const fresh: Signal[] = live.forming.flatMap((f) => {
-      const w: Base = byWatch.get(f.symbol) ?? { symbol: f.symbol, close: f.ltp, change_pct: 0, rsi: null, above_sma20: false,
-        rise_20d_pct: 0, turnover_cr: f.turnover_cr ?? 0, greens: f.greens ?? 0, rally_from: f.rally_from ?? today,
-        rally_pct: f.rally_pct ?? 0, a_group: !!f.a_group, strong_sector: !!f.strong_sector, sector: f.sector ?? null,
-        fno: f.fno, leading_sector: f.leading_sector, grade: f.grade };
-      const tf = (f.tf ?? "1d") as Tf;
-      return [{ ...w, close: f.ltp, greens: f.greens ?? w.greens, rally_pct: f.rally_pct ?? w.rally_pct, status: "new" as const,
-        red_date: today, sessions_ago: 0, red: [f.open, f.high, f.low, f.ltp] as [number, number, number, number],
-        entry: f.entry, stop: f.stop, risk_pct: f.risk_pct, rsi_at_red: null, triggered_on: null, tf, live_today: true }];
-    });
-    const todayKeys = new Set(fresh.map((r) => `${r.symbol}:${r.tf}`));
-    const todaySyms = new Set(fresh.filter((r) => r.tf === "1d").map((r) => r.symbol));
-    const older = data.signals.filter((r) => !todayKeys.has(`${r.symbol}:${r.tf ?? "1d"}`)).map((r) =>
-      (r.tf ?? "1d") === "1d" && r.status !== "triggered" && r.red_date < today
-        ? { ...r, status: "waiting" as const, sessions_ago: r.sessions_ago + 1 } : r);
-    // the rally stays in its list too, marked, so every rally is still there (owner, 2026-12-24: "rallies toh lao sari")
-    return { signals: [...fresh, ...older], watch: data.watch.map((w) => (todaySyms.has(w.symbol) ? { ...w, red_today: true } : w)), today };
-  }, [data, live.forming, live.formingDay]);
+  const merged = useMemo(() => (data ? mergeLiveOneRed(data, { forming: live.forming, formingDay: live.formingDay, formingFinal: live.formingFinal })
+    : { signals: [] as Signal[], watch: [] as Watch[], today: null }), [data, live.forming, live.formingDay, live.formingFinal]);
   const marketCount = useMemo(() => {
     const c = { all: 0, fno: 0, equity: 0 };
     const rows: Base[] = [...merged.signals.filter(onTf), ...(tfPick === "1d" ? merged.watch : [])];

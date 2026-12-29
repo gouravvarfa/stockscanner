@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { clearChartCache, fetchCandles, fetchTodayFill } from "./chartDatafeed";
+import { clearChartCache, fetchCandles, fetchTodayFillRetry } from "./chartDatafeed";
 import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { EOD_TIMEFRAMES, TIMEFRAMES, isEodOnly, type ChartDataStatus, type IndicatorSettings, type Timeframe } from "./chartTypes";
@@ -58,7 +58,7 @@ export function Pane({ symbol, title, start, indicators, head, live, onTf }: {
         barsRef.current = { key: `${symbol}:${tf}`, bars };
         showLast(VISIBLE[tf] ?? bars.length);
         setStatus("ready");
-        fetchTodayFill(symbol, tf, controller.signal)
+        fetchTodayFillRetry(symbol, tf, controller.signal)
           .then((filled) => { if (alive && filled) { setData(filled, { fit: false }); barsRef.current = { key: `${symbol}:${tf}`, bars: filled }; } })
           .catch(() => undefined);
       })

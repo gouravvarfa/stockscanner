@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchCandles, fetchTodayFill, periodStart, samePeriod } from "./chartDatafeed";
+import { fetchCandles, fetchTodayFillRetry, periodStart, samePeriod } from "./chartDatafeed";
 import { IndicatorsMenu } from "./IndicatorsMenu";
 import { OHLCReadout, fmtVolume } from "./OHLCReadout";
 import { TimeframeSelector } from "./TimeframeSelector";
@@ -183,7 +183,7 @@ export function TradingViewChart({ symbol, signalContext, isMaximized, onToggleM
         setData(bars);
         setStatus("ready");
         // the end-of-day file stops at the previous session: add today's real candle (2026-12-08)
-        fetchTodayFill(symbol, timeframe, controller.signal)
+        fetchTodayFillRetry(symbol, timeframe, controller.signal)
           .then((filled) => {
             if (!filled || requestIdRef.current !== requestId) return;
             const prev = barsRef.current;

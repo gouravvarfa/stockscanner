@@ -20,6 +20,18 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29.2",
+    date: "29 Dec 2026",
+    title: "Yesterday's One Red stays New red",
+    subtitle: "The red candle to buy above today is in New red, not Waiting.",
+    theme: "ocean",
+    art: "power",
+    features: [
+      { tag: "Fixed", icon: "scan", title: "Last session's red stays New red all day", text: "In market hours a red candle of the last session (like Laurus Labs on 28 Dec) now stays under New red: it is the one to buy above today. It moves to Waiting after today's close, when today's red candles are the newest.", to: "/one-red" },
+      { tag: "Fixed", icon: "chart", title: "Today's candle on the daily chart", text: "A daily chart opened while the server was restarting showed only the live part of today's candle (open = high). It now asks again a few seconds later.", to: "/one-red" },
+    ],
+  },
+  {
     id: "2026-12-29.1",
     date: "29 Dec 2026",
     title: "One Red the same evening",

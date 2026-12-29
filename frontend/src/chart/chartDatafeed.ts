@@ -206,3 +206,17 @@ export async function fetchTodayFill(symbol: string, timeframe: Timeframe, signa
   cache.set(cacheKey(symbol, timeframe), { bars: filled, fetchedAt: Date.now() });
   return filled;
 }
+
+/** fetchTodayFill, asked once more a few seconds later when the call fails (2026-12-29): while Render restarts into a
+ *  deploy it answers with errors for a minute, and the chart then kept only the live feed's slice of today - open =
+ *  high at the first tick (Laurus Labs 1D on the owner's screen). */
+export async function fetchTodayFillRetry(symbol: string, timeframe: Timeframe, signal?: AbortSignal, waitMs = 8000): Promise<OHLCBar[] | null> {
+  try {
+    return await fetchTodayFill(symbol, timeframe, signal);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    await new Promise((r) => setTimeout(r, waitMs));
+    if (signal?.aborted) return null;
+    return fetchTodayFill(symbol, timeframe, signal);
+  }
+}
