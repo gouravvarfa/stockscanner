@@ -47,7 +47,7 @@ from backend.api import gann_time as gann_time_api
 from backend.api import system_one_backtest as system_one_backtest_api
 from backend.api import top_bottom as top_bottom_api
 from backend.api import tradingview as tradingview_api
-from backend.core import log_buffer
+from backend.core import keep_awake, log_buffer
 from backend.core.config import settings
 from backend.core.database import init_db
 from backend.services import provider_factory
@@ -60,9 +60,12 @@ log_buffer.install()
 async def lifespan(app: FastAPI):
     init_db()
     await provider_factory.startup()
+    pinger = keep_awake.start()
     try:
         yield
     finally:
+        if pinger:
+            pinger.cancel()
         await provider_factory.shutdown()
         await angelone_client.aclose_http()
 
