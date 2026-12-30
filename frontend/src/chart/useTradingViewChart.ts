@@ -642,7 +642,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
       const colors = getChartThemeColors();
       volumeSeriesRef.current.setData(bars.map((bar) => toVolumePoint(bar, colors)));
     }
-    if (fit) chartRef.current?.timeScale().fitContent();
+    if (fit) { autoPrices(); chartRef.current?.timeScale().fitContent(); }
     recalcIndicators();
     applyCupStructure();
     applyFibonacci(fit);
@@ -700,7 +700,16 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     }
   };
 
+  /** Price scales back on auto (2026-12-30, owner: "isme candel sahi se dikh kyu nhi rahe"): a drag or wheel on a price
+   *  axis turns its auto-fit off for good, so after a scroll or zoom the candles slid out of view. Reset and fresh data
+   *  turn it back on. */
+  const autoPrices = (): void => {
+    const s = [candleSeriesRef.current, volumeSeriesRef.current, rsiSeriesRef.current];
+    for (const series of s) { try { series?.priceScale().applyOptions({ autoScale: true }); } catch { /* removed pane */ } }
+  };
+
   const fitContent = (): void => {
+    autoPrices();
     chartRef.current?.timeScale().fitContent();
   };
 
@@ -708,6 +717,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
   const showLast = (n: number): void => {
     const len = barsRef.current.length;
     if (!len) return;
+    autoPrices();
     try { chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, len - n) - (len <= n ? 1 : 0), to: len + 2 }); } catch { /* chart not ready */ }
   };
 
@@ -717,6 +727,7 @@ export function useTradingViewChart(containerRef: React.RefObject<HTMLDivElement
     const ts = chartRef.current?.timeScale();
     const range = ts?.getVisibleLogicalRange();
     if (!ts || !range) return;
+    autoPrices();
     const span = range.to - range.from;
     const target = Math.min(Math.max(span * factor, 10), Math.max(barsRef.current.length + 20, 30));
     const from0 = range.from;

@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30.1",
+    date: "30 Dec 2026",
+    title: "Candles stay in view",
+    subtitle: "Charts fit the price again after you zoom or reset.",
+    theme: "slate",
+    art: "chart",
+    features: [
+      { tag: "Fixed", icon: "chart", title: "Reset and zoom fit the candles", text: "After a drag on the price axis, candles could slide out of view. The reset button, + and - now fit the price to the candles again.", to: "/futures-charts" },
+    ],
+  },
+  {
     id: "2026-12-29.2",
     date: "29 Dec 2026",
     title: "Yesterday's One Red stays New red",
