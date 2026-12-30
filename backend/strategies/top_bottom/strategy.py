@@ -90,7 +90,7 @@ def run_backtest(
 
     # The COMPLETE close-price line for the requested window — the chart
     # must show all of it, never just the bars a trade happened to touch.
-    price_series = [PricePoint(d, c) for d, c in zip(dates, closes)]
+    price_series = [PricePoint(d, c, o if heikin_ashi else None) for d, c, o in zip(dates, closes, opens)]
     system_point_line, stop_loss_line = _build_level_lines(trades)
 
     return BacktestResult(

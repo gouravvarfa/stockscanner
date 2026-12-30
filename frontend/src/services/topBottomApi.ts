@@ -67,6 +67,8 @@ export interface TopBottomTrade {
 export interface PricePoint {
   date: string;
   close: number;
+  /** Advanced Top Bottom only: the Heikin Ashi open */
+  open?: number | null;
 }
 
 export interface LevelPoint {

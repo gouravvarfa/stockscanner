@@ -22,6 +22,7 @@ class FutureContractOut(BaseModel):
 class PricePointOut(BaseModel):
     date: dt.datetime
     close: float
+    open: float | None = None
 
 
 class LevelPointOut(BaseModel):

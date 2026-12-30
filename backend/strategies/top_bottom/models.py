@@ -124,6 +124,7 @@ class PricePoint:
     trade entry/exit points alone."""
     date: dt.datetime
     close: float
+    open: float | None = None  # Advanced Top Bottom: the Heikin Ashi open, for wickless candles
 
 
 @dataclass

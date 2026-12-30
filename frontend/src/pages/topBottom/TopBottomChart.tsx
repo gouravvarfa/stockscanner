@@ -3,6 +3,7 @@ import {
   ColorType,
   createChart,
   createSeriesMarkers,
+  CandlestickSeries,
   LineSeries,
   type IChartApi,
   type ISeriesApi,
@@ -41,6 +42,7 @@ export function TopBottomChart({ result, focusedTradeNumber }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const priceRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const systemRef = useRef<ISeriesApi<"Line"> | null>(null);
   const stopRef = useRef<ISeriesApi<"Line"> | null>(null);
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
@@ -63,7 +65,14 @@ export function TopBottomChart({ result, focusedTradeNumber }: Props) {
       autoSize: true,
     });
 
-    priceRef.current = chart.addSeries(LineSeries, { color: colors.line, lineWidth: 2, title: "Close" });
+    // Advanced Top Bottom (2026-12-30, owner: "1 moving average rahe or heikin ashi candel rahegi without wick"):
+    // Heikin Ashi bodies with no wicks under the MA 1 (Heikin Ashi close) line the system trades on
+    if (result.heikin_ashi) {
+      candleRef.current = chart.addSeries(CandlestickSeries, {
+        upColor: "#16a34a", downColor: "#dc2626", borderVisible: false, wickVisible: false, priceLineVisible: false, lastValueVisible: false,
+      });
+    }
+    priceRef.current = chart.addSeries(LineSeries, { color: colors.line, lineWidth: 2, title: result.heikin_ashi ? "MA 1" : "Close" });
     // GREEN = active System Point / entry trigger. RED = active (trailing)
     // Stop Loss. Stepped, because a level holds until structure moves it —
     // and a line moving is NOT a trade, only a close crossing one is.
@@ -88,6 +97,7 @@ export function TopBottomChart({ result, focusedTradeNumber }: Props) {
       chart.remove();
       chartRef.current = null;
       priceRef.current = null;
+      candleRef.current = null;
       systemRef.current = null;
       stopRef.current = null;
       markersRef.current = null;
@@ -104,6 +114,14 @@ export function TopBottomChart({ result, focusedTradeNumber }: Props) {
     if (!chart || !price || !system || !stop) return;
 
     price.setData(dedupeAscending(result.price_series.map((p) => ({ time: toTime(p.date), value: p.close }))));
+    if (candleRef.current) {
+      const byTime = new Map<number, { time: Time; open: number; high: number; low: number; close: number }>();
+      for (const p of result.price_series) {
+        const t = toTime(p.date); const o = p.open ?? p.close;
+        byTime.set(t, { time: t as Time, open: o, high: Math.max(o, p.close), low: Math.min(o, p.close), close: p.close });
+      }
+      candleRef.current.setData([...byTime.values()].sort((a, b) => (a.time as number) - (b.time as number)));
+    }
     system.setData(dedupeAscending(result.system_point_line.map((p) => ({ time: toTime(p.date), value: p.value }))));
     stop.setData(dedupeAscending(result.stop_loss_line.map((p) => ({ time: toTime(p.date), value: p.value }))));
 

@@ -37,7 +37,7 @@ def serialize_result(result: BacktestResult) -> BacktestResultOut:
             is_complete=result.coverage.is_complete,
         ),
         statistics=StatisticsOut(**vars(result.statistics)),
-        price_series=[PricePointOut(date=p.date, close=p.close) for p in result.price_series],
+        price_series=[PricePointOut(date=p.date, close=p.close, open=p.open) for p in result.price_series],
         system_point_line=[LevelPointOut(date=p.date, value=p.value) for p in result.system_point_line],
         stop_loss_line=[LevelPointOut(date=p.date, value=p.value) for p in result.stop_loss_line],
         trades=[

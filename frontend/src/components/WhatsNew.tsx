@@ -20,14 +20,14 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-30.2",
+    id: "2026-12-30.3",
     date: "30 Dec 2026",
     title: "Advanced Top Bottom",
     subtitle: "The Top Bottom backtest on Heikin Ashi candles.",
     theme: "forest",
     art: "chart",
     features: [
-      { tag: "New", icon: "chart", title: "Advanced Top Bottom", text: "On the Top Bottom page, pick Advanced Top Bottom. It runs the same stop-and-reverse system, with tops, bottoms and trades taken from the Heikin Ashi close line.", to: "/top-bottom" },
+      { tag: "New", icon: "chart", title: "Advanced Top Bottom", text: "On the Top Bottom page, pick Advanced Top Bottom. It runs the same stop-and-reverse system, with tops, bottoms and trades taken from the Heikin Ashi close line. The chart shows Heikin Ashi candles without wicks under that MA 1 line.", to: "/top-bottom" },
     ],
   },
   {
