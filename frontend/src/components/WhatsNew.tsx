@@ -20,6 +20,17 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30.2",
+    date: "30 Dec 2026",
+    title: "Advanced Top Bottom",
+    subtitle: "The Top Bottom backtest on Heikin Ashi candles.",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "Advanced Top Bottom", text: "On the Top Bottom page, pick Advanced Top Bottom. It runs the same stop-and-reverse system, with tops, bottoms and trades taken from the Heikin Ashi close line.", to: "/top-bottom" },
+    ],
+  },
+  {
     id: "2026-12-30.1",
     date: "30 Dec 2026",
     title: "Candles stay in view",

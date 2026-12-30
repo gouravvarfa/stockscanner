@@ -125,7 +125,7 @@ def build_excel(result: BacktestResult) -> bytes:
     # ---- Sheet 3: Backtest Summary --------------------------------------
     summary = wb.create_sheet("Backtest Summary")
     summary_rows = [
-        ("Strategy", "Top-Bottom (Trailing Stop & Reverse)"),
+        ("Strategy", "Advanced Top-Bottom (Heikin Ashi close)" if result.heikin_ashi else "Top-Bottom (Trailing Stop & Reverse)"),
         ("Pyramiding (1 more lot at each new Top / Bottom broken)", "On" if result.pyramiding else "Off"),
         ("Symbol", result.symbol),
         ("Trading Symbol", result.trading_symbol),

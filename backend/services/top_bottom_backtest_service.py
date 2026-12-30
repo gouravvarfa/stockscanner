@@ -190,6 +190,23 @@ async def _fetch_ohlcv(
     return resampled.dropna(subset=["open", "high", "low", "close"])
 
 
+def heikin_ashi_candles(ohlcv: pd.DataFrame) -> pd.DataFrame:
+    """Heikin Ashi candles: close = (O+H+L+C)/4, open = average of the previous HA open and close (the first one
+    starts at (O+C)/2), high/low take in the HA open and close. Built on the whole fetched history so the first
+    candles of the chosen window are already settled."""
+    o, h, l, c = (ohlcv[k].astype(float).tolist() for k in ("open", "high", "low", "close"))
+    ha_c = [(o[i] + h[i] + l[i] + c[i]) / 4 for i in range(len(c))]
+    ha_o: list[float] = []
+    for i in range(len(c)):
+        ha_o.append((o[0] + c[0]) / 2 if i == 0 else (ha_o[i - 1] + ha_c[i - 1]) / 2)
+    out = ohlcv.copy()
+    out["open"] = ha_o
+    out["close"] = ha_c
+    out["high"] = [max(h[i], ha_o[i], ha_c[i]) for i in range(len(c))]
+    out["low"] = [min(l[i], ha_o[i], ha_c[i]) for i in range(len(c))]
+    return out
+
+
 async def run_futures_backtest(
     angelone: AngelOneProvider,
     symbol: str,
@@ -200,6 +217,7 @@ async def run_futures_backtest(
     expiry: str | None = None,
     starting_capital: float = 100.0,
     pyramiding: bool = False,
+    heikin_ashi: bool = False,
 ) -> BacktestResult:
     if from_date > to_date:
         raise TopBottomValidationError("from_date must not be after to_date.")
@@ -225,6 +243,8 @@ async def run_futures_backtest(
     # range (this used to happen: a trade opened before from_date, using
     # full history as context, would show as already-in-progress at the
     # start of the reported window).
+    if heikin_ashi:  # Advanced Top Bottom (2026-12-30): the same system on the Heikin Ashi candles
+        ohlcv = heikin_ashi_candles(ohlcv)
     windowed = ohlcv.loc[(ohlcv.index >= from_date) & (ohlcv.index <= to_date)]
     if windowed.empty:
         raise InsufficientDataError(
@@ -253,6 +273,7 @@ async def run_futures_backtest(
         data_available_from=ohlcv.index[0].to_pydatetime(),
         data_available_to=ohlcv.index[-1].to_pydatetime(),
         pyramiding=pyramiding,
+        heikin_ashi=heikin_ashi,
     )
 
     with _results_lock:

@@ -4908,3 +4908,10 @@ button.tp-nrow.open { background: var(--bg-hover); }
 .fc-grid[data-n="4"], .fc-grid[data-n="6"] { min-height: 780px; }
 .fc-full { overflow-y: auto; }
 .fc-full .fc-grid[data-n="4"], .fc-full .fc-grid[data-n="6"] { min-height: 780px; }
+
+/* Top Bottom page: Top Bottom | Advanced Top Bottom (2026-12-30) */
+.tb-system-tabs { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
+.tb-system-tabs button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 13.5px; font-weight: 500; padding: 7px 14px; border-radius: 9px; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.tb-system-tabs button:hover { color: var(--text-primary); }
+.tb-system-tabs button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tb-system-tabs i { font-style: normal; font-size: 11px; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--bg-hover); color: var(--text-muted); }

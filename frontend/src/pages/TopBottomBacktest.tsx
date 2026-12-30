@@ -49,6 +49,10 @@ export function TopBottomBacktest() {
   const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
   const [timeframe, setTimeframe] = useState("1D");
   const [pyramiding, setPyramiding] = useState(false);
+  // Advanced Top Bottom (2026-12-30, owner: "iss par top bottom ka backtesting banao or lihna advanced top bottom"):
+  // the same system on the Heikin Ashi close line
+  const [advanced, setAdvanced] = useState(() => localStorage.getItem("topBottom.system") === "advanced");
+  const pickSystem = (a: boolean) => { setAdvanced(a); setResult(null); try { localStorage.setItem("topBottom.system", a ? "advanced" : "basic"); } catch { /* not saved */ } };
 
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -89,6 +93,7 @@ export function TopBottomBacktest() {
         to_date: `${toDate}T23:59:59`,
         starting_capital: 100,
         pyramiding,
+        heikin_ashi: advanced,
       });
       setResult(res);
     } catch (e) {
@@ -127,13 +132,20 @@ export function TopBottomBacktest() {
       <PageHero
         tone="topbottom"
         eyebrow="Backtest · tops and bottoms"
-        title="Top Bottom Backtesting"
-        subtitle="An always-in-the-market system: it trails a stop under each bottom and over each top, and reverses on a close beyond it."
+        title={advanced ? "Advanced Top Bottom" : "Top Bottom Backtesting"}
+        subtitle={advanced
+          ? "The same stop-and-reverse system on Heikin Ashi candles: tops, bottoms and fills come from the Heikin Ashi close line."
+          : "An always-in-the-market system: it trails a stop under each bottom and over each top, and reverses on a close beyond it."}
         motif={<TopBottomMotif />}
       >
-        <span className="hero-pill">Close-price tops and bottoms</span>
+        <span className="hero-pill">{advanced ? "Heikin Ashi close tops and bottoms" : "Close-price tops and bottoms"}</span>
         <span className="hero-pill hero-pill-soft">Stop and reverse · always in the market</span>
       </PageHero>
+
+      <div className="tb-system-tabs" role="tablist" aria-label="System">
+        <button type="button" role="tab" aria-selected={!advanced} className={!advanced ? "on" : ""} onClick={() => pickSystem(false)}>Top Bottom</button>
+        <button type="button" role="tab" aria-selected={advanced} className={advanced ? "on" : ""} onClick={() => pickSystem(true)}>Advanced Top Bottom <i>Heikin Ashi</i></button>
+      </div>
 
       <div className="card tb-config-card">
         <div className="tb-card-head">

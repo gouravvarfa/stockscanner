@@ -38,6 +38,7 @@ class BacktestRequest(BaseModel):
     to_date: dt.datetime
     starting_capital: float = Field(default=100.0, gt=0)
     pyramiding: bool = False  # one more lot at each new Top (BUY) / Bottom (SELL) broken while a trade is open
+    heikin_ashi: bool = False  # Advanced Top Bottom: Tops/Bottoms and fills on the Heikin Ashi close line
 
 
 class SignalOut(BaseModel):
@@ -138,3 +139,4 @@ class BacktestResultOut(InstrumentTyped):
     equity_curve: list[EquityPointOut]
     created_at: dt.datetime
     pyramiding: bool = False
+    heikin_ashi: bool = False

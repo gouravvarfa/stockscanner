@@ -51,6 +51,7 @@ async def run_backtest(request: BacktestRequest) -> BacktestResultOut:
             expiry=request.expiry,
             starting_capital=request.starting_capital,
             pyramiding=request.pyramiding,
+            heikin_ashi=request.heikin_ashi,
         )
     except TopBottomValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

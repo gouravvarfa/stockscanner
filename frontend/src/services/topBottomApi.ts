@@ -134,6 +134,7 @@ export interface BacktestResult {
   equity_curve: EquityPoint[];
   created_at: string;
   pyramiding?: boolean;
+  heikin_ashi?: boolean;
 }
 
 export interface BacktestRequest {
@@ -145,6 +146,8 @@ export interface BacktestRequest {
   to_date: string;
   starting_capital: number;
   pyramiding?: boolean;
+  /** Advanced Top Bottom: tops, bottoms and fills on the Heikin Ashi close line */
+  heikin_ashi?: boolean;
 }
 
 export const TOP_BOTTOM_TIMEFRAMES = ["1m", "5m", "15m", "30m", "1H", "4H", "1D", "1W"] as const;

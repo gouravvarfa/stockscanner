@@ -55,6 +55,7 @@ def run_backtest(
     data_available_from: dt.datetime | None = None,
     data_available_to: dt.datetime | None = None,
     pyramiding: bool = False,
+    heikin_ashi: bool = False,
 ) -> BacktestResult:
     """
     `dates`/`closes`/`opens` must already be CLIPPED to exactly
@@ -111,4 +112,5 @@ def run_backtest(
         starting_capital=starting_capital,
         created_at=dt.datetime.utcnow(),
         pyramiding=pyramiding,
+        heikin_ashi=heikin_ashi,
     )

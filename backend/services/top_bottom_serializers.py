@@ -28,6 +28,7 @@ def serialize_result(result: BacktestResult) -> BacktestResultOut:
         timeframe=result.timeframe,
         starting_capital=result.starting_capital,
         pyramiding=result.pyramiding,
+        heikin_ashi=result.heikin_ashi,
         coverage=DataCoverageOut(
             requested_from=result.coverage.requested_from,
             requested_to=result.coverage.requested_to,

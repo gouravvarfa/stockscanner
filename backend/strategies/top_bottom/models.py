@@ -197,4 +197,5 @@ class BacktestResult:
     statistics: BacktestStatistics
     starting_capital: float
     created_at: dt.datetime
+    heikin_ashi: bool = False  # Advanced Top Bottom (Heikin Ashi closes)
     pyramiding: bool = False  # one more lot at each new Top (BUY) / Bottom (SELL) broken while a trade is open
