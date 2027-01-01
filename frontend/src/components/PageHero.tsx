@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * page's own colour (astro / gann / angle) - everything else is the app's normal card, type and theme tokens.
  */
 export function PageHero({ tone, eyebrow, title, subtitle, motif, children }: {
-  tone: "astro" | "gann" | "angle" | "outlook" | "anniv" | "dash" | "topbottom" | "cup" | "range" | "ratio" | "backtest" | "b15" | "events" | "rotation";
+  tone: "astro" | "gann" | "angle" | "outlook" | "anniv" | "dash" | "topbottom" | "cup" | "range" | "ratio" | "backtest" | "b15" | "events" | "rotation" | "bull";
   eyebrow: string;
   title: string;
   subtitle: ReactNode;
@@ -249,6 +249,23 @@ export function Breakout15Motif() {
       <circle cx={32} cy={-22} r={5} className="m-dot-on" />
       <text x={-80} y={-30} className="m-lab" textAnchor="middle">base</text>
       <text x={0} y={60} className="m-lab" textAnchor="middle">first break of the day</text>
+    </svg>
+  );
+}
+
+/** Bull Market: a monthly line climbing above the RSI 60 level, with the 20-month average under it. */
+export function BullMotif() {
+  const pts = [[-96, 40], [-78, 30], [-60, 36], [-42, 14], [-24, 20], [-6, -4], [12, 4], [30, -20], [48, -12], [66, -36], [84, -30], [98, -52]];
+  const ma = [[-96, 46], [-60, 38], [-24, 26], [12, 12], [48, -4], [98, -26]];
+  const line = (p: number[][]) => p.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" ");
+  return (
+    <svg viewBox="-110 -80 220 160" className="motif-svg">
+      <line x1={-100} y1={-6} x2={100} y2={-6} className="m-dash" />
+      <text x={-100} y={-12} className="m-lab">RSI 60</text>
+      <path d={line(ma)} className="m-faint" fill="none" />
+      <path d={line(pts)} className="m-curve" fill="none" />
+      {pts.slice(-3).map(([x, y]) => <circle key={x} cx={x} cy={y} r={3.2} className="m-dot-on" />)}
+      <text x={0} y={72} className="m-lab" textAnchor="middle">above the high · above the average · RSI 60</text>
     </svg>
   );
 }

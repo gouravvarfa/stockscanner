@@ -24,7 +24,8 @@ def test_monthly_moves_uses_the_sheet_formula():
     assert round(feb.chg, 2) == round((100 / 120 - 1) * 100, 2)
 
 
-def test_build_encodes_months_current_and_tags():
+def test_build_encodes_months_current_and_tags(monkeypatch):
+    monkeypatch.setattr(range_months, "equity_symbols", lambda: frozenset())
     big = 1e7  # 1e7 shares x Rs 100+ = well over Rs 5 crore a day
     liquid = _daily({"2024-01": (100, 130, 100, 120), "2024-02": (120, 125, 90, 100), "2024-03": (100, 110, 100, 105)}, big)
     thin = _daily({"2024-01": (100, 130, 100, 120), "2024-02": (120, 125, 90, 100), "2024-03": (100, 110, 100, 105)}, 10)

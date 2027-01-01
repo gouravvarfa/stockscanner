@@ -14,7 +14,7 @@ import { NAV_ITEMS } from "./components/Sidebar";
 /** Menu route -> the page key used by the page-colour styles (hero pages share their hero's name). */
 const PAGE_KEY: Record<string, string> = {
   "/": "dash", "/strategies": "backtest", "/cup-breakout": "cup", "/value-buy": "value", "/ratio-charts": "ratio", "/weekly-sectors": "weekly",
-  "/heatmap": "heat", "/range-analysis": "range", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/one-red": "b15", "/live-strategies": "dash", "/option-simulator": "b15", "/futures-charts": "b15", "/gann-time": "gann",
+  "/heatmap": "heat", "/range-analysis": "range", "/bull-market": "bull", "/top-bottom": "topbottom", "/top-bottom-scanner": "topbottom", "/breakout-15": "b15", "/one-red": "b15", "/live-strategies": "dash", "/option-simulator": "b15", "/futures-charts": "b15", "/gann-time": "gann",
   "/gann-angles": "angle", "/anniversary-dates": "anniv", "/event-days": "events", "/sector-rotation": "rotation", "/usd-inr": "rotation", "/astro-watch": "astro", "/trading-panchang": "astro", "/stocks": "scanner", "/history": "history",
   "/settings": "settings", "/numerology": "astro",
 };
@@ -43,6 +43,7 @@ import { OptionSimulatorPage } from "./pages/OptionSimulatorPage";
 import { FuturesChartsPage } from "./pages/FuturesChartsPage";
 import { HolidayBanner } from "./components/HolidayBanner";
 import { RangeAnalysisPage } from "./pages/RangeAnalysisPage";
+import { BullMarketPage } from "./pages/BullMarketPage";
 import { WeeklySectorsPage } from "./pages/WeeklySectorsPage";
 import { ValueBuyPage } from "./pages/ValueBuyPage";
 import { HeatmapPage } from "./pages/HeatmapPage";
@@ -138,6 +139,7 @@ export default function App() {
             <Route path="/option-simulator" element={<OptionSimulatorPage />} />
             <Route path="/futures-charts" element={<FuturesChartsPage />} />
             <Route path="/range-analysis" element={<RangeAnalysisPage />} />
+            <Route path="/bull-market" element={<BullMarketPage />} />
             <Route path="/ratio-charts" element={<RatioChartsPage />} />
             <Route path="/weekly-sectors" element={<WeeklySectorsPage />} />
             <Route path="/value-buy" element={<ValueBuyPage />} />

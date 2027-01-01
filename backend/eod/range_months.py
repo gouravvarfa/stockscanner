@@ -39,6 +39,16 @@ MIN_PRICE = 20.0
 MIN_DAYS = 10  # a month with fewer sessions (the listing month, a gap in the data) has no value
 STALE_DAYS = 10  # a stock without a candle in the last 10 days of the data is left out (suspended / delisted)
 INDUSTRY_FILE = Path(__file__).resolve().parent.parent / "data" / "nse_industry.csv"
+EQUITY_FILE = Path(__file__).resolve().parent.parent / "data" / "nse_equity_list.csv"
+
+
+def equity_symbols() -> frozenset[str]:
+    """Symbols of NSE's equity list (EQUITY_L): companies only, no ETFs or liquid funds. Empty if the file is missing."""
+    try:
+        with open(EQUITY_FILE, encoding="utf-8-sig") as fh:
+            return frozenset(r[0].strip().upper() for r in csv.reader(fh) if r and r[0].strip() and r[0].strip() != "SYMBOL")
+    except OSError:
+        return frozenset()
 
 
 def _industries() -> dict[str, tuple[str, str]]:
@@ -94,10 +104,13 @@ def build(store: dict[str, pd.DataFrame], sector_info: dict | None = None, weekl
     except Exception:  # noqa: BLE001
         company_name_for = None  # type: ignore[assignment]
 
+    equities = equity_symbols()
     stocks = []
     for sym in sorted(store):
         df = store[sym]
         try:
+            if equities and sym not in equities:  # an ETF / liquid fund (every stock listed here trades today)
+                continue
             if len(df) < 40 or df.index[-1] < last_day - pd.Timedelta(days=STALE_DAYS):
                 continue
             tail = df.iloc[-20:]

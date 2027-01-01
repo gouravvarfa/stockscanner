@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-01.2",
+    date: "1 Jan 2027",
+    title: "Bull Market",
+    subtitle: "A new page: is Nifty in a bull market, and which sectors and stocks are?",
+    theme: "forest",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "bolt", title: "Bull market meter", text: "Three monthly checks on Nifty 50: at its all-time high, close above the 20-month average, monthly RSI above 60. Each shows pass or fail, with the last 36 months in one strip.", to: "/bull-market" },
+      { tag: "New", icon: "scan", title: "Bull phase stocks and sectors", text: "Sectors, indices and liquid stocks on the same three checks today. Strong and Leading sector stocks come first.", to: "/bull-market" },
+      { tag: "New", icon: "chart", title: "Every big bull market since 2000", text: "Found from Nifty's monthly RSI: how long each lasted, Nifty's return, each sector's return, how many stocks rose 50% to 1000%, and the top stocks and sectors of each.", to: "/bull-market" },
+    ],
+  },
+  {
     id: "2027-01-01.1",
     date: "1 Jan 2027",
     title: "Range Analysis for all stocks",

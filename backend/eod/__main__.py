@@ -70,6 +70,11 @@ def main() -> None:
             range_months.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("range months failed")
+        try:  # Bull Market: the 3 monthly checks, past bull phases, sectors and stocks (2027-01-01)
+            from backend.eod import bull_market
+            bull_market.write(out, ROOT, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("bull market failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)
@@ -131,6 +136,11 @@ def main() -> None:
             range_months.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("range months failed")
+        try:  # Bull Market: the 3 monthly checks, past bull phases, sectors and stocks (2027-01-01)
+            from backend.eod import bull_market
+            bull_market.write(out, ROOT, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("bull market failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)

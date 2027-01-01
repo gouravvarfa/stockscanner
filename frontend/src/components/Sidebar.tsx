@@ -48,6 +48,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/option-simulator", label: "Option Simulator", icon: TargetIcon, tone: "#7c3aed" }, // 2026-12-21 owner: "ek proper option simulator banao" (paper trading) // 2026-12-17 owner: One Red backtest (index); 2026-12-19 + stocks 2nd in the menu (owner, 19 Dec 2026: "one red ko dusre number par lao")
   { to: "/futures-charts", label: "Futures Charts", icon: ChartBarIcon, tone: "#b45309" }, // 2026-12-28 owner: "alag alag stock laga du waha par futures me" (D · W · M panes, one stock each)
   { to: "/top-down", label: "Top Down Approach", icon: HeatmapIcon, tone: "#0e7490" }, // 2026-12-20 owner: top-down World -> India -> Sectors -> Signals, by RSI
+  { to: "/bull-market", label: "Bull Market", icon: TrendIcon, tone: "#15803d" }, // 2027-01-01 owner: "sara banao or alag se side bar me bull market ka rakho name"
   { to: "/strategies", label: "Backtesting", icon: TargetIcon, tone: "#0f766e" },
   { to: "/cup-breakout", label: "Cup Breakout", icon: SectorIcon, tone: "#ca8a04" },
   { to: "/value-buy", label: "Value Buy", icon: ValueTagIcon, tone: "#0d9488" },
