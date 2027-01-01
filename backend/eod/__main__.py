@@ -65,6 +65,11 @@ def main() -> None:
             live_base.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("live strategy base failed")
+        try:  # Range Analysis across the market: each month's range move of every liquid stock (2027-01-01)
+            from backend.eod import range_months
+            range_months.write(out, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("range months failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)
@@ -121,6 +126,11 @@ def main() -> None:
             live_base.write(out, hist, info)
         except Exception:  # noqa: BLE001
             logging.exception("live strategy base failed")
+        try:  # Range Analysis across the market: each month's range move of every liquid stock (2027-01-01)
+            from backend.eod import range_months
+            range_months.write(out, hist, info)
+        except Exception:  # noqa: BLE001
+            logging.exception("range months failed")
         try:  # Numerology tested on the market (2026-12-16)
             from backend.eod import numerology
             numerology.write(out, hist)

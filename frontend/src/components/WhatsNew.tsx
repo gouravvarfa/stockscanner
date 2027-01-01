@@ -20,6 +20,19 @@ export type Release = { id: string; date: string; title: string; subtitle?: stri
 
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-01.1",
+    date: "1 Jan 2027",
+    title: "Range Analysis for all stocks",
+    subtitle: "See which stocks move most this month, and which did best in any month.",
+    theme: "ocean",
+    art: "chart",
+    features: [
+      { tag: "New", icon: "chart", title: "This month", text: "Below the range sheet, a list of every liquid NSE stock ranked by this month's gain or range move, next to how that month usually goes for the stock.", to: "/range-analysis" },
+      { tag: "New", icon: "scan", title: "Month backtest", text: "Pick one month, or two or three together (e.g. Jan + Feb + Mar), and a year range. The stocks that did best in those months, year after year, come first, with each recent year's move.", to: "/range-analysis" },
+      { tag: "New", icon: "grid", title: "Strong sectors on top", text: "Stocks of a strong sector or a Leading sector are tagged and shown first. You can also keep only those stocks, or only F&O stocks.", to: "/range-analysis" },
+    ],
+  },
+  {
     id: "2026-12-30.3",
     date: "30 Dec 2026",
     title: "Advanced Top Bottom",

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { SearchIcon } from "../components/icons";
 import { PageHero, RangeMotif } from "../components/PageHero";
 import { StockLogo } from "../components/StockLogo";
+import { MarketMonths } from "./rangeAnalysis/MarketMonths";
 import {
   downloadRangeXlsx,
   fetchRangeTable,
@@ -259,12 +260,12 @@ export function RangeAnalysisPage() {
 
   const invalidRange = mode === "years" && Number(fromYear) > Number(toYear);
 
-  async function run() {
-    if (!symbol || invalidRange) return;
+  async function run(sym: string = symbol) {
+    if (!sym || invalidRange) return;
     setError(null);
     setLoading(true);
     try {
-      setTable(await fetchRangeTable(symbol, mode === "years" ? `${fromYear}-01` : "", mode === "years" ? `${toYear}-12` : ""));
+      setTable(await fetchRangeTable(sym, mode === "years" ? `${fromYear}-01` : "", mode === "years" ? `${toYear}-12` : ""));
     } catch (e) {
       setTable(null);
       setError(e instanceof Error ? e.message : String(e));
@@ -426,6 +427,16 @@ export function RangeAnalysisPage() {
           </div>
         </>
       )}
+
+      <MarketMonths
+        onOpen={(s) => {
+          // a stock picked in the market-wide list opens its own sheet at the top of the page
+          setParam({ symbol: s });
+          setTable(null);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          void run(s);
+        }}
+      />
     </div>
   );
 }
