@@ -1,5 +1,7 @@
 # NIFTY 200 Scanner & Intelligence Tool
 
+Maintained by A Group
+
 A standalone scanner that finds the strongest NIFTY 200 setups by combining
 NIFTY-relative sector strength, multi-timeframe RSI, real swing-based RSI
 divergence detection, Fibonacci structure, trend, and volume/momentum — all
